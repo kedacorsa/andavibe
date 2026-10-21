@@ -175,9 +175,9 @@ Consecuencias: Las contraseñas de Docker solo valen en local. En producción, r
 ## D-015. Consultar membresías propias sin saltarse RLS
 Fecha: 2026-10-20
 Estado: Vigente
-Decisión: `memberships` lleva una segunda política permisiva de `SELECT`: `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. `user_tenants(user_id)` es una función normal (`SECURITY INVOKER`) que la API llama en una transacción que fija solo `app.user_id`. Ningún rol tiene `BYPASSRLS`.
+Decisión: `memberships` lleva una segunda política permisiva, solo de `SELECT`: `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL`. Aplica solo sin ciudad fijada (corregido en el sprint 1 con la migración `0003`: la versión sin la segunda condición dejaba ver, dentro de una ciudad, las membresías del usuario en otras ciudades). `user_tenants(user_id)` es una función normal (`SECURITY INVOKER`) que la API llama en una transacción que fija solo `app.user_id`. Ningún rol tiene `BYPASSRLS`.
 Motivo: Con `FORCE ROW LEVEL SECURITY`, una función `SECURITY DEFINER` también queda sujeta a la política por ciudad y devolvería cero filas al iniciar sesión, cuando aún no hay ciudad. Un rol con `BYPASSRLS` sería una puerta trasera.
-Consecuencias: La política se crea con la tabla en el sprint 0; la función y su uso al iniciar sesión, en el sprint 1.
+Consecuencias: La política se crea con la tabla en el sprint 0; la función y su uso al iniciar sesión, en el sprint 1. El código que busca el rol de un usuario filtra además por ciudad de forma explícita. Regla general en `02-modelo-de-datos.md`: toda política permisiva adicional exige la ciudad o aplica solo sin ella.
 
 ## D-014. Llaves de traducción y excepciones a la regla de índices
 Fecha: 2026-10-20

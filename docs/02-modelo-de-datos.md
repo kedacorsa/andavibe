@@ -64,6 +64,7 @@ Reglas:
 3. **Slugs únicos por ciudad**, nunca globales.
 4. **Todo índice de una tabla de ciudad empieza por `tenant_id`.** Las únicas excepciones son los índices espaciales (GiST) y de trigramas (GIN).
 5. **Llaves únicas compuestas con `tenant_id` primero.** Toda tabla, incluidas las de traducción, usa `id uuid` como llave primaria. Las combinaciones únicas de una tabla de ciudad se declaran como `UNIQUE (tenant_id, ...)`, por ejemplo `UNIQUE (tenant_id, place_id, locale)`. Ver D-014.
+6. **Una política permisiva adicional en una tabla de ciudad** (como `own_memberships`) siempre exige también la ciudad fijada, o aplica solo cuando no hay ciudad. PostgreSQL combina las políticas permisivas con OR, así que una que no mire la ciudad abre filas de otras ciudades. Una prueba de `packages/db` recorre toda tabla con políticas extra y falla si, con la ciudad A fijada, deja ver filas de B.
 
 En la API, toda consulta a tablas de ciudad pasa por un único ayudante:
 
@@ -129,8 +130,11 @@ Para saber qué ciudades administra un usuario al iniciar sesión, cuando todav�
 ```sql
 CREATE POLICY own_memberships ON memberships
   FOR SELECT
-  USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
+  USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+         AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL);
 ```
+
+Es solo de lectura y solo aplica sin ciudad fijada. Con una ciudad fijada, `tenant_isolation` decide sola: sin la segunda condición, dentro de Cali un usuario vería también sus membresías de otras ciudades (migración `0003`, D-015).
 
 La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama con `withUser(userId, fn)` de `packages/db`, una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
 
@@ -178,7 +182,7 @@ Los eventos vencidos no se borran: las consultas públicas filtran por fecha y d
 | `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; único (`tenant_id`, `user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
 | `visits` | `user_id`, `place_id`, `visited_at`; único (`tenant_id`, `user_id`, `place_id`) | El "ya fui" |
 
-En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código.
+En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código. Esa condición se suma a la de ciudad (política `AS RESTRICTIVE` o dentro de la misma política), nunca como una permisiva aparte (regla 6).
 
 ### Medición
 

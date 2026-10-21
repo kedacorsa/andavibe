@@ -21,6 +21,12 @@ let cityTables: string[];
 beforeAll(async () => {
   cityA = await createTestCity(migrator, CITY_A);
   cityB = await createTestCity(migrator, CITY_B);
+  // City A's user is also a member of B, so any policy that follows the user would leak B rows.
+  await migrator.withTenant({ tenantId: cityB.tenantId }, (tx) =>
+    tx
+      .insert(memberships)
+      .values({ tenantId: cityB.tenantId, userId: cityA.userId, role: 'editor' }),
+  );
   cityTables = await listCityTables(app);
 });
 
@@ -134,7 +140,36 @@ describe('isolation between cities', () => {
         .from(memberships);
     });
 
-    expect(rows).toEqual([{ tenantId: cityA.tenantId, userId: cityA.userId }]);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { tenantId: cityA.tenantId, userId: cityA.userId },
+        { tenantId: cityB.tenantId, userId: cityA.userId },
+      ]),
+    );
+    expect(rows).toHaveLength(2);
+  });
+
+  it('keeps own_memberships read only', async () => {
+    const result = await app.db.execute<{ polcmd: string }>(sql`
+      SELECT polcmd FROM pg_policy
+      WHERE polrelid = 'memberships'::regclass AND polname = 'own_memberships'`);
+
+    // 'r' is SELECT: no user can create or change a membership through this policy.
+    expect(result.rows).toEqual([{ polcmd: 'r' }]);
+  });
+
+  it('returns zero memberships when neither a city nor a user is set', async () => {
+    const rows = await app.db.select().from(memberships);
+
+    expect(rows).toHaveLength(0);
+  });
+
+  it('hides the own membership of the user in city B while city A is set', async () => {
+    const rows = await app.withTenant({ tenantId: cityA.tenantId, userId: cityA.userId }, (tx) =>
+      tx.select({ tenantId: memberships.tenantId }).from(memberships),
+    );
+
+    expect(rows).toEqual([{ tenantId: cityA.tenantId }]);
   });
 
   it('does not let the own-memberships policy write anything', async () => {
@@ -147,5 +182,50 @@ describe('isolation between cities', () => {
       }),
       RLS_VIOLATION,
     );
+  });
+});
+
+describe('extra permissive policies', () => {
+  // Any policy besides tenant_isolation must require the city or apply only without one
+  // (docs/02-modelo-de-datos.md). This catches the next one, such as favorites in sprint 5.
+  async function tablesWithExtraPolicies(): Promise<{ table: string; hasUserId: boolean }[]> {
+    const result = await app.db.execute<{ table_name: string; has_user_id: boolean }>(sql`
+      SELECT DISTINCT c.relname AS table_name,
+             EXISTS (SELECT 1 FROM pg_attribute u
+                     WHERE u.attrelid = c.oid AND u.attname = 'user_id' AND NOT u.attisdropped) AS has_user_id
+      FROM pg_policy p
+      JOIN pg_class c ON c.oid = p.polrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+      WHERE n.nspname = 'public' AND p.polname <> 'tenant_isolation'
+      ORDER BY 1`);
+    return result.rows.map((row) => ({ table: row.table_name, hasUserId: row.has_user_id }));
+  }
+
+  it('finds the known extra policy', async () => {
+    expect((await tablesWithExtraPolicies()).map((t) => t.table)).toContain('memberships');
+  });
+
+  it('never shows city B rows while city A is set, even to a user with rows in B', async () => {
+    for (const { table, hasUserId } of await tablesWithExtraPolicies()) {
+      const owned = hasUserId ? sql` WHERE user_id = ${cityA.userId}` : sql``;
+      const inB = await migrator.withTenant({ tenantId: cityB.tenantId }, (tx) =>
+        tx.execute<{ total: number }>(
+          sql`SELECT count(*)::int AS total FROM ${sql.identifier(table)}${owned}`,
+        ),
+      );
+      // The fixture must give the user rows in B, or this check would pass for nothing.
+      expect(inB.rows[0]?.total, `${table} needs a fixture row in city B`).toBeGreaterThan(0);
+
+      const seenFromA = await app.withTenant(
+        { tenantId: cityA.tenantId, userId: cityA.userId },
+        (tx) =>
+          tx.execute<{ total: number }>(
+            sql`SELECT count(*)::int AS total FROM ${sql.identifier(table)}
+                WHERE tenant_id = ${cityB.tenantId}`,
+          ),
+      );
+      expect({ table, rowsOfB: seenFromA.rows[0]?.total }).toEqual({ table, rowsOfB: 0 });
+    }
   });
 });

@@ -31,10 +31,11 @@ export const memberships = pgTable(
     unique('memberships_tenant_user_unique').on(t.tenantId, t.userId),
     check('memberships_role_check', oneOf(t.role, MEMBERSHIP_ROLES)),
     tenantIsolation(t.tenantId),
-    // Lets a user list their own cities at sign-in, before any city is set (D-015).
+    // Lets a user list their own cities at sign-in. Read only, and only while no city is set:
+    // with a city set, tenant_isolation alone decides what is visible (D-015).
     pgPolicy('own_memberships', {
       for: 'select',
-      using: sql`${t.userId} = NULLIF(current_setting('app.user_id', true), '')::uuid`,
+      using: sql`${t.userId} = NULLIF(current_setting('app.user_id', true), '')::uuid AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL`,
     }),
   ],
 );
