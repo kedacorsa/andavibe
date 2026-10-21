@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
 import { rateLimit } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
+import { session } from './middleware/session';
 import { tenant } from './middleware/tenant';
 import { healthRoutes } from './modules/health/health.routes';
 
@@ -42,7 +43,7 @@ export function createApp(deps: AppDeps): express.Express {
 
   // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
   const city = Router({ mergeParams: true });
-  v1.use('/:city', tenant(deps), city);
+  v1.use('/:city', tenant(deps), session(deps), city);
   app.use('/v1', v1);
 
   app.use(notFoundHandler);

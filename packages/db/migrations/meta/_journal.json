@@ -15,6 +15,13 @@
       "when": 1792546988181,
       "tag": "0001_tenant_theme_no_default",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792551856977,
+      "tag": "0002_session_idle_timeout",
+      "breakpoints": true
     }
   ]
 }
