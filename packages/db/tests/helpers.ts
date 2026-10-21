@@ -33,3 +33,32 @@ export async function deleteTenant(client: DbClient, slug: string): Promise<void
     await tx.delete(tenants).where(eq(tenants.id, tenant.id));
   });
 }
+
+/** Every table in public with a tenant_id column, read from the catalog. */
+export async function listCityTables(client: DbClient): Promise<string[]> {
+  const result = await client.db.execute<{ table_name: string }>(sql`
+    SELECT c.relname AS table_name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    ORDER BY c.relname`);
+  return result.rows.map((row) => row.table_name);
+}
+
+export const DELETABLE_CITY_TABLES: readonly string[] = CITY_TABLES;
+
+/** Asserts that a query failed in PostgreSQL with the given SQLSTATE code. */
+export async function expectPgError(query: Promise<unknown>, code: string): Promise<void> {
+  try {
+    await query;
+  } catch (error) {
+    const cause = error instanceof Error && error.cause ? error.cause : error;
+    const actual = (cause as { code?: string }).code;
+    if (actual !== code) {
+      throw new Error(`Expected SQLSTATE ${code}, got ${String(actual)}`, { cause: error });
+    }
+    return;
+  }
+  throw new Error(`Expected SQLSTATE ${code}, but the query succeeded`);
+}
