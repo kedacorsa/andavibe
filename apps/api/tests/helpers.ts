@@ -78,3 +78,29 @@ export async function startServer(app: Express): Promise<RunningServer> {
     },
   };
 }
+
+export interface CsrfPair {
+  /** Value for the Cookie header: `name=value`. */
+  cookie: string;
+  token: string;
+}
+
+/** Gets a CSRF cookie and token from the API, as a browser would before a write. */
+export async function getCsrf(server: RunningServer): Promise<CsrfPair> {
+  const res = await fetch(server.url('/v1/auth/csrf'));
+  const setCookie = res.headers.get('set-cookie') ?? '';
+  const body = (await res.json()) as { data: { csrfToken: string } };
+  const cookie = setCookie.split(';')[0];
+  if (!cookie) throw new Error('No CSRF cookie in response');
+  return { cookie, token: body.data.csrfToken };
+}
+
+/** Headers for a write from the web origin with a valid CSRF pair. */
+export function writeHeaders(csrf: CsrfPair, extraCookies: string[] = []): Record<string, string> {
+  return {
+    origin: WEB_ORIGIN,
+    'content-type': 'application/json',
+    'x-csrf-token': csrf.token,
+    cookie: [csrf.cookie, ...extraCookies].join('; '),
+  };
+}
