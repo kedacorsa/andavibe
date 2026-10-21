@@ -11,6 +11,9 @@
     },
     "lint": {},
     "typecheck": {},
-    "test": {}
+    "test": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_TEST_URL", "DATABASE_TEST_MIGRATOR_URL"]
+    }
   }
 }
