@@ -17,7 +17,8 @@ const FORBIDDEN_IMPORTS = [
   '../../../packages/db/src/client',
 ];
 
-describe('architecture boundaries', () => {
+// The first ESLint run loads the config and TypeScript cold, which can take seconds under load.
+describe('architecture boundaries', { timeout: 30_000 }, () => {
   it.each(FORBIDDEN_IMPORTS)('ESLint rejects importing %s', async (specifier) => {
     const eslint = new ESLint({ cwd: repoRoot });
     const [result] = await eslint.lintText(`import '${specifier}';\n`, { filePath: probeFile });
