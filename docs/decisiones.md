@@ -48,7 +48,7 @@ Fecha: 2026-10-20
 Estado: Vigente
 Decisión: gitleaks escanea todo el historial en CI. Antes de cada commit, un hook de lefthook corre gitleaks sobre los cambios preparados. La prueba de que CI falla ante un secreto se hace en una rama desechable que nunca se integra y se borra.
 Motivo: El control 2 pide escaneo en CI y antes de cada commit. Un secreto de prueba en `main` dejaría el escaneo del historial en rojo para siempre.
-Consecuencias: Para que el hook funcione en local, gitleaks debe estar instalado. Ver README.
+Consecuencias: Para que el hook funcione en local, gitleaks debe estar instalado. Ver README. El hook se instala solo con `pnpm install` (script `prepare`), y CI lo desactiva con `LEFTHOOK=0`. CI descarga gitleaks en una versión fija y verifica su checksum; las acciones de GitHub se fijan por SHA. El secreto de prueba es claramente ficticio (`ANDAVIBE_FAKE_SECRET=fictitious-andavibe-...`), nunca con formato de un proveedor real, y lo detecta la regla genérica de gitleaks.
 
 ## D-019. Dependencias base del sprint 0
 Fecha: 2026-10-20
@@ -65,7 +65,7 @@ Decisión: Además del stack de `01-arquitectura.md`, se agregan:
 TypeScript va en 6.0.x: la 7 ya salió, pero `typescript-eslint` todavía exige una versión menor que 6.1. Se sube cuando lo soporte.
 Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto. React va en 19, la que pide Next 16.
 Tailwind y el plugin de ESLint de Next.js se instalan cuando haya interfaz que los use (sprints 2 y 4), no en el sprint 0.
-pnpm bloquea los scripts de instalación; solo se permiten los que se listen en `allowBuilds` de `pnpm-workspace.yaml`. El de `esbuild` queda bloqueado: solo verifica el binario, que ya llega como dependencia opcional.
+pnpm bloquea los scripts de instalación; solo se permiten los que se listen en `allowBuilds` de `pnpm-workspace.yaml`. El de `esbuild` queda bloqueado: solo verifica el binario, que ya llega como dependencia opcional. El de `lefthook` también: los hooks los instala el script `prepare`.
 Motivo: Son las piezas mínimas para que los comandos de `CLAUDE.md` funcionen y para aplicar las reglas de dependencia.
 Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni en `01-arquitectura.md` necesita su propia decisión.
 

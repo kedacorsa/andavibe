@@ -16,3 +16,4 @@ saveExact: true
 # Install scripts stay blocked unless a dependency really needs one.
 allowBuilds:
   esbuild: false
+  lefthook: false

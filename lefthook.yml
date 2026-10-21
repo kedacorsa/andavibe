@@ -1,0 +1,6 @@
+# Git hooks (D-020). Installed by `pnpm install` through the prepare script.
+pre-commit:
+  commands:
+    secrets:
+      # Scans only the staged changes. CI scans the whole history.
+      run: gitleaks git --pre-commit --staged --redact --no-banner
