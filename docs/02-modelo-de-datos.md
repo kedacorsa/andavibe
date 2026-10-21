@@ -68,20 +68,26 @@ Reglas:
 En la API, toda consulta a tablas de ciudad pasa por un único ayudante:
 
 ```ts
-// packages/db
-export async function withTenant<T>(
-  ctx: { tenantId: string; userId?: string },
-  fn: (tx: Tx) => Promise<T>,
-): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.tenant_id', ${ctx.tenantId}, true)`);
-    await tx.execute(sql`select set_config('app.user_id', ${ctx.userId ?? ''}, true)`);
-    return fn(tx);
-  });
+// packages/db/src/client.ts
+export function createDbClient(connectionString: string, options: { max?: number } = {}): DbClient {
+  const pool = new Pool({ connectionString, max: options.max });
+  const db = drizzle(pool);
+
+  async function withTenant<T>(ctx: TenantContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.tenant_id', ${ctx.tenantId}, true)`);
+      await tx.execute(sql`select set_config('app.user_id', ${ctx.userId ?? ''}, true)`);
+      return fn(tx);
+    });
+  }
+
+  return { db, withTenant, close: () => pool.end() };
 }
 ```
 
-El tercer argumento `true` hace que el valor dure solo esa transacción. Eso lo vuelve seguro con un pool de conexiones.
+La API crea un solo cliente al arrancar, con `DATABASE_URL`, y usa su `withTenant(ctx, fn)`. Las pruebas crean el suyo contra la base `andavibe_test`. `db` queda expuesto solo para tablas globales.
+
+El tercer argumento `true` hace que el valor dure solo esa transacción. Eso lo vuelve seguro con un pool de conexiones; una prueba lo verifica con un pool de una sola conexión.
 
 ### Prueba obligatoria de aislamiento
 
