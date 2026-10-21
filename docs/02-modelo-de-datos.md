@@ -214,7 +214,7 @@ Previsto, **no se crea todavía**: `businesses`, `business_translations`, `guide
 
 ## Datos iniciales
 
-El seed es **solo para desarrollo y pruebas**. Nunca se carga en producción, y se niega a correr si `NODE_ENV=production`. Crea la ciudad piloto:
+El seed es **solo para desarrollo y pruebas**. Nunca se carga en producción: se niega a correr si `NODE_ENV=production` o si la base no está en `localhost`. Corre en una sola transacción y, si la ciudad `cali` ya existe, no hace nada. Crea la ciudad piloto:
 
 | Campo | Valor |
 | --- | --- |

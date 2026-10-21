@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "db:migrate": "pnpm --filter @andavibe/db migrate"
+    "db:migrate": "pnpm --filter @andavibe/db migrate",
+    "db:seed": "pnpm --filter @andavibe/db seed"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

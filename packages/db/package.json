@@ -23,6 +23,7 @@
     "generate": "drizzle-kit generate",
     "lint": "eslint .",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "tsx --env-file-if-exists=.env seeds/index.ts"
   }
 }

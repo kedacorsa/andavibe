@@ -72,7 +72,7 @@ Consecuencias: Excepción anotada en `06-convenciones.md`. Desde el sprint 1 vue
 ## D-017. El seed es solo para desarrollo
 Fecha: 2026-10-20
 Estado: Vigente
-Decisión: El seed crea Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares icónicos del borrador de `10-contenido.md`. Nunca se carga en producción y se niega a correr si `NODE_ENV=production`. El superadmin queda con `password_hash` nulo hasta el sprint 1, cuando llega Argon2id. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`.
+Decisión: El seed crea Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares icónicos del borrador de `10-contenido.md`. Nunca se carga en producción: se niega a correr si `NODE_ENV=production` o si la base no está en `localhost`. El superadmin queda con `password_hash` nulo hasta el sprint 1, cuando llega Argon2id. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`.
 Motivo: Hacen falta datos para ver pantallas y probar la API, sin mezclar datos falsos con el contenido real.
 Consecuencias: El superadmin no puede iniciar sesión en el sprint 0. Los medios de prueba se reemplazan por fotos reales al cargar contenido.
 
