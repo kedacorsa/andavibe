@@ -206,7 +206,9 @@ Previsto, **no se crea todavía**: `businesses`, `business_translations`, `guide
 ## Migraciones
 
 - Archivos SQL numerados en `packages/db/migrations`, generados con Drizzle y revisados a mano.
-- Toda migración que crea una tabla de ciudad incluye en el mismo archivo el RLS y la política.
+- Toda migración que crea una tabla de ciudad incluye en el mismo archivo el RLS y la política. La política se declara en el esquema de Drizzle con `tenantIsolation()`; `FORCE ROW LEVEL SECURITY` y los `GRANT` a `andavibe_app` no los genera Drizzle y se agregan a mano al final del archivo.
+- Al revisar, quita las comillas que drizzle-kit pone a tipos con paréntesis: `"geography(Point, 4326)"` debe quedar `geography(Point, 4326)`.
+- `pnpm db:migrate` aplica las migraciones con `DATABASE_MIGRATOR_URL`. Es idempotente: correrlo dos veces no cambia nada.
 - Nunca se edita una migración ya aplicada: se crea una nueva.
 - Antes de cada despliegue a producción hay respaldo.
 
