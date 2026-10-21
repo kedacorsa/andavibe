@@ -132,6 +132,13 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | PUT | `/v1/{city}/me/visits/{placeId}` | Marca "ya fui" |
 | DELETE | `/v1/{city}/me/visits/{placeId}` | Desmarca |
 
+Respuestas de autenticación:
+
+- `POST /v1/auth/login` devuelve los mismos datos que `GET /v1/me` y deja la cookie de sesión. Correo desconocido, contraseña errada y cuenta deshabilitada responden el mismo 401, después del mismo trabajo.
+- Tras 5 intentos fallidos en 15 minutos, por IP o por cuenta, responde 429 con `Retry-After`. Cada bloqueo nuevo de la misma cuenta o IP dura el doble que el anterior, hasta 32 veces la ventana. Un inicio correcto borra los fallos de la cuenta.
+- `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder.
+- `POST /v1/auth/logout`, `/password/reset` y `/email/verify` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
+
 ### Sesiones, contraseñas y CSRF
 
 | Tema | Regla |

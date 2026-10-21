@@ -23,6 +23,8 @@ export interface ErrorDetail {
 /** The only error the API throws on purpose. Anything else becomes internal_error. */
 export class AppError extends Error {
   readonly status: number;
+  /** For 429: seconds the client should wait, sent as Retry-After. */
+  retryAfterSeconds?: number;
 
   constructor(
     readonly code: ErrorCode,

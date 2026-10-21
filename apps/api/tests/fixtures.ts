@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDbClient, type DbClient, memberships, tenants, users } from '@andavibe/db';
 import { type TenantStatus, VERDE_PACIFICO } from '@andavibe/shared';
 import { eq } from 'drizzle-orm';
+import { hashPassword } from '../src/lib/password';
 import { requireTestEnv } from './helpers';
 
 /** Writes test data as the migrator, the way the seed does. Assertions go through the API. */
@@ -39,7 +40,13 @@ export async function removeEmptyCity(migrator: DbClient, slug: string): Promise
 /** A global user, written as the migrator. Removed with removeUser (sessions cascade). */
 export async function createUser(
   migrator: DbClient,
-  input: { email: string; status?: 'active' | 'disabled'; isSuperadmin?: boolean },
+  input: {
+    email: string;
+    status?: 'active' | 'disabled';
+    isSuperadmin?: boolean;
+    password?: string;
+    locale?: 'es' | 'en';
+  },
 ): Promise<string> {
   await removeUser(migrator, input.email);
   const [row] = await migrator.db
@@ -49,6 +56,8 @@ export async function createUser(
       name: 'Test user',
       status: input.status ?? 'active',
       isSuperadmin: input.isSuperadmin ?? false,
+      passwordHash: input.password ? await hashPassword(input.password) : null,
+      locale: input.locale ?? 'es',
     })
     .returning({ id: users.id });
   if (!row) throw new Error('User not created');

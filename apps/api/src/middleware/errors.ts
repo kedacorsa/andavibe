@@ -36,6 +36,9 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     }
     const known = toAppError(error);
     if (known) {
+      if (known.retryAfterSeconds !== undefined) {
+        res.setHeader('Retry-After', String(known.retryAfterSeconds));
+      }
       res.status(known.status).json(known.toBody());
       return;
     }

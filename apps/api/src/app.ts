@@ -16,6 +16,7 @@ import { tenant } from './middleware/tenant';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoriesRoutes } from './modules/categories/categories.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { meRoutes } from './modules/me/me.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
 import { cityConfigRoutes, tenantsRoutes } from './modules/tenants/tenants.routes';
@@ -52,6 +53,7 @@ export function createApp(deps: AppDeps): express.Express {
 
   v1.use('/auth', authRoutes(deps));
   v1.use('/tenants', tenantsRoutes(deps));
+  v1.use('/me', meRoutes(deps));
 
   // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
   const city = Router({ mergeParams: true });
