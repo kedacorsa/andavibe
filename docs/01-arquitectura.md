@@ -19,7 +19,7 @@ Editor ─────> apps/admin ───────────────
 | `apps/admin` | Panel de administración | Next.js (App Router), TypeScript, Tailwind | Vercel, proyecto aparte | `admin.andavibe.com` |
 | `apps/api` | API REST | Node, Express, TypeScript | Railway | `api.andavibe.com` |
 
-Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus pruebas y su despliegue. Un cambio en `admin` no obliga a desplegar `web`.
+Cada app es un proyecto independiente: tiene su `package.json`, su `.env` (con su propio `.env.example`), sus pruebas y su despliegue. `packages/db` tiene también el suyo, con el rol de migraciones, que ninguna app recibe. Un cambio en `admin` no obliga a desplegar `web`.
 
 ## Paquetes compartidos
 

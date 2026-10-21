@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-023. Un `.env.example` por app y uno en `packages/db`
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `apps/api`, `apps/web`, `apps/admin` y `packages/db` tienen cada uno su `.env.example`, solo con sus variables. No hay `.env.example` en la raíz. El README trae una línea de PowerShell que copia los cuatro. Las apps y scripts cargan su `.env` con la opción `--env-file` de Node o con la carga propia de Next.js, no con `dotenv`.
+Motivo: Con un solo archivo copiado a cada app, cada una recibía también los secretos de las otras, y la API recibía la URL del rol de migraciones.
+Consecuencias: Corregidos `CLAUDE.md` (regla 6), `01-arquitectura.md` y el README. `dotenv` sale de D-019.
+
 ## D-022. Primeros esquemas Zod del sprint 0
 Fecha: 2026-10-20
 Estado: Vigente
@@ -44,7 +51,6 @@ Decisión: Además del stack de `01-arquitectura.md`, se agregan:
 - `pg` (node-postgres): driver de PostgreSQL para Drizzle y para las pruebas de roles.
 - `drizzle-kit`: genera las migraciones SQL que luego se revisan a mano.
 - `tsx`: corre TypeScript sin compilar en scripts de base y en desarrollo de la API.
-- `dotenv`: carga el `.env` de cada app y de `packages/db`.
 - `ioredis`: cliente de Redis.
 - `typescript-eslint`, `@eslint/js` y `eslint-config-prettier`: TS estricto en el linter y convivencia con Prettier. Las reglas de dependencia entre paquetes se aplican con la regla nativa `no-restricted-imports`, sin plugin extra.
 - `@types/node`: tipos de Node 24 para `api`, `db` y `shared`.

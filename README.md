@@ -36,7 +36,12 @@ Las carpetas `apps/` y `packages/` se crean en el sprint 0.
 
 ## Entorno local
 
-1. Copia `.env.example` a `.env`. Sus valores son de desarrollo y solo sirven contra `localhost`; nunca se usan en producción.
+1. Copia cada `.env.example` a `.env` en su misma carpeta (`apps/api`, `apps/web`, `apps/admin` y `packages/db`). Sus valores son de desarrollo y solo sirven contra `localhost`; nunca se usan en producción. En PowerShell, desde la raíz:
+
+   ```powershell
+   "apps/api", "apps/web", "apps/admin", "packages/db" | ForEach-Object { Copy-Item "$_/.env.example" "$_/.env" }
+   ```
+
 2. `pnpm install`
 3. `docker compose up -d`
 4. `pnpm db:migrate`
