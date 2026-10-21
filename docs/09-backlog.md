@@ -75,7 +75,8 @@ Reglas:
 9. Elegir el proveedor de correo y anotarlo en `decisiones.md`.
 10. `permissions.ts` en `packages/shared` y el middleware que lo aplica.
 11. `/healthz` y `/readyz`.
-12. Pruebas de integración de cada endpoint.
+12. Revisar `GET /` de la API (D-021) con los middlewares nuevos: cabeceras, tope de peticiones y formato de respuesta.
+13. Pruebas de integración de cada endpoint.
 
 **Criterios de aceptación**
 
@@ -143,6 +144,8 @@ Reglas:
 7. Tablero con pendientes: borradores, lugares sin foto real.
 8. Pantallas de plataforma para el superadmin: ciudades y categorías.
 9. Prueba de que la matriz de `05-permisos.md` y `permissions.ts` coinciden.
+10. Crear ciudades solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`. Decidir el mecanismo y anotarlo en `decisiones.md` antes de construirlo. Ver `02-modelo-de-datos.md`.
+11. Migración que vuelve `UNIQUE (tenant_id, route_id, position)` de `route_stops` `DEFERRABLE INITIALLY DEFERRED`, para reordenar paradas en una sola transacción.
 
 **Criterios de aceptación**
 
@@ -276,6 +279,7 @@ Reglas:
 9. Revisión de accesibilidad y de rendimiento en celular.
 10. Carga del contenido real: 30 lugares, 3 rutas y 5 escapadas.
 11. Guía corta de operación: cómo desplegar, volver atrás, restaurar un respaldo y abrir una ciudad nueva.
+12. Decidir cómo se compila y arranca la API en producción (hoy corre con `tsx` y los paquetes exportan TypeScript sin compilar) y anotarlo en `decisiones.md`.
 
 **Criterios de aceptación**
 

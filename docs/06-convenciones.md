@@ -43,16 +43,37 @@ src/
   components/               Componentes compartidos dentro de la app
   lib/                      Cliente de API, i18n, utilidades
   messages/                 es.json, en.json
+  architecture.test.ts      Falla si la app alcanza packages/db
 ```
 
 `packages/db`
 
 ```
-src/schema/                 Un archivo por grupo de tablas
+src/schema/                 Un archivo por grupo de tablas; columns.ts con tipos comunes y la política por ciudad
 src/client.ts               Conexión y withTenant
+src/env.ts                  Variables obligatorias, sin valores por defecto
+src/migrate.ts              Aplica migraciones con el rol de migraciones
+src/index.ts                Lo que importa la API
 migrations/                 SQL numerado
-seeds/
-tests/                      Aislamiento por ciudad y cobertura de RLS
+seeds/                      Seed de desarrollo; seeds/data con sus datos
+tests/                      Aislamiento por ciudad, cobertura de RLS, roles y seed
+docker/                     Inicio de la base local: roles, extensiones y bases
+```
+
+`packages/shared`
+
+```
+src/constants/              Roles, locales, estados, tipos y el tema por defecto
+src/schemas/                Esquemas Zod; los tipos se derivan de ellos
+src/index.ts
+```
+
+`packages/ui`
+
+```
+src/theme.ts                Tema de ciudad a variables CSS
+src/tokens.css              Generado desde VERDE_PACIFICO; no se edita a mano
+scripts/                    write-tokens.ts genera tokens.css
 ```
 
 ## Nombres

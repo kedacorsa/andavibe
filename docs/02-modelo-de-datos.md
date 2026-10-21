@@ -104,7 +104,7 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`; crear ciudades es del superadmin |
+| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
 | `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
 | `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
@@ -155,7 +155,7 @@ Las escapadas son lugares con `kind = 'getaway'`. Las paradas que solo existen d
 | --- | --- | --- |
 | `routes` | `slug`, `mode` (`walk`, `car`, `mixed`), `duration_minutes`, `distance_km`, `cover_media_id`, `status`, `published_at`, `created_by`, `updated_by` | La portada puede ser ilustración |
 | `route_translations` | `route_id`, `locale`, `name`, `summary`, `description`; único (`tenant_id`, `route_id`, `locale`) | |
-| `route_stops` | `route_id`, `place_id`, `position`; único (`tenant_id`, `route_id`, `position`) | Las paradas son lugares |
+| `route_stops` | `route_id`, `place_id`, `position`; único (`tenant_id`, `route_id`, `position`) | Las paradas son lugares. El sprint 3 vuelve esa restricción `DEFERRABLE INITIALLY DEFERRED` con una migración nueva, para reordenar paradas en una sola transacción; hasta entonces no es diferible |
 | `route_stop_translations` | `stop_id`, `locale`, `note`; único (`tenant_id`, `stop_id`, `locale`) | Qué pedir o qué mirar en esa parada |
 
 Una ruta se publica solo si tiene al menos tres paradas y todas apuntan a lugares publicados.
@@ -198,6 +198,29 @@ No se guarda quién hizo cada interacción. Solo conteos por día.
 | `route_stops` | (`tenant_id`, `route_id`, `position`) |
 | `sessions` | (`token_hash`), (`expires_at`) |
 | `audit_log` | (`tenant_id`, `created_at` descendente) |
+
+## Restricciones y borrados
+
+Además de las llaves de cada tabla, la base hace cumplir:
+
+- **Valores permitidos** con `CHECK`, tomados de las constantes de `packages/shared`: estados, tipos, roles, licencias, proveedores y locales.
+- **`tenants`:** `locales` solo contiene `es` y `en`, y `default_locale` está en `locales`.
+- **`places`:** `travel_minutes` solo con `kind = 'getaway'`.
+- **`place_translations`:** `summary` de máximo 160 caracteres.
+- **`media`:** `credit` no vacío; único (`tenant_id`, `public_id`).
+- **`place_media`:** único (`tenant_id`, `place_id`, `media_id`) y una sola portada por lugar (índice único parcial donde `is_cover`).
+- **Llaves compuestas:** `zones`, `places`, `media`, `routes` y `route_stops` llevan único (`tenant_id`, `id`) para recibirlas.
+
+Qué pasa al borrar:
+
+| Se borra | Efecto |
+| --- | --- |
+| Un registro con traducciones (zona, lugar, ruta, parada, categoría) | Sus traducciones se borran en cascada |
+| Un lugar | Sus filas de `place_media` se borran; si es parada de una ruta, el borrado se rechaza |
+| Una ruta | Sus paradas y las traducciones de las paradas se borran |
+| Un medio, una zona o una categoría en uso | Se rechaza |
+| Un usuario | Se borran sus sesiones, tokens, cuentas de Google y membresías; `created_by`, `updated_by` y `actor_id` quedan en nulo |
+| Una ciudad con datos | Se rechaza |
 
 ## Reservado para la fase 3
 

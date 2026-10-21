@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-026. Vulnerabilidad moderada de esbuild aceptada en desarrollo
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Se acepta la vulnerabilidad moderada de `esbuild <=0.24.2`, que llega por `drizzle-kit > @esbuild-kit/esm-loader > @esbuild-kit/core-utils > esbuild`.
+Motivo: Solo afecta al servidor de desarrollo de esbuild (`esbuild serve`): un sitio web podría enviarle peticiones y leer sus respuestas. AndaVibe no usa ese servidor. `drizzle-kit` es dependencia de desarrollo de `packages/db`, solo genera migraciones y no se despliega. El CI falla desde el nivel alto (`pnpm audit --audit-level high`).
+Consecuencias: Se revisa cuando Dependabot proponga una versión de `drizzle-kit` sin ese `esbuild`. Si la vulnerabilidad sube a alta o crítica, el CI la bloquea y se atiende antes de integrar.
+
 ## D-025. `main` sin protección automática en GitHub
 Fecha: 2026-10-20
 Estado: Vigente
@@ -65,9 +72,10 @@ Decisión: Además del stack de `01-arquitectura.md`, se agregan:
 - `pg` (node-postgres): driver de PostgreSQL para Drizzle y para las pruebas de roles.
 - `drizzle-kit`: genera las migraciones SQL que luego se revisan a mano.
 - `tsx`: corre TypeScript sin compilar en scripts de base y en desarrollo de la API.
-- `ioredis`: cliente de Redis.
 - `typescript-eslint`, `@eslint/js` y `eslint-config-prettier`: TS estricto en el linter y convivencia con Prettier. Las reglas de dependencia entre paquetes se aplican con la regla nativa `no-restricted-imports`, sin plugin extra.
-- `@types/node`, `@types/express`, `@types/react` y `@types/react-dom`: tipos de Node 24, Express 5 y React 19.
+- `@types/node`, `@types/express`, `@types/react`, `@types/react-dom` y `@types/pg`: tipos de Node 24, Express 5, React 19 y node-postgres.
+- `eslint` y `typescript` también como dependencias de desarrollo de `web` y `admin`: su prueba de fronteras (`src/architecture.test.ts`) usa sus API para comprobar que no alcanzan `packages/db`.
+`ioredis` no se instala en el sprint 0 porque nada usa Redis todavía; entra en el sprint 1 con la caché y los topes de peticiones.
 - `lefthook`: hooks de git. Ver D-020.
 TypeScript va en 6.0.x: la 7 ya salió, pero `typescript-eslint` todavía exige una versión menor que 6.1. Se sube cuando lo soporte.
 Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto. React va en 19, la que pide Next 16.
