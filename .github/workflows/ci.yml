@@ -28,6 +28,9 @@ jobs:
       # Local Docker database started below; these credentials only work there (D-016).
       DATABASE_TEST_URL: postgres://andavibe_app:app_dev@localhost:5432/andavibe_test
       DATABASE_TEST_MIGRATOR_URL: postgres://andavibe_migrator:migrator_dev@localhost:5432/andavibe_test
+      API_TEST_DATABASE_URL: postgres://andavibe_app:app_dev@localhost:5432/andavibe_api_test
+      API_TEST_MIGRATOR_URL: postgres://andavibe_migrator:migrator_dev@localhost:5432/andavibe_api_test
+      API_TEST_REDIS_URL: redis://localhost:6379/1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,8 +53,8 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Start PostgreSQL with PostGIS
-        run: docker compose up -d --wait db
+      - name: Start PostgreSQL with PostGIS and Redis
+        run: docker compose up -d --wait db redis
 
       - name: Test
         run: pnpm test

@@ -27,8 +27,11 @@ src/
       places.test.ts
   middleware/               tenant, session, csrf, rateLimit, authorize, validate, errors
   lib/                      redis, cloudinary, logger, cache
-  app.ts
-  server.ts
+  messages/                 es.json, en.json: textos de los correos
+  config.ts                 Variables de entorno validadas al arrancar
+  app.ts                    createApp(deps): recibe base, Redis, logger y correo, para poder probarla
+  server.ts                 Arranque y apagado ordenado
+tests/                      Ayudantes y preparación de las pruebas de integración
 ```
 
 Un módulo por recurso. Los módulos no se importan entre sí por dentro: si uno necesita a otro, usa su servicio.

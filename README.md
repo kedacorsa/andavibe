@@ -49,7 +49,9 @@ Las carpetas `apps/` y `packages/` se crean en el sprint 0.
 5. `pnpm db:seed`
 6. `pnpm dev`
 
-Los scripts de `packages/db/docker` crean los roles, las extensiones y las bases `andavibe` y `andavibe_test`. Solo corren cuando se crea el volumen; si los cambias, recrea la base local con `docker compose down -v` y `docker compose up -d`.
+Los scripts de `packages/db/docker` crean los roles, las extensiones y las bases `andavibe`, `andavibe_test` (pruebas de `packages/db`) y `andavibe_api_test` (pruebas de la API). Solo corren cuando se crea el volumen; si los cambias, recrea la base local con `docker compose down -v` y `docker compose up -d`, y vuelve a correr `pnpm db:migrate` y `pnpm db:seed`.
+
+**Si clonaste el repo antes del sprint 1**, recrea el volumen una vez para que exista `andavibe_api_test` (D-032). Eso borra los datos locales, que se recuperan con el seed.
 
 El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares con medios de prueba). **Es solo para desarrollo y nunca se carga en producción.**
 

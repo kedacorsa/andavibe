@@ -39,6 +39,7 @@ Decisión:
 - Orden por defecto de `/places`: icónicos primero, luego los publicados más recientes.
 - Las paradas (`kind = 'stop'`) no salen en el listado, pero tienen ficha pública si están publicadas.
 - Configuración de ciudad, categorías y zonas: 10 minutos en caché, como los listados.
+- Código `unavailable` (503) para `/readyz` cuando la base o Redis no responden.
 Motivo: `03-api.md` no definía estos puntos y el sprint 1 los necesita.
 Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`.
 

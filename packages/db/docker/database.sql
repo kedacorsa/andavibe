@@ -1,4 +1,4 @@
--- Per-database setup, applied to andavibe and andavibe_test by init.sql.
+-- Per-database setup, applied to every database by init.sql.
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS citext;

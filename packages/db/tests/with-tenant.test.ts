@@ -53,3 +53,21 @@ describe('withTenant', () => {
     expect(await readSettings(client.db)).toBeDefined();
   });
 });
+
+describe('client options', () => {
+  it('answers ping', async () => {
+    await expect(client.ping()).resolves.toBeUndefined();
+  });
+
+  it('cancels a statement that exceeds the timeout', async () => {
+    const limited = createDbClient(requireEnv('DATABASE_TEST_URL'), {
+      max: 1,
+      statementTimeoutMs: 50,
+    });
+    try {
+      await expect(limited.db.execute(sql`select pg_sleep(1)`)).rejects.toThrow();
+    } finally {
+      await limited.close();
+    }
+  });
+});

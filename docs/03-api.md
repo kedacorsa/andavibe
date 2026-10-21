@@ -48,6 +48,7 @@ Error, siempre con la misma forma:
 | 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
 | 429 | `rate_limited` | Superó el tope de peticiones |
 | 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
+| 503 | `unavailable` | `/readyz`: la base o Redis no responden |
 
 Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
 
