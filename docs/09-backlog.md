@@ -39,7 +39,7 @@ Reglas:
 7. Primera migración: tablas globales y tablas de ciudad de lugares, medios, rutas, acceso y bitácora, todas con RLS forzado.
 8. Seed de Cali, categorías, zonas, superadmin de desarrollo y cinco lugares de ejemplo.
 9. Pruebas de aislamiento entre ciudades y prueba de cobertura de RLS.
-10. `packages/shared`: constantes de roles, locales y estados; primeros esquemas Zod.
+10. `packages/shared`: constantes de roles, locales y estados; primeros esquemas Zod (D-022).
 11. `packages/ui`: tokens del tema Verde Pacífico como variables CSS.
 12. CI en GitHub Actions: lint, tipos, pruebas, auditoría de dependencias, escaneo de secretos.
 13. Los comandos de `CLAUDE.md` existen y funcionan.
@@ -71,10 +71,12 @@ Reglas:
 5. Búsqueda por cercanía con PostGIS.
 6. Caché en Redis para lecturas públicas, con claves por ciudad e idioma.
 7. Autenticación: inicio y cierre de sesión, sesiones con hash, Argon2id, CSRF, recuperación de contraseña, verificación de correo, `GET /v1/me`.
-8. Elegir el proveedor de correo y anotarlo en `decisiones.md`.
-9. `permissions.ts` en `packages/shared` y el middleware que lo aplica.
-10. `/healthz` y `/readyz`.
-11. Pruebas de integración de cada endpoint.
+8. Función `user_tenants(user_id)` (`SECURITY INVOKER`) sobre la política `own_memberships`, y contraseña del superadmin de desarrollo con Argon2id. Ver D-015 y D-017.
+9. Elegir el proveedor de correo y anotarlo en `decisiones.md`.
+10. `permissions.ts` en `packages/shared` y el middleware que lo aplica.
+11. `/healthz` y `/readyz`.
+12. Revisar `GET /` de la API (D-021) con los middlewares nuevos: cabeceras, tope de peticiones y formato de respuesta.
+13. Pruebas de integración de cada endpoint.
 
 **Criterios de aceptación**
 
@@ -142,6 +144,8 @@ Reglas:
 7. Tablero con pendientes: borradores, lugares sin foto real.
 8. Pantallas de plataforma para el superadmin: ciudades y categorías.
 9. Prueba de que la matriz de `05-permisos.md` y `permissions.ts` coinciden.
+10. Crear ciudades solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`. Decidir el mecanismo y anotarlo en `decisiones.md` antes de construirlo. Ver `02-modelo-de-datos.md`.
+11. Migración que vuelve `UNIQUE (tenant_id, route_id, position)` de `route_stops` `DEFERRABLE INITIALLY DEFERRED`, para reordenar paradas en una sola transacción.
 
 **Criterios de aceptación**
 
@@ -275,6 +279,7 @@ Reglas:
 9. Revisión de accesibilidad y de rendimiento en celular.
 10. Carga del contenido real: 30 lugares, 3 rutas y 5 escapadas.
 11. Guía corta de operación: cómo desplegar, volver atrás, restaurar un respaldo y abrir una ciudad nueva.
+12. Decidir cómo se compila y arranca la API en producción (hoy corre con `tsx` y los paquetes exportan TypeScript sin compilar) y anotarlo en `decisiones.md`.
 
 **Criterios de aceptación**
 

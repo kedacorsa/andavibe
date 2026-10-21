@@ -1,0 +1,36 @@
+# Local development only. The passwords here only work against localhost (D-016).
+name: andavibe
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./packages/db/docker:/docker-entrypoint-initdb.d/andavibe:ro
+      - ./packages/db/docker/init.sql:/docker-entrypoint-initdb.d/20_andavibe.sql:ro
+    healthcheck:
+      # TCP only answers once the init scripts finished and the real server started.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d andavibe_test']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  db-data:

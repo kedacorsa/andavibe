@@ -64,6 +64,56 @@ Es una ficha de lugar más ligera, con dos campos propios.
 
 ## Contenido del piloto de Cali
 
+### Catálogo inicial
+
+Aprobado en el sprint 0. Lo carga el seed de desarrollo (`packages/db/seeds/data/catalog.ts`); en producción se carga el mismo catálogo desde el panel de plataforma.
+
+**Categorías de lugares** (`kind = 'place'`)
+
+| slug | es | en |
+| --- | --- | --- |
+| `viewpoint` | Miradores | Viewpoints |
+| `nature` | Parques y naturaleza | Parks & nature |
+| `museum` | Museos | Museums |
+| `heritage` | Patrimonio y arquitectura | Heritage & architecture |
+| `neighborhood` | Barrios | Neighborhoods |
+| `street-art` | Arte urbano y esculturas | Street art & sculptures |
+| `food` | Comida típica | Local food |
+| `bakery-cafe` | Panaderías y cafés | Bakeries & cafés |
+| `market` | Plazas de mercado | Markets |
+| `salsa-nightlife` | Salsa y vida nocturna | Salsa & nightlife |
+| `river` | Ríos y charcos | Rivers & swimming holes |
+
+**Categorías de eventos** (`kind = 'event'`)
+
+| slug | es | en |
+| --- | --- | --- |
+| `music` | Conciertos | Concerts |
+| `salsa-dance` | Salsa y baile | Salsa & dance |
+| `theater` | Teatro | Theater |
+| `exhibition` | Exposiciones | Exhibitions |
+| `film` | Cine | Film |
+| `festival` | Festivales y ferias | Festivals & fairs |
+| `food-event` | Gastronomía | Food & drink |
+| `outdoors` | Deporte y aire libre | Sports & outdoors |
+| `family` | Plan familiar | Family |
+| `workshop` | Charlas y talleres | Talks & workshops |
+
+**Zonas de Cali**
+
+| slug | es | en |
+| --- | --- | --- |
+| `north` | Norte | North |
+| `downtown` | Centro | Downtown |
+| `west` | Oeste | West |
+| `south` | Sur | South |
+| `east` | Oriente | East |
+| `rural` | Zona rural (Pance, La Buitrera, kilómetro 18) | Rural area |
+
+Las escapadas no llevan zona.
+
+**Lugares de ejemplo del seed** (solo desarrollo, con medio de prueba): Cristo Rey (`viewpoint`, oeste), Museo La Tertulia (`museum`, oeste), La Ermita (`heritage`, centro), San Antonio (`neighborhood`, oeste) y Galería Alameda (`market`, centro).
+
 ### 30 lugares (borrador)
 
 Mitad icónicos, mitad poco conocidos.

@@ -4,7 +4,7 @@ Guía bilingüe de parches, rutas, escapadas y agenda cultural por ciudad. Cali 
 
 ## Estado
 
-Repo nuevo. El plano está completo en `docs/`; el código arranca en el sprint 0.
+Sprint 0 (fundaciones y base de datos) construido: monorepo, base con ciudades y RLS probado, apps mínimas y CI. El avance de cada sprint está en `docs/09-backlog.md`.
 
 ## Cómo empezar
 
@@ -29,6 +29,44 @@ Las carpetas `apps/` y `packages/` se crean en el sprint 0.
 
 ## Requisitos
 
-- Node (versión fijada en `.nvmrc` durante el sprint 0)
-- pnpm
+- Node 24 (fijado en `.nvmrc`)
+- pnpm (versión fijada en `packageManager` de `package.json`)
 - Docker Desktop
+- gitleaks, para el escaneo de secretos antes de cada commit (`winget install gitleaks`)
+- Una ruta corta para el repo, como `C:Users<tú>Documentsdevandavibe`. Ver "Rutas largas en Windows" abajo
+
+## Entorno local
+
+1. Copia cada `.env.example` a `.env` en su misma carpeta (`apps/api`, `apps/web`, `apps/admin` y `packages/db`). Sus valores son de desarrollo y solo sirven contra `localhost`; nunca se usan en producción. En PowerShell, desde la raíz:
+
+   ```powershell
+   "apps/api", "apps/web", "apps/admin", "packages/db" | ForEach-Object { Copy-Item "$_/.env.example" "$_/.env" }
+   ```
+
+2. `pnpm install`
+3. `docker compose up -d`
+4. `pnpm db:migrate`
+5. `pnpm db:seed`
+6. `pnpm dev`
+
+Los scripts de `packages/db/docker` crean los roles, las extensiones y las bases `andavibe` y `andavibe_test`. Solo corren cuando se crea el volumen; si los cambias, recrea la base local con `docker compose down -v` y `docker compose up -d`.
+
+El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares con medios de prueba). **Es solo para desarrollo y nunca se carga en producción.**
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm dev` | Levanta web (3000), admin (3001) y api (4000) |
+| `pnpm lint` | Prettier y ESLint, con las reglas de dependencia entre paquetes |
+| `pnpm typecheck` | Tipos en todos los paquetes |
+| `pnpm test` | Pruebas; las de `packages/db` necesitan Docker arriba |
+| `pnpm format` | Corrige el formato con Prettier |
+| `pnpm db:migrate` | Aplica migraciones con el rol de migraciones |
+| `pnpm db:seed` | Carga los datos de desarrollo |
+| `pnpm --filter @andavibe/db generate` | Genera una migración desde el esquema; luego se revisa a mano |
+| `pnpm --filter @andavibe/ui tokens` | Regenera `tokens.css` desde `VERDE_PACIFICO` |
+
+## Rutas largas en Windows
+
+Windows limita las rutas a 260 caracteres si `LongPathsEnabled` está apagado. pnpm 12 escribe archivos de estado dentro de `node_modules` con nombres largos, y `pnpm db:migrate` o `pnpm db:seed` fallan con `os error 3` si el repo está en una ruta muy larga. Clona el repo en una ruta corta.

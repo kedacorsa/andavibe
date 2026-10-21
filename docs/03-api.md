@@ -213,6 +213,12 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 | PATCH | `/categories/{id}` | Edita |
 | GET | `/audit` | Bitácora global |
 
+## Raíz
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/` | Nombre del servicio en el formato estándar: `{ "data": { "name": "andavibe-api" } }`. Respuesta mínima del sprint 0 (D-021); se revisa con los middlewares del sprint 1 |
+
 ## Salud
 
 | Método | Ruta | Qué hace |

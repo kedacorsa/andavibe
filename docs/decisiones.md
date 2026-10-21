@@ -15,6 +15,117 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-026. Vulnerabilidad moderada de esbuild aceptada en desarrollo
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Se acepta la vulnerabilidad moderada de `esbuild <=0.24.2`, que llega por `drizzle-kit > @esbuild-kit/esm-loader > @esbuild-kit/core-utils > esbuild`.
+Motivo: Solo afecta al servidor de desarrollo de esbuild (`esbuild serve`): un sitio web podría enviarle peticiones y leer sus respuestas. AndaVibe no usa ese servidor. `drizzle-kit` es dependencia de desarrollo de `packages/db`, solo genera migraciones y no se despliega. El CI falla desde el nivel alto (`pnpm audit --audit-level high`).
+Consecuencias: Se revisa cuando Dependabot proponga una versión de `drizzle-kit` sin ese `esbuild`. Si la vulnerabilidad sube a alta o crítica, el CI la bloquea y se atiende antes de integrar.
+
+## D-025. `main` sin protección automática en GitHub
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `main` no tiene protección automática: GitHub no aplica rulesets ni protección de ramas en repos privados con el plan gratis. La regla es que nada se integra a `main` con el CI en rojo. El prompt de cierre de sprint verifica que el último CI de la rama esté en verde, sobre su último commit, antes de abrir cada PR. Dependabot está activado.
+Motivo: El plan del repo no permite forzar la regla desde GitHub, así que se cumple por proceso.
+Consecuencias: Paso agregado al cierre en `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si el repo pasa a un plan que lo permita, se activa la protección de `main` con el CI como requisito y se marca esta decisión como reemplazada.
+
+## D-024. El tema de ciudad vive en un solo lugar
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `packages/shared` define la forma del tema con el esquema Zod `tenantThemeSchema` y la constante `VERDE_PACIFICO`. El seed toma de ahí el tema de Cali. `packages/ui` convierte cualquier tema en variables CSS y trae un `tokens.css` con Verde Pacífico como tema por defecto de la plataforma.
+Motivo: Los colores y fuentes estaban escritos a la vez en el seed y en `packages/ui`.
+Consecuencias: Abrir otra ciudad sigue siendo un registro con su propio `theme`, sin tocar código. La API valida los temas con el mismo esquema. Se construye en las tareas 10 y 11 del sprint 0.
+
+## D-023. Un `.env.example` por app y uno en `packages/db`
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `apps/api`, `apps/web`, `apps/admin` y `packages/db` tienen cada uno su `.env.example`, solo con sus variables. No hay `.env.example` en la raíz. El README trae una línea de PowerShell que copia los cuatro. Las apps y scripts cargan su `.env` con la opción `--env-file` de Node o con la carga propia de Next.js, no con `dotenv`.
+Motivo: Con un solo archivo copiado a cada app, cada una recibía también los secretos de las otras, y la API recibía la URL del rol de migraciones.
+Consecuencias: Corregidos `CLAUDE.md` (regla 6), `01-arquitectura.md` y el README. `dotenv` sale de D-019.
+
+## D-022. Primeros esquemas Zod del sprint 0
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `packages/shared` arranca con constantes de roles, locales y estados, y con cuatro esquemas base: `localeSchema`, `slugSchema`, `uuidSchema` y `paginationSchema` (límite por defecto 20, máximo 50; un valor mayor se recorta a 50).
+Motivo: El backlog pedía "primeros esquemas Zod" sin decir cuáles. Estos son los que usa cualquier endpoint desde el sprint 1.
+Consecuencias: Los esquemas de cada recurso se agregan en el sprint que construye su endpoint.
+
+## D-021. Apps mínimas del sprint 0
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `web` y `admin` muestran una página mínima cuyos textos salen de `src/messages/es.json` y `en.json`, sin librería de i18n. La API responde `GET /` con el nombre del servicio, en el formato estándar de éxito.
+Motivo: No hay textos fijos en componentes, pero tampoco se adelanta una decisión de i18n que corresponde a los sprints 2 (admin) y 4 (web). `/healthz` y `/readyz` son del sprint 1.
+Consecuencias: La librería de i18n se elige en el sprint 2 para `admin` y en el 4 para `web`, y se anota aquí.
+
+## D-020. Escaneo de secretos con gitleaks y lefthook
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: gitleaks escanea todo el historial en CI. Antes de cada commit, un hook de lefthook corre gitleaks sobre los cambios preparados. La prueba de que CI falla ante un secreto se hace en una rama desechable que nunca se integra y se borra.
+Motivo: El control 2 pide escaneo en CI y antes de cada commit. Un secreto de prueba en `main` dejaría el escaneo del historial en rojo para siempre.
+Consecuencias: Para que el hook funcione en local, gitleaks debe estar instalado. Ver README. El hook se instala solo con `pnpm install` (script `prepare`), y CI lo desactiva con `LEFTHOOK=0`. CI descarga gitleaks en una versión fija y verifica su checksum; las acciones de GitHub se fijan por SHA. El secreto de prueba es claramente ficticio (`ANDAVIBE_FAKE_SECRET=fictitious-andavibe-...`), nunca con formato de un proveedor real, y lo detecta la regla genérica de gitleaks.
+
+## D-019. Dependencias base del sprint 0
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Además del stack de `01-arquitectura.md`, se agregan:
+- `turbo`: orquesta tareas del monorepo.
+- `pg` (node-postgres): driver de PostgreSQL para Drizzle y para las pruebas de roles.
+- `drizzle-kit`: genera las migraciones SQL que luego se revisan a mano.
+- `tsx`: corre TypeScript sin compilar en scripts de base y en desarrollo de la API.
+- `typescript-eslint`, `@eslint/js` y `eslint-config-prettier`: TS estricto en el linter y convivencia con Prettier. Las reglas de dependencia entre paquetes se aplican con la regla nativa `no-restricted-imports`, sin plugin extra.
+- `@types/node`, `@types/express`, `@types/react`, `@types/react-dom` y `@types/pg`: tipos de Node 24, Express 5, React 19 y node-postgres.
+- `eslint` y `typescript` también como dependencias de desarrollo de `web` y `admin`: su prueba de fronteras (`src/architecture.test.ts`) usa sus API para comprobar que no alcanzan `packages/db`.
+`ioredis` no se instala en el sprint 0 porque nada usa Redis todavía; entra en el sprint 1 con la caché y los topes de peticiones.
+- `lefthook`: hooks de git. Ver D-020.
+TypeScript va en 6.0.x: la 7 ya salió, pero `typescript-eslint` todavía exige una versión menor que 6.1. Se sube cuando lo soporte.
+Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto. React va en 19, la que pide Next 16.
+Tailwind y el plugin de ESLint de Next.js se instalan cuando haya interfaz que los use (sprints 2 y 4), no en el sprint 0.
+pnpm bloquea los scripts de instalación; solo se permiten los que se listen en `allowBuilds` de `pnpm-workspace.yaml`. El de `esbuild` queda bloqueado: solo verifica el binario, que ya llega como dependencia opcional. El de `lefthook` también: los hooks los instala el script `prepare`.
+Motivo: Son las piezas mínimas para que los comandos de `CLAUDE.md` funcionen y para aplicar las reglas de dependencia.
+Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni en `01-arquitectura.md` necesita su propia decisión.
+
+## D-018. Una sola rama para el sprint 0
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: El sprint 0 se trabaja en la rama `s0/foundations`, con commits pequeños por tarea y un solo pull request al final.
+Motivo: El CI que exige la convención de un PR por tarea no existe hasta la tarea 12 del sprint 0.
+Consecuencias: Excepción anotada en `06-convenciones.md`. Desde el sprint 1 vuelve la regla de una rama por tarea.
+
+## D-017. El seed es solo para desarrollo
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: El seed crea Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares icónicos del borrador de `10-contenido.md`. Nunca se carga en producción: se niega a correr si `NODE_ENV=production` o si la base no está en `localhost`. El superadmin queda con `password_hash` nulo hasta el sprint 1, cuando llega Argon2id. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`.
+Motivo: Hacen falta datos para ver pantallas y probar la API, sin mezclar datos falsos con el contenido real.
+Consecuencias: El superadmin no puede iniciar sesión en el sprint 0. Los medios de prueba se reemplazan por fotos reales al cargar contenido.
+
+## D-016. Entorno local con valores de desarrollo explícitos
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `.env.example` lleva valores de desarrollo que solo sirven contra `localhost`. Copiar `.env.example` a `.env` es un paso documentado del README. El código no tiene valores por defecto para credenciales: si falta una variable, falla al arrancar. Los roles `andavibe_migrator` y `andavibe_app` y las extensiones (`postgis`, `citext`, `pg_trgm`) los crea en local un script de inicio de Docker, porque exigen superusuario.
+Motivo: El criterio "sin pasos manuales extra" se cumple con un paso documentado, y nunca se usan credenciales de desarrollo en producción por accidente.
+Consecuencias: Las contraseñas de Docker solo valen en local. En producción, roles y extensiones se crean en el proveedor (sprint 7).
+
+## D-015. Consultar membresías propias sin saltarse RLS
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `memberships` lleva una segunda política permisiva de `SELECT`: `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. `user_tenants(user_id)` es una función normal (`SECURITY INVOKER`) que la API llama en una transacción que fija solo `app.user_id`. Ningún rol tiene `BYPASSRLS`.
+Motivo: Con `FORCE ROW LEVEL SECURITY`, una función `SECURITY DEFINER` también queda sujeta a la política por ciudad y devolvería cero filas al iniciar sesión, cuando aún no hay ciudad. Un rol con `BYPASSRLS` sería una puerta trasera.
+Consecuencias: La política se crea con la tabla en el sprint 0; la función y su uso al iniciar sesión, en el sprint 1.
+
+## D-014. Llaves de traducción y excepciones a la regla de índices
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Toda tabla, incluidas las de traducción, usa `id uuid` como llave primaria. En tablas de ciudad, las llaves únicas compuestas empiezan por `tenant_id`, por ejemplo `UNIQUE (tenant_id, place_id, locale)` y `UNIQUE (tenant_id, route_id, position)`. Los índices espaciales (GiST) y de trigramas (GIN) son las únicas excepciones a la regla de que todo índice de tabla de ciudad empieza por `tenant_id`.
+Motivo: El modelo pedía llaves como (`place_id`, `locale`), que contradecían la regla de índices y la convención de llave primaria.
+Consecuencias: Corregido en `02-modelo-de-datos.md`.
+
+## D-013. Node 24 LTS y pnpm fijados
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Node 24 (LTS) en `.nvmrc` y en `engines`. pnpm se fija en la raíz con el campo `packageManager`, en la versión instalada en el equipo de desarrollo.
+Motivo: Node 24 tiene soporte LTS hasta 2028 y es el que ya está instalado.
+Consecuencias: Cambiar de versión exige una nueva decisión.
+
 ## D-012. Catálogo de categorías global, zonas por ciudad
 Fecha: 2026-10-10
 Estado: Vigente
@@ -105,8 +216,8 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Versión de Node | Sprint 0 | D-013 |
 | Proveedor de correo transaccional | Sprint 1 | |
+| Librería de i18n para `admin` y `web` | Sprints 2 y 4 | |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |

@@ -19,7 +19,7 @@ Editor ─────> apps/admin ───────────────
 | `apps/admin` | Panel de administración | Next.js (App Router), TypeScript, Tailwind | Vercel, proyecto aparte | `admin.andavibe.com` |
 | `apps/api` | API REST | Node, Express, TypeScript | Railway | `api.andavibe.com` |
 
-Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus pruebas y su despliegue. Un cambio en `admin` no obliga a desplegar `web`.
+Cada app es un proyecto independiente: tiene su `package.json`, su `.env` (con su propio `.env.example`), sus pruebas y su despliegue. `packages/db` tiene también el suyo, con el rol de migraciones, que ninguna app recibe. Un cambio en `admin` no obliga a desplegar `web`.
 
 ## Paquetes compartidos
 
@@ -33,8 +33,9 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus p
 
 1. `web` y `admin` nunca importan `packages/db`. Hablan con la API por HTTP.
 2. `packages/shared` no importa nada de las apps ni de `packages/db`.
-3. Las apps no se importan entre sí.
-4. El linter hace cumplir estas reglas; se configura en el sprint 0.
+3. Las apps no se importan entre sí, y ningún paquete importa una app.
+4. `packages/ui` tampoco importa `packages/db`, porque lo usan `web` y `admin`.
+5. El linter hace cumplir estas reglas con `no-restricted-imports`, tanto por nombre de paquete como por ruta relativa. Además, `web` y `admin` no declaran `@andavibe/db` como dependencia, así que importarlo tampoco compila.
 
 ## Herramientas
 
@@ -50,7 +51,7 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus p
 | Pruebas | Vitest para unidad e integración; Playwright para recorridos críticos |
 | Logs y errores | pino para logs; Sentry para errores |
 | Captcha | Cloudflare Turnstile |
-| CI | GitHub Actions: lint, tipos, pruebas y auditoría de dependencias |
+| CI | GitHub Actions: lint, tipos, pruebas, auditoría de dependencias y escaneo de secretos con gitleaks |
 
 ## Camino de una petición pública
 
@@ -92,7 +93,7 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus p
 
 ## Tema por ciudad
 
-El tema vive en `tenants.theme` y se aplica como variables CSS. El de Cali es "Verde Pacífico":
+El tema vive en `tenants.theme` y se aplica como variables CSS `--av-*` (`--av-color-primary`, `--av-font-heading`, etc.). `packages/ui` las genera con `themeToCssVariables()` y trae `tokens.css` con Verde Pacífico como tema por defecto de la plataforma; los valores salen de `VERDE_PACIFICO` en `packages/shared` (D-024). El de Cali es "Verde Pacífico":
 
 | Token | Valor |
 | --- | --- |
@@ -108,7 +109,7 @@ El tema vive en `tenants.theme` y se aplica como variables CSS. El de Cali es "V
 
 | Entorno | Para qué | Datos |
 | --- | --- | --- |
-| Local | Desarrollo | Docker, seeds de prueba |
+| Local | Desarrollo | Docker, seeds de prueba. Credenciales de desarrollo solo válidas contra `localhost` |
 | Preview | Revisar cada rama | Base de pruebas |
 | Producción | Público | Datos reales, respaldos diarios |
 

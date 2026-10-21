@@ -57,7 +57,7 @@ Las tres apps son proyectos independientes: cada una tiene su `package.json`, su
 3. **Todo texto visible es bilingüe.** El contenido va en tablas `*_translations`; los textos de interfaz en archivos de mensajes. Nada de textos fijos en componentes.
 4. **Toda entrada se valida con Zod** en la API, con esquemas de `packages/shared`. Nunca confíes en lo que llega del cliente.
 5. **La autorización se decide en la API**, nunca en el cliente. Ocultar un botón no es un control.
-6. **Cero secretos en el repo.** Solo `.env.example` con nombres, sin valores.
+6. **Cero secretos en el repo.** Solo archivos `.env.example`, uno por app y uno en `packages/db`. Sus valores son de desarrollo y solo sirven contra `localhost` (D-016, D-023).
 7. **Sin dependencias nuevas sin justificarlas** en `docs/decisiones.md`.
 8. **Identificadores en inglés, documentación en español.** Tablas, columnas, variables, rutas de API y commits en inglés.
 
@@ -102,3 +102,5 @@ El desarrollo es en Windows con PowerShell. Fallas ya conocidas:
 - En PowerShell el operador `<` no sirve para redirigir a `docker exec`. Usa `Get-Content archivo.sql | docker exec -i contenedor psql ...`.
 - Si Next.js se queda sin memoria en desarrollo, usa `NODE_OPTIONS=--max-old-space-size=4096`.
 - La versión de Node se fija en `.nvmrc` en el sprint 0 y no se cambia sin anotarlo en `docs/decisiones.md`.
+- Con el repo en una ruta muy larga, los comandos con `pnpm --filter` (`db:migrate`, `db:seed`) fallan con `os error 3`: pnpm 12 supera el límite de 260 caracteres de Windows. Trabaja en una ruta corta.
+- Justo después de `winget install`, una terminal ya abierta no ve el programa nuevo en el `PATH`. Abre otra.

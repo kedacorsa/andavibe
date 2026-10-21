@@ -9,7 +9,7 @@ Dos puntos de la lista original vienen pensados para apps donde el navegador hab
 | # | Control | Cómo se aplica en AndaVibe | Sprint | Cómo se verifica |
 | --- | --- | --- | --- | --- |
 | 1 | Ocultar claves API | Secretos solo en variables del servidor. Solo llevan `NEXT_PUBLIC_` los valores públicos por diseño. El token de Mapbox se restringe por dominio | 0 | Buscar claves en el paquete compilado de `web` y `admin` |
-| 2 | Eliminar secretos de git | `.env` ignorado desde el primer commit; escaneo de secretos en CI y antes de cada commit | 0 | El escaneo corre sobre todo el historial sin hallazgos |
+| 2 | Eliminar secretos de git | `.env` ignorado desde el primer commit; escaneo de secretos con gitleaks en CI y antes de cada commit con lefthook. Los valores de `.env.example` solo valen contra `localhost` (D-016) | 0 | El escaneo corre sobre todo el historial sin hallazgos |
 | 3 | Clave pública de base de datos | No hay clave de base en el navegador. La API usa `andavibe_app`, con permisos mínimos y distinto del rol de migraciones | 0 | `andavibe_app` no puede crear tablas ni saltarse RLS |
 | 4 | Activar RLS | RLS forzado con política por `tenant_id` en toda tabla de ciudad | 0 | Prueba de aislamiento y prueba que falla si una tabla con `tenant_id` no tiene RLS |
 | 5 | Cifrar datos sensibles | Se guarda lo mínimo: nombre y correo. Tráfico por HTTPS, disco y respaldos cifrados, secreto de doble factor cifrado en la aplicación | 1 y 7 | Revisión de columnas; confirmar cifrado en el proveedor |
