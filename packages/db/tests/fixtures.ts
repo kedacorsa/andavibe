@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
+import { VERDE_PACIFICO } from '@andavibe/shared';
 import type { DbClient } from '../src/client';
 import {
   auditLog,
@@ -51,6 +52,7 @@ export async function createTestCity(migrator: DbClient, slug: string): Promise<
       timezone: 'America/Bogota',
       center: { lng: -76.5, lat: 3.4 },
       defaultZoom: 12,
+      theme: VERDE_PACIFICO,
     });
     const [user] = await tx
       .insert(users)

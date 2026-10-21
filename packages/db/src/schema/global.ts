@@ -19,6 +19,7 @@ import {
   LOCALES,
   OAUTH_PROVIDERS,
   TENANT_STATUSES,
+  type TenantTheme,
   USER_STATUSES,
 } from '@andavibe/shared';
 import { citext, createdAt, geographyPoint, id, oneOf, timestamps } from './columns';
@@ -35,7 +36,8 @@ export const tenants = pgTable(
     timezone: text('timezone').notNull(),
     center: geographyPoint('center').notNull(),
     defaultZoom: smallint('default_zoom').notNull(),
-    theme: jsonb('theme').notNull().default({}),
+    // Validated with tenantThemeSchema before it is written (D-024).
+    theme: jsonb('theme').$type<TenantTheme>().notNull(),
     ...timestamps,
   },
   (t) => [

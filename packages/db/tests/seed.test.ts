@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { tenantThemeSchema, VERDE_PACIFICO } from '@andavibe/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDbClient } from '../src/client';
 import { requireEnv } from '../src/env';
@@ -73,6 +74,7 @@ describe('seedDevelopment', () => {
       center: { lng: -76.532, lat: 3.4516 },
       theme: CALI.theme,
     });
+    expect(tenantThemeSchema.parse(tenant?.theme)).toEqual(VERDE_PACIFICO);
   });
 
   it('is idempotent: a second run changes nothing', async () => {

@@ -1,4 +1,4 @@
-import type { Locale } from '@andavibe/shared';
+import { type Locale, VERDE_PACIFICO } from '@andavibe/shared';
 import type { Point } from '../../src/schema/columns';
 
 export const CALI = {
@@ -10,20 +10,7 @@ export const CALI = {
   defaultZoom: 12,
   defaultLocale: 'es',
   locales: ['es', 'en'],
-  // Verde Pacífico (docs/01-arquitectura.md).
-  theme: {
-    colors: {
-      primary: '#00A86B',
-      accent: '#7ED957',
-      dark: '#0D2B1F',
-      background: '#F0FAF4',
-      cta: '#FF6B35',
-    },
-    fonts: {
-      heading: { family: 'Montserrat', weight: 800 },
-      body: { family: 'DM Sans', weight: 400 },
-    },
-  },
+  theme: VERDE_PACIFICO,
 } as const;
 
 export const DEV_SUPERADMIN = {

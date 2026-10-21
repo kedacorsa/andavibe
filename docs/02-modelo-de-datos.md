@@ -104,7 +104,7 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` | La API solo tiene `SELECT`; crear ciudades es del superadmin |
+| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`; crear ciudades es del superadmin |
 | `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
 | `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
