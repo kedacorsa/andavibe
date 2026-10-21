@@ -93,7 +93,7 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env` (con s
 
 ## Tema por ciudad
 
-El tema vive en `tenants.theme` y se aplica como variables CSS. El de Cali es "Verde Pacífico":
+El tema vive en `tenants.theme` y se aplica como variables CSS `--av-*` (`--av-color-primary`, `--av-font-heading`, etc.). `packages/ui` las genera con `themeToCssVariables()` y trae `tokens.css` con Verde Pacífico como tema por defecto de la plataforma; los valores salen de `VERDE_PACIFICO` en `packages/shared` (D-024). El de Cali es "Verde Pacífico":
 
 | Token | Valor |
 | --- | --- |
