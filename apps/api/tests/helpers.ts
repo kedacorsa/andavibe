@@ -5,6 +5,7 @@ import type { Express } from 'express';
 import type { AppDeps } from '../src/app';
 import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
+import { DEFAULT_RATE_LIMITS, type RateLimits } from '../src/lib/rate-limit';
 import { createRedis } from '../src/lib/redis';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
@@ -37,8 +38,22 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     db: createDbClient(config.databaseUrl, { max: 2 }),
     redis: createRedis(config.redisUrl),
     logger: createLogger({ level: 'silent' }),
+    rateLimits: GENEROUS_LIMITS,
     ...overrides,
   };
+}
+
+/** Limits high enough that tests never trip them; rate limit tests use the real ones. */
+export const GENEROUS_LIMITS: RateLimits = Object.fromEntries(
+  Object.entries(DEFAULT_RATE_LIMITS).map(([name, limit]) => [name, { ...limit, points: 100_000 }]),
+) as RateLimits;
+
+export { DEFAULT_RATE_LIMITS };
+
+/** Empties the test Redis. Refuses any database other than the test one (D-032). */
+export async function resetRedis(deps: AppDeps): Promise<void> {
+  if (!deps.config.redisUrl.endsWith('/1')) throw new Error('Refusing to flush a non-test Redis');
+  await deps.redis.flushdb();
 }
 
 export async function closeDeps(deps: AppDeps): Promise<void> {

@@ -1,11 +1,13 @@
 import type { DbClient } from '@andavibe/db';
-import express from 'express';
+import express, { Router } from 'express';
 import type { Config } from './config';
 import type { Logger } from './lib/logger';
+import { createLimiter, type RateLimits } from './lib/rate-limit';
 import type { Redis } from './lib/redis';
 import { cors } from './middleware/cors';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
+import { rateLimit } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
 import { healthRoutes } from './modules/health/health.routes';
 
@@ -18,6 +20,7 @@ export interface AppDeps {
   db: DbClient;
   redis: Redis;
   logger: Logger;
+  rateLimits: RateLimits;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -32,6 +35,10 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(express.json({ limit: MAX_BODY }));
 
   app.use(healthRoutes(deps));
+
+  const v1 = Router();
+  v1.use(rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead)));
+  app.use('/v1', v1);
 
   app.use(notFoundHandler);
   app.use(errorHandler(deps.logger));
