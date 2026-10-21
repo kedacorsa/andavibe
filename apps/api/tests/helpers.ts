@@ -7,6 +7,9 @@ import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
 import { createRedis } from '../src/lib/redis';
 
+export const WEB_ORIGIN = 'http://localhost:3000';
+export const ADMIN_ORIGIN = 'http://localhost:3001';
+
 export function requireTestEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing environment variable ${name}`);
@@ -19,6 +22,10 @@ export function testConfig(): Config {
     port: 0,
     databaseUrl: requireTestEnv('API_TEST_DATABASE_URL'),
     redisUrl: requireTestEnv('API_TEST_REDIS_URL'),
+    corsOrigins: [WEB_ORIGIN, ADMIN_ORIGIN],
+    trustProxy: 0,
+    cookies: { session: 'av_session', csrf: 'av_session_csrf', domain: undefined },
+    csrfSecret: 'test-only-csrf-secret-0123456789abcdef',
   };
 }
 

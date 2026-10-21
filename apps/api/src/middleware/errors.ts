@@ -39,7 +39,10 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
       res.status(known.status).json(known.toBody());
       return;
     }
-    logger.error({ err: error, method: req.method, path: req.path }, 'unhandled error');
+    (res.locals.log ?? logger).error(
+      { err: error, method: req.method, path: req.path },
+      'unhandled error',
+    );
     const internal = new AppError('internal_error');
     res.status(internal.status).json(internal.toBody());
   };

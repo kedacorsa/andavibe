@@ -3,7 +3,10 @@ import express from 'express';
 import type { Config } from './config';
 import type { Logger } from './lib/logger';
 import type { Redis } from './lib/redis';
+import { cors } from './middleware/cors';
 import { errorHandler, notFoundHandler } from './middleware/errors';
+import { securityHeaders } from './middleware/headers';
+import { requestLog } from './middleware/request-log';
 import { healthRoutes } from './modules/health/health.routes';
 
 /** Body size limit for JSON requests (D-031). */
@@ -20,7 +23,12 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', deps.config.trustProxy);
 
+  // Order from docs/03-api.md.
+  app.use(securityHeaders({ hsts: deps.config.env === 'production' }));
+  app.use(cors(deps.config.corsOrigins));
+  app.use(requestLog(deps.logger));
   app.use(express.json({ limit: MAX_BODY }));
 
   app.use(healthRoutes(deps));
