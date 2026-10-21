@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-024. El tema de ciudad vive en un solo lugar
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `packages/shared` define la forma del tema con el esquema Zod `tenantThemeSchema` y la constante `VERDE_PACIFICO`. El seed toma de ahí el tema de Cali. `packages/ui` convierte cualquier tema en variables CSS y trae un `tokens.css` con Verde Pacífico como tema por defecto de la plataforma.
+Motivo: Los colores y fuentes estaban escritos a la vez en el seed y en `packages/ui`.
+Consecuencias: Abrir otra ciudad sigue siendo un registro con su propio `theme`, sin tocar código. La API valida los temas con el mismo esquema. Se construye en las tareas 10 y 11 del sprint 0.
+
 ## D-023. Un `.env.example` por app y uno en `packages/db`
 Fecha: 2026-10-20
 Estado: Vigente
