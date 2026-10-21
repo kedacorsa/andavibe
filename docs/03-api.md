@@ -7,7 +7,7 @@ API REST en `apps/api`. Es lo único que toca la base de datos. Base: `https://a
 | Tema | Regla |
 | --- | --- |
 | Versión | Prefijo `/v1` en todas las rutas |
-| Ciudad | En la ruta: `/v1/{city}/...`, donde `{city}` es el slug del tenant |
+| Ciudad | En la ruta: `/v1/{city}/...`, donde `{city}` es el slug del tenant. Una ciudad inexistente, en borrador o pausada responde 404 |
 | Idioma | `?locale=es` o `?locale=en`. Por defecto, el de la ciudad |
 | Formato | JSON, campos en `camelCase` |
 | Fechas | ISO 8601 en UTC |

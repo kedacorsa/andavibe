@@ -16,7 +16,8 @@
     "pg": "8.23.1"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "migrate": "tsx --env-file-if-exists=.env src/migrate.ts",

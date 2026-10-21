@@ -233,6 +233,9 @@ importers:
       cookie:
         specifier: 2.0.1
         version: 2.0.1
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
       express:
         specifier: 5.3.0
         version: 5.3.0

@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
 import { rateLimit } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
+import { tenant } from './middleware/tenant';
 import { healthRoutes } from './modules/health/health.routes';
 
 /** Body size limit for JSON requests (D-031). */
@@ -38,6 +39,10 @@ export function createApp(deps: AppDeps): express.Express {
 
   const v1 = Router();
   v1.use(rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead)));
+
+  // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
+  const city = Router({ mergeParams: true });
+  v1.use('/:city', tenant(deps), city);
   app.use('/v1', v1);
 
   app.use(notFoundHandler);
