@@ -229,3 +229,28 @@ describe('extra permissive policies', () => {
     }
   });
 });
+
+describe('user_tenants()', () => {
+  type CityRole = { slug: string; role: string };
+  const call = (userId: string) =>
+    sql`SELECT slug, role FROM user_tenants(${userId}::uuid) ORDER BY slug`;
+
+  it('lists every city of the signed-in user with withUser, and no one else', async () => {
+    const own = await app.withUser(cityA.userId, (tx) => tx.execute<CityRole>(call(cityA.userId)));
+    const other = await app.withUser(cityA.userId, (tx) =>
+      tx.execute<CityRole>(call(cityB.userId)),
+    );
+
+    expect(own.rows).toEqual([
+      { slug: CITY_A, role: 'editor' },
+      { slug: CITY_B, role: 'editor' },
+    ]);
+    expect(other.rows).toEqual([]);
+  });
+
+  it('returns nothing without a user', async () => {
+    const rows = await app.db.execute<CityRole>(call(cityA.userId));
+
+    expect(rows.rows).toEqual([]);
+  });
+});
