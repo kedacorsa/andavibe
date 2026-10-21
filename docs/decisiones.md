@@ -53,10 +53,12 @@ Decisión: Además del stack de `01-arquitectura.md`, se agregan:
 - `tsx`: corre TypeScript sin compilar en scripts de base y en desarrollo de la API.
 - `ioredis`: cliente de Redis.
 - `typescript-eslint`, `@eslint/js` y `eslint-config-prettier`: TS estricto en el linter y convivencia con Prettier. Las reglas de dependencia entre paquetes se aplican con la regla nativa `no-restricted-imports`, sin plugin extra.
-- `@types/node`: tipos de Node 24 para `api`, `db` y `shared`.
+- `@types/node`, `@types/express`, `@types/react` y `@types/react-dom`: tipos de Node 24, Express 5 y React 19.
 - `lefthook`: hooks de git. Ver D-020.
 TypeScript va en 6.0.x: la 7 ya salió, pero `typescript-eslint` todavía exige una versión menor que 6.1. Se sube cuando lo soporte.
-Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto.
+Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto. React va en 19, la que pide Next 16.
+Tailwind y el plugin de ESLint de Next.js se instalan cuando haya interfaz que los use (sprints 2 y 4), no en el sprint 0.
+pnpm bloquea los scripts de instalación; solo se permiten los que se listen en `allowBuilds` de `pnpm-workspace.yaml`. El de `esbuild` queda bloqueado: solo verifica el binario, que ya llega como dependencia opcional.
 Motivo: Son las piezas mínimas para que los comandos de `CLAUDE.md` funcionen y para aplicar las reglas de dependencia.
 Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni en `01-arquitectura.md` necesita su propia decisión.
 
