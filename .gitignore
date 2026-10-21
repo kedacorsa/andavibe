@@ -1,0 +1,37 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Compilados
+.next/
+dist/
+build/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Secretos: nunca al repo
+.env
+.env.*
+!.env.example
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Datos locales
+*.sql.gz
+dumps/

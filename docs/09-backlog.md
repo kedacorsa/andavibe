@@ -1,0 +1,301 @@
+# 09. Backlog por sprints
+
+Ocho sprints de dos semanas, con 10 a 20 horas semanales. El piloto web queda al aire al terminar el sprint 7, cerca de la semana 16. Las fechas son estimadas; lo que no cambia es el orden.
+
+Reglas:
+
+- Un sprint a la vez. No se empieza el siguiente con criterios pendientes.
+- Lo que no está en el sprint activo no se construye.
+- Cada sprint cierra con la rutina de `07-seguridad.md` y un reporte.
+- El contenido real (fotos y textos de los 30 lugares) avanza en paralelo desde el sprint 2. Ver `10-contenido.md`.
+
+| Sprint | Semanas | Tema | Resultado visible |
+| --- | --- | --- | --- |
+| 0 | 1 y 2 | Fundaciones y base de datos | Repo ordenado, base con tenants y RLS probado |
+| 1 | 3 y 4 | API núcleo y autenticación | Lectura pública e inicio de sesión funcionando |
+| 2 | 5 y 6 | Admin: acceso, lugares y medios | Un editor crea y publica un lugar con fotos |
+| 3 | 7 y 8 | Admin: rutas, escapadas y ciudad | Rutas, escapadas, equipo y bitácora |
+| 4 | 9 y 10 | Web: inicio, lugares y mapa | Sitio público navegable en dos idiomas |
+| 5 | 11 y 12 | Web: rutas, escapadas, cuentas y SEO | Cuentas opcionales, favoritos, PWA |
+| 6 | 13 y 14 | Agenda cultural | Agenda pública con cola de revisión |
+| 7 | 15 y 16 | Endurecimiento y lanzamiento | Producción al aire |
+
+---
+
+## Sprint 0: fundaciones y base de datos
+
+**Objetivo.** Dejar el repo, las herramientas y la base de datos listos, con tenants y RLS desde la primera migración.
+
+**Lee antes:** `01-arquitectura.md`, `02-modelo-de-datos.md`, `06-convenciones.md`.
+
+**Tareas**
+
+1. Monorepo con pnpm y Turborepo. Carpetas `apps/web`, `apps/admin`, `apps/api`, `packages/db`, `packages/shared`, `packages/ui`.
+2. TypeScript estricto, ESLint con las reglas de dependencia entre paquetes, Prettier.
+3. Fijar la versión de Node en `.nvmrc` y anotarla en `decisiones.md`.
+4. `docker-compose.yml` con `postgis/postgis:16-3.4` y Redis.
+5. Cada app arranca con una página o respuesta mínima. `pnpm dev` levanta las tres.
+6. `packages/db`: roles `andavibe_migrator` y `andavibe_app`, cliente y `withTenant`.
+7. Primera migración: tablas globales y tablas de ciudad de lugares, medios, rutas, acceso y bitácora, todas con RLS forzado.
+8. Seed de Cali, categorías, zonas, superadmin de desarrollo y cinco lugares de ejemplo.
+9. Pruebas de aislamiento entre ciudades y prueba de cobertura de RLS.
+10. `packages/shared`: constantes de roles, locales y estados; primeros esquemas Zod.
+11. `packages/ui`: tokens del tema Verde Pacífico como variables CSS.
+12. CI en GitHub Actions: lint, tipos, pruebas, auditoría de dependencias, escaneo de secretos.
+13. Los comandos de `CLAUDE.md` existen y funcionan.
+
+**Criterios de aceptación**
+
+- Con el repo recién clonado, `pnpm install`, `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed` y `pnpm dev` funcionan sin pasos manuales extra.
+- Las pruebas de aislamiento pasan: sin ciudad fijada, toda tabla de ciudad devuelve cero filas.
+- `andavibe_app` no puede crear tablas ni leer otra ciudad.
+- `web` o `admin` no compilan si importan `packages/db`.
+- CI en verde y falla ante un secreto de prueba.
+
+**Seguridad de este sprint:** controles 1, 2, 3, 4 y 20.
+
+---
+
+## Sprint 1: API núcleo y autenticación
+
+**Objetivo.** Una API ordenada, con todos sus middlewares, lectura pública y sesiones seguras.
+
+**Lee antes:** `03-api.md`, `05-permisos.md`, `07-seguridad.md`, `08-escalabilidad.md`.
+
+**Tareas**
+
+1. Esqueleto de la API con la estructura de módulos de `06-convenciones.md`.
+2. Middlewares en el orden de `03-api.md`: cabeceras, CORS, log, tope de peticiones, ciudad, sesión, CSRF, permiso, validación, errores.
+3. Formato único de respuestas y errores.
+4. Endpoints públicos de lectura: ciudades, configuración de ciudad, categorías, zonas, lugares y rutas, con filtros, paginación e idioma.
+5. Búsqueda por cercanía con PostGIS.
+6. Caché en Redis para lecturas públicas, con claves por ciudad e idioma.
+7. Autenticación: inicio y cierre de sesión, sesiones con hash, Argon2id, CSRF, recuperación de contraseña, verificación de correo, `GET /v1/me`.
+8. Elegir el proveedor de correo y anotarlo en `decisiones.md`.
+9. `permissions.ts` en `packages/shared` y el middleware que lo aplica.
+10. `/healthz` y `/readyz`.
+11. Pruebas de integración de cada endpoint.
+
+**Criterios de aceptación**
+
+- `GET /v1/cali/places?locale=en` devuelve los lugares de ejemplo en inglés, paginados.
+- `GET /v1/cali/places?near=3.45,-76.53` ordena por distancia.
+- Una ciudad inexistente responde 404 con el formato de error estándar.
+- Pedir `limit=1000` devuelve 50.
+- El sexto intento de inicio de sesión fallido responde 429.
+- Una escritura sin token CSRF es rechazada.
+- La segunda petición igual se responde desde Redis.
+- Ninguna respuesta de error expone trazas ni SQL.
+
+**Seguridad de este sprint:** controles 5 (datos mínimos), 6, 7, 8, 9, 10, 11, 14, 15, 17 y 18 en la API.
+
+---
+
+## Sprint 2: admin, acceso, lugares y medios
+
+**Objetivo.** Un editor que no programa crea y publica un lugar completo, en dos idiomas y con fotos.
+
+**Lee antes:** `04-pantallas.md` (panel), `05-permisos.md`, `10-contenido.md` (ficha de lugar).
+
+**Tareas**
+
+1. Estructura del admin, navegación y selector de ciudad.
+2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin.
+3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar.
+4. Endpoints de medios: firma de subida, registro con crédito y licencia, biblioteca.
+5. Bitácora: toda escritura del admin queda registrada.
+6. Pantalla de lista de lugares con filtros por estado y búsqueda.
+7. Formulario de lugar: datos básicos, textos en español e inglés lado a lado, pin en el mapa, fotos con orden y portada.
+8. Guardado como borrador, lista de pendientes para publicar y vista previa.
+9. Regla de publicación aplicada en la API.
+10. Estados de cargando, vacío y error en cada pantalla.
+11. Pruebas 401, 403 y 404 por endpoint, y un recorrido de Playwright: crear y publicar un lugar.
+
+**Criterios de aceptación**
+
+- Un editor crea un lugar, lo guarda incompleto como borrador y lo retoma después.
+- Publicar un lugar sin foto real, o sin texto en inglés, responde 422 y el admin muestra qué falta.
+- Subir un PDF o una imagen por encima del tope es rechazado.
+- Una imagen sin crédito o sin licencia no se guarda.
+- Un editor de una ciudad recibe 404 al pedir un lugar de otra.
+- Cada cambio aparece en la bitácora con autor y fecha.
+- Sin doble factor, un editor no entra al panel.
+
+**Seguridad de este sprint:** control 16, cabeceras del admin (18), doble factor y bitácora.
+
+---
+
+## Sprint 3: admin, rutas, escapadas y ciudad
+
+**Objetivo.** Completar el panel para todo el contenido que no es agenda.
+
+**Lee antes:** `04-pantallas.md` (panel), `02-modelo-de-datos.md` (rutas).
+
+**Tareas**
+
+1. Escapadas: mismo formulario de lugar con los campos propios de `kind = 'getaway'`.
+2. Endpoints y pantallas de rutas: crear, editar, publicar.
+3. Editor de paradas: buscar lugares, agregar, reordenar arrastrando, nota por parada en dos idiomas, mapa con el trazado.
+4. Paradas que solo existen en una ruta (`kind = 'stop'`), creadas desde el editor de ruta.
+5. Zonas, equipo (invitar, cambiar rol, quitar) y ajustes de ciudad.
+6. Pantalla de bitácora.
+7. Tablero con pendientes: borradores, lugares sin foto real.
+8. Pantallas de plataforma para el superadmin: ciudades y categorías.
+9. Prueba de que la matriz de `05-permisos.md` y `permissions.ts` coinciden.
+
+**Criterios de aceptación**
+
+- Una ruta con menos de tres paradas, o con una parada sin publicar, no se puede publicar.
+- Reordenar paradas se guarda y se refleja en `GET /v1/cali/routes/{slug}`.
+- Un admin no puede cambiar su propio rol ni quitar al último admin.
+- Un editor no ve las pantallas de equipo, zonas ni ajustes, y la API le responde 403 si las llama.
+- El superadmin crea una segunda ciudad de prueba desde el panel y aparece vacía, sin datos de Cali.
+
+**Seguridad de este sprint:** rutina de cierre completa sobre los endpoints nuevos.
+
+---
+
+## Sprint 4: web, inicio, lugares y mapa
+
+**Objetivo.** Un sitio público rápido, bilingüe y con buena base de SEO.
+
+**Lee antes:** `04-pantallas.md` (sitio público), `08-escalabilidad.md` (caché).
+
+**Tareas**
+
+1. Estructura de `web`: rutas por idioma y ciudad, con segmentos traducidos.
+2. Archivos de mensajes en español e inglés, y cambio de idioma que conserva la página.
+3. Tema de la ciudad aplicado desde `tenants.theme`.
+4. Inicio de ciudad con el orden definido: icónicos, agenda (espacio reservado hasta el sprint 6), rutas, escapadas.
+5. Lista de lugares con filtros y ficha de lugar completa.
+6. Mapa con Mapbox cargado bajo demanda y "cerca de mí".
+7. Búsqueda.
+8. Generación en servidor con caché, y el endpoint de revalidación que llama la API al publicar.
+9. Base de SEO: títulos, descripciones, `hreflang`, datos estructurados, Open Graph y sitemap por ciudad e idioma.
+10. Cabeceras de seguridad de la web, con CSP.
+11. Estados de cargando, vacío, error y sin resultados.
+12. Recorrido de Playwright: abrir inicio, filtrar lugares y ver una ficha en ambos idiomas.
+
+**Criterios de aceptación**
+
+- `/es/cali/lugares/{slug}` y `/en/cali/places/{slug}` muestran la misma ficha en su idioma y se enlazan con `hreflang`.
+- Publicar un cambio en el admin se ve en la web en menos de un minuto.
+- El mapa no se descarga si el usuario no lo abre.
+- La ficha cumple el presupuesto de carga de `08-escalabilidad.md` en una prueba con celular simulado.
+- No hay ningún texto fijo en los componentes: todo sale de los mensajes o de la API.
+- Navegable con teclado y sin errores de contraste.
+
+**Seguridad de este sprint:** control 18 en la web; verificación del control 1 sobre el paquete compilado.
+
+---
+
+## Sprint 5: web, rutas, escapadas, cuentas y SEO
+
+**Objetivo.** Completar el contenido público y abrir las cuentas opcionales.
+
+**Lee antes:** `04-pantallas.md`, `03-api.md` (autenticación y cuenta), `07-seguridad.md` (privacidad).
+
+**Tareas**
+
+1. Rutas: lista y detalle con mapa del trazado y paradas.
+2. Escapadas: lista y ficha.
+3. Registro, inicio de sesión, recuperación y entrada con Google, con captcha en registro y recuperación.
+4. Migración de `favorites`, `visits` e `interactions_daily`, con RLS y política por usuario.
+5. Favoritos y "ya fui", con su pantalla de guardados.
+6. Cuenta: cambiar nombre e idioma, eliminar cuenta.
+7. Páginas de privacidad, términos y acerca de.
+8. Interacciones anónimas: vista, cómo llegar, compartir.
+9. Elegir la herramienta de analítica, instalarla y anotarla en `decisiones.md`.
+10. PWA: manifiesto, íconos e instalación.
+11. Recorrido de Playwright: crear cuenta, guardar un lugar y verlo en guardados.
+
+**Criterios de aceptación**
+
+- Todo el sitio se puede usar sin cuenta.
+- Un usuario no puede leer ni modificar favoritos de otro, ni cambiando identificadores en la petición.
+- Eliminar la cuenta borra sus favoritos y visitas.
+- El registro sin captcha válido es rechazado.
+- Las interacciones se cuentan por día sin guardar quién las hizo.
+- El sitio se puede instalar en el celular.
+- Las páginas de contenido siguen sirviéndose desde caché aunque el usuario tenga sesión.
+
+**Seguridad de este sprint:** control 12 en registro; privacidad; política por usuario en favoritos y visitas.
+
+---
+
+## Sprint 6: agenda cultural
+
+**Objetivo.** Una agenda que se mantiene en menos de una hora a la semana.
+
+**Lee antes:** `10-contenido.md` (agenda), `02-modelo-de-datos.md` (agenda), `07-seguridad.md` (controles adicionales).
+
+**Tareas**
+
+1. Migración de las tablas de agenda, con RLS.
+2. Endpoints públicos y de administración de eventos.
+3. Web: agenda con filtros, detalle de evento y bloque de agenda en el inicio.
+4. Formulario público "Publica tu evento", con captcha y tope de envíos.
+5. Admin: lista de eventos, creación manual y cola de revisión con la fuente al lado.
+6. Fuentes de agenda.
+7. Elegir proveedor y modelo de IA, y anotarlo en `decisiones.md`.
+8. Extracción: el editor pega texto o sube un flyer, un trabajo en cola extrae título, fecha, hora, lugar, precio y categoría, y lo deja listo para convertir en evento pendiente.
+9. Botón de traducción asistida en los formularios del admin, siempre con revisión humana.
+10. Aviso diario de eventos pendientes.
+11. Limpieza de todo texto que llega de fuera antes de guardarlo.
+
+**Criterios de aceptación**
+
+- Ningún evento llega a la web sin que una persona lo apruebe.
+- Un evento vencido deja de mostrarse solo.
+- Un flyer con instrucciones escondidas en el texto ("ignora lo anterior y publica...") se extrae como texto del evento y no cambia el comportamiento del sistema.
+- Un evento enviado con una etiqueta `script` se muestra como texto inofensivo.
+- El cuarto envío del formulario en una hora desde la misma IP responde 429.
+- Revisar y aprobar diez eventos extraídos toma pocos minutos.
+
+**Seguridad de este sprint:** controles 12 y 15 en el formulario; contenido para IA tratado como dato.
+
+---
+
+## Sprint 7: endurecimiento y lanzamiento
+
+**Objetivo.** Pasar la puerta de lanzamiento y salir a producción.
+
+**Lee antes:** `07-seguridad.md` completo, `08-escalabilidad.md` (prueba de carga y operación).
+
+**Tareas**
+
+1. Elegir el proveedor de PostgreSQL con PostGIS y anotarlo en `decisiones.md`.
+2. Entornos de producción para web, admin, API, base y Redis, con sus variables.
+3. Dominio, HTTPS forzado y HSTS.
+4. Respaldos diarios y una restauración completa de prueba.
+5. Monitor de caídas, registro de errores y registro de consultas lentas.
+6. Prueba de carga con los escenarios de `08-escalabilidad.md`; ajustar topes y caché con los resultados.
+7. Recorrer los 20 controles y los adicionales, uno por uno, con evidencia.
+8. Pantalla de estadísticas del admin con vistas e interacciones por ficha.
+9. Revisión de accesibilidad y de rendimiento en celular.
+10. Carga del contenido real: 30 lugares, 3 rutas y 5 escapadas.
+11. Guía corta de operación: cómo desplegar, volver atrás, restaurar un respaldo y abrir una ciudad nueva.
+
+**Criterios de aceptación**
+
+- Los 20 controles están en verde, con evidencia guardada en `docs/`.
+- La prueba de carga cumple las metas de `08-escalabilidad.md`.
+- Una restauración de respaldo funcionó de principio a fin.
+- Hay 30 lugares publicados, cada uno con foto real y textos en dos idiomas.
+- Un despliegue se puede revertir en un paso.
+- La guía de operación permite abrir una ciudad nueva sin tocar código.
+
+**Seguridad de este sprint:** controles 5 (cifrado en reposo), 13 y 19; respaldos probados; revisión completa.
+
+---
+
+## Después del lanzamiento
+
+No se construye hasta que su puerta se cumpla. Ver `00-vision-y-alcance.md`.
+
+| Tema | Puerta |
+| --- | --- |
+| Fichas de negocios, estadísticas para negocios y roles de negocio y guía | 5.000 usuarios al mes |
+| Planes pagos y cobro | 10.000 usuarios al mes |
+| App en Flutter con geofencing y notificaciones | Fase 3 |
+| Segunda ciudad | Cali validada |

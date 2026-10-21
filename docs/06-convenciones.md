@@ -1,0 +1,126 @@
+# 06. Convenciones del repo
+
+El desorden de la versión anterior vino de no tener reglas. Estas son pocas y se cumplen siempre.
+
+## Idioma
+
+| Qué | Idioma |
+| --- | --- |
+| Código, tablas, columnas, rutas de API, nombres de archivo | Inglés |
+| Mensajes de commit | Inglés |
+| Documentación en `docs/` y prompts | Español |
+| Rutas visibles de la web | Traducidas por idioma |
+| Textos de interfaz | Archivos de mensajes, nunca fijos en componentes |
+
+## Estructura por app
+
+`apps/api`
+
+```
+src/
+  modules/
+    places/
+      places.routes.ts      Rutas y middlewares
+      places.controller.ts  Recibe y responde; sin lógica de negocio
+      places.service.ts     Reglas de negocio
+      places.repo.ts        Consultas; siempre recibe la transacción del tenant
+      places.test.ts
+  middleware/               tenant, session, csrf, rateLimit, authorize, validate, errors
+  lib/                      redis, cloudinary, logger, cache
+  app.ts
+  server.ts
+```
+
+Un módulo por recurso. Los módulos no se importan entre sí por dentro: si uno necesita a otro, usa su servicio.
+
+`apps/web` y `apps/admin`
+
+```
+src/
+  app/                      Rutas de Next.js
+  features/
+    places/                 Componentes, hooks y llamadas a la API de ese recurso
+  components/               Componentes compartidos dentro de la app
+  lib/                      Cliente de API, i18n, utilidades
+  messages/                 es.json, en.json
+```
+
+`packages/db`
+
+```
+src/schema/                 Un archivo por grupo de tablas
+src/client.ts               Conexión y withTenant
+migrations/                 SQL numerado
+seeds/
+tests/                      Aislamiento por ciudad y cobertura de RLS
+```
+
+## Nombres
+
+| Elemento | Formato | Ejemplo |
+| --- | --- | --- |
+| Archivos | `kebab-case`, o `recurso.capa.ts` en la API | `place-card.tsx`, `places.service.ts` |
+| Componentes React | `PascalCase` | `PlaceCard` |
+| Funciones y variables | `camelCase` | `getPlaceBySlug` |
+| Constantes | `UPPER_SNAKE_CASE` | `MAX_PAGE_SIZE` |
+| Tablas y columnas | `snake_case` | `place_translations`, `tenant_id` |
+| Esquemas Zod | `camelCase` con sufijo `Schema` | `createPlaceSchema` |
+| Tipos | `PascalCase` | `Place`, `CreatePlaceInput` |
+| Variables de entorno | `UPPER_SNAKE_CASE` | `DATABASE_URL` |
+
+## TypeScript
+
+- Modo estricto en todo el repo.
+- Sin `any`. Si de verdad hace falta, lleva un comentario que explique por qué.
+- Los tipos de entrada y salida se derivan de los esquemas Zod; no se escriben dos veces.
+- Funciones cortas, con un solo propósito. Si un archivo pasa de unas 300 líneas, se divide.
+
+## Git
+
+- Rama principal: `main`, siempre desplegable.
+- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`.
+- Commits convencionales en inglés: `feat(api): add place publish endpoint`.
+- Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
+- Commits pequeños. Un commit, un cambio que se entiende solo.
+- Se integra a `main` por pull request, con CI en verde.
+- Nunca se hace commit de `.env`, respaldos ni credenciales.
+
+## Pruebas
+
+| Tipo | Herramienta | Qué cubre |
+| --- | --- | --- |
+| Unidad | Vitest | Servicios, validaciones, permisos |
+| Integración | Vitest con base real en Docker | Endpoints, RLS, aislamiento entre ciudades |
+| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento |
+
+- Toda regla de negocio y todo endpoint tienen prueba.
+- Las pruebas de integración corren contra PostgreSQL de verdad, nunca contra simulaciones de la base.
+- Una tarea sin pruebas no está terminada.
+
+## Calidad automática
+
+CI corre en cada pull request, en este orden: instalación, lint, tipos, pruebas, auditoría de dependencias y escaneo de secretos. Si algo falla, no se integra.
+
+## Dependencias
+
+- Antes de agregar una, revisa si ya hay algo en el repo que lo resuelva.
+- Toda dependencia nueva se anota en `decisiones.md` con el motivo.
+- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama.
+
+## Errores y logs
+
+- La API lanza errores tipados con `code`; un solo manejador los convierte en la respuesta estándar.
+- Nunca se devuelve al cliente un mensaje interno, una traza ni una consulta SQL.
+- Logs en JSON con identificador de petición y ciudad. Nunca se registran contraseñas, tokens, cookies ni correos completos.
+- Sin `console.log` en código integrado; se usa el logger.
+
+## Comentarios
+
+Se comenta el porqué, no el qué. Si el código necesita un comentario para entenderse, primero intenta nombrarlo mejor.
+
+## Cuando el plano y la realidad no coinciden
+
+1. Para.
+2. Describe la diferencia y propón una salida.
+3. Con el visto bueno, actualiza el doc y anótalo en `decisiones.md`.
+4. Después, el código.

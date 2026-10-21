@@ -1,0 +1,242 @@
+# 03. Contrato de la API
+
+API REST en `apps/api`. Es lo único que toca la base de datos. Base: `https://api.andavibe.com/v1`.
+
+## Convenciones
+
+| Tema | Regla |
+| --- | --- |
+| Versión | Prefijo `/v1` en todas las rutas |
+| Ciudad | En la ruta: `/v1/{city}/...`, donde `{city}` es el slug del tenant |
+| Idioma | `?locale=es` o `?locale=en`. Por defecto, el de la ciudad |
+| Formato | JSON, campos en `camelCase` |
+| Fechas | ISO 8601 en UTC |
+| Coordenadas | `{ "lat": 3.4516, "lng": -76.532 }` |
+| Paginación | `?limit=20&cursor=...`. Máximo 50 por página |
+| Autenticación | Cookie de sesión `httpOnly`. Sin tokens en `localStorage` |
+| Escrituras | Exigen encabezado `X-CSRF-Token` y `Origin` permitido |
+
+### Respuestas
+
+Éxito de un recurso:
+
+```json
+{ "data": { "id": "...", "slug": "cristo-rey" } }
+```
+
+Éxito de una lista:
+
+```json
+{ "data": [], "page": { "nextCursor": null, "limit": 20 } }
+```
+
+Error, siempre con la misma forma:
+
+```json
+{ "error": { "code": "validation_failed", "message": "Datos inválidos", "details": [] } }
+```
+
+| Estado | `code` | Cuándo |
+| --- | --- | --- |
+| 400 | `validation_failed` | La entrada no cumple el esquema |
+| 401 | `unauthenticated` | No hay sesión válida |
+| 403 | `forbidden` | Hay sesión pero no permiso |
+| 404 | `not_found` | No existe, o existe en otra ciudad |
+| 409 | `conflict` | Slug repetido o estado inválido |
+| 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
+| 429 | `rate_limited` | Superó el tope de peticiones |
+| 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
+
+Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
+
+### Orden de los middlewares
+
+1. Cabeceras de seguridad y CORS
+2. Identificador de petición y log
+3. Tope de peticiones
+4. Resolución de ciudad (`{city}` a `tenant_id`)
+5. Sesión
+6. CSRF, en escrituras
+7. Permiso de rol sobre el recurso
+8. Validación con Zod
+9. Controlador, dentro de `withTenant`
+10. Manejo de errores
+
+### Listas de campos
+
+Cada recurso tiene dos esquemas en `packages/shared`: uno de entrada por rol y uno de salida. La API solo acepta los campos del esquema de entrada y solo devuelve los del de salida. Campos como `tenantId`, `status`, `role`, `isSuperadmin` o `createdBy` nunca se aceptan desde un formulario; cambian solo por su propio endpoint.
+
+## Endpoints públicos
+
+No requieren sesión. Todos se pueden guardar en caché.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/v1/tenants` | Ciudades activas |
+| GET | `/v1/{city}` | Configuración de la ciudad: nombre, idiomas, centro del mapa, tema |
+| GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event` |
+| GET | `/v1/{city}/zones` | Zonas de la ciudad |
+| GET | `/v1/{city}/places` | Lista de lugares publicados |
+| GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen |
+| GET | `/v1/{city}/routes` | Rutas publicadas |
+| GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden |
+| GET | `/v1/{city}/events` | Eventos publicados y vigentes |
+| GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
+| GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, rutas y eventos; `?q=` |
+| POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
+| POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
+
+Filtros de `/places`:
+
+| Parámetro | Valores |
+| --- | --- |
+| `kind` | `place` (por defecto) o `getaway` |
+| `category` | slug de categoría |
+| `zone` | slug de zona |
+| `iconic` | `true` o `false` |
+| `free` | `true` o `false` |
+| `near` | `lat,lng`; ordena por distancia |
+| `radius` | metros, máximo 50.000; requiere `near` |
+
+Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, devuelve desde hoy hasta 30 días.
+
+## Autenticación y cuenta
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| POST | `/v1/auth/register` | Crea cuenta con correo y contraseña. Exige captcha |
+| POST | `/v1/auth/login` | Inicia sesión. Tope por IP y por cuenta |
+| POST | `/v1/auth/logout` | Cierra la sesión actual |
+| GET | `/v1/auth/google` | Inicia el flujo con Google |
+| GET | `/v1/auth/google/callback` | Termina el flujo con Google |
+| POST | `/v1/auth/email/verify` | Confirma el correo con un token |
+| POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
+| POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
+| POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor |
+| POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor |
+| GET | `/v1/auth/csrf` | Entrega el token CSRF |
+| GET | `/v1/me` | Datos del usuario y las ciudades que administra |
+| PATCH | `/v1/me` | Cambia nombre e idioma |
+| DELETE | `/v1/me` | Elimina la cuenta y sus datos |
+| GET | `/v1/{city}/me/favorites` | Favoritos del usuario en la ciudad |
+| PUT | `/v1/{city}/me/favorites/{type}/{id}` | Guarda un favorito |
+| DELETE | `/v1/{city}/me/favorites/{type}/{id}` | Quita un favorito |
+| GET | `/v1/{city}/me/visits` | Lugares marcados como "ya fui" |
+| PUT | `/v1/{city}/me/visits/{placeId}` | Marca "ya fui" |
+| DELETE | `/v1/{city}/me/visits/{placeId}` | Desmarca |
+
+## Administración de ciudad
+
+Prefijo `/v1/{city}/admin`. Exigen sesión y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+
+### Lugares y escapadas
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/places` | Lista con todos los estados; filtros `status`, `kind`, `q` |
+| POST | `/places` | Crea en borrador |
+| GET | `/places/{id}` | Detalle con ambas traducciones |
+| PATCH | `/places/{id}` | Edita datos y traducciones |
+| POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación |
+| POST | `/places/{id}/unpublish` | Vuelve a borrador |
+| POST | `/places/{id}/archive` | Archiva |
+| PUT | `/places/{id}/media` | Define fotos, orden y portada |
+
+### Rutas
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/routes` | Lista con todos los estados |
+| POST | `/routes` | Crea en borrador |
+| GET | `/routes/{id}` | Detalle con paradas |
+| PATCH | `/routes/{id}` | Edita datos y traducciones |
+| PUT | `/routes/{id}/stops` | Reemplaza la lista ordenada de paradas |
+| POST | `/routes/{id}/publish` | Publica |
+| POST | `/routes/{id}/unpublish` | Vuelve a borrador |
+| POST | `/routes/{id}/archive` | Archiva |
+
+### Agenda
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/events` | Lista; filtro `status`. La cola de revisión es `status=pending` |
+| POST | `/events` | Crea un evento manual |
+| GET | `/events/{id}` | Detalle |
+| PATCH | `/events/{id}` | Edita |
+| POST | `/events/{id}/approve` | Publica un evento pendiente |
+| POST | `/events/{id}/reject` | Rechaza, con motivo |
+| POST | `/events/{id}/archive` | Archiva |
+| GET | `/event-sources` | Fuentes de agenda |
+| POST | `/event-sources` | Agrega una fuente |
+| PATCH | `/event-sources/{id}` | Edita o desactiva |
+| POST | `/ingest` | Recibe texto o imagen pegados y los encola para extracción |
+| GET | `/ingest` | Elementos en proceso y extraídos |
+| POST | `/ingest/{id}/convert` | Convierte lo extraído en un evento `pending` |
+| POST | `/ingest/{id}/discard` | Descarta |
+
+### Medios
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary |
+| POST | `/media` | Registra la imagen ya subida, con crédito y licencia |
+| GET | `/media` | Biblioteca de la ciudad |
+| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo |
+| DELETE | `/media/{id}` | Borra, solo si nadie la usa |
+
+### Ciudad
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/zones` | Zonas |
+| POST | `/zones` | Crea una zona |
+| PATCH | `/zones/{id}` | Edita |
+| GET | `/members` | Personas con rol en la ciudad |
+| POST | `/members` | Invita por correo y asigna rol |
+| PATCH | `/members/{id}` | Cambia el rol |
+| DELETE | `/members/{id}` | Quita el acceso |
+| GET | `/audit` | Bitácora de cambios |
+| GET | `/stats` | Vistas e interacciones por ficha y por día |
+| PATCH | `/settings` | Tema, centro del mapa, idiomas |
+
+## Superadmin
+
+Prefijo `/v1/admin`. Solo para `isSuperadmin`.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/tenants` | Todas las ciudades |
+| POST | `/tenants` | Crea una ciudad |
+| PATCH | `/tenants/{id}` | Edita o cambia de estado |
+| GET | `/categories` | Catálogo global |
+| POST | `/categories` | Crea una categoría |
+| PATCH | `/categories/{id}` | Edita |
+| GET | `/audit` | Bitácora global |
+
+## Salud
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/healthz` | Responde 200 si el proceso vive |
+| GET | `/readyz` | Responde 200 si base y Redis responden |
+
+## Invalidación de caché
+
+Cuando se publica, despublica, archiva o edita algo publicado, la API:
+
+1. Borra las claves de Redis de ese recurso y de sus listas.
+2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`.
+
+## Topes de peticiones
+
+| Grupo | Tope inicial |
+| --- | --- |
+| Lectura pública | 120 por minuto por IP |
+| Búsqueda | 30 por minuto por IP |
+| Interacciones | 60 por minuto por IP |
+| Inicio de sesión | 5 intentos por 15 minutos por IP y por cuenta, con espera creciente |
+| Registro y recuperación | 5 por hora por IP |
+| Formulario de eventos | 3 por hora por IP |
+| Admin | 300 por minuto por usuario |
+
+Son valores de partida; se ajustan con la prueba de carga del sprint 7.

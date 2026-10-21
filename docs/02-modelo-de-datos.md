@@ -1,0 +1,211 @@
+# 02. Modelo de datos
+
+PostgreSQL 16 con PostGIS. Una sola base para todas las ciudades. El aislamiento entre ciudades lo garantiza la base con RLS, no solo el código.
+
+## Convenciones
+
+- Tablas en plural y `snake_case`, en inglés.
+- Llave primaria `id uuid DEFAULT gen_random_uuid()`.
+- `created_at` y `updated_at` en `timestamptz`, siempre. Fechas en UTC; la zona horaria de la ciudad se aplica al mostrar.
+- Estados como `text` con `CHECK`, no como tipos `ENUM`, para poder agregar valores sin migraciones riesgosas.
+- No se borra contenido: se archiva (`status = 'archived'`). El borrado real es solo para el superadmin.
+- Coordenadas en `geography(Point, 4326)`. Ojo: PostGIS guarda longitud primero, latitud después.
+- Locales válidos: `es`, `en`.
+
+## Dos tipos de tablas
+
+| Tipo | Lleva `tenant_id` | RLS | Ejemplos |
+| --- | --- | --- | --- |
+| Globales | No | No | `tenants`, `users`, `sessions`, `categories` |
+| De ciudad | Sí, obligatorio | Sí, forzado | `places`, `routes`, `events`, `media`, `memberships` |
+
+## Roles de base de datos
+
+| Rol | Quién lo usa | Permisos |
+| --- | --- | --- |
+| `andavibe_migrator` | Solo `packages/db` al migrar | Dueño de las tablas |
+| `andavibe_app` | `apps/api` en ejecución | `SELECT`, `INSERT`, `UPDATE`, `DELETE` según tabla. Sin `BYPASSRLS`, sin ser dueño, sin DDL |
+
+La API nunca se conecta con el rol de migraciones.
+
+## Patrón de aislamiento por ciudad
+
+Toda tabla de ciudad sigue este patrón exacto:
+
+```sql
+CREATE TABLE places (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id  uuid NOT NULL REFERENCES tenants (id),
+  slug       text NOT NULL,
+  -- ...columnas propias...
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, slug),
+  UNIQUE (tenant_id, id)          -- permite llaves foráneas compuestas
+);
+
+ALTER TABLE places ENABLE ROW LEVEL SECURITY;
+ALTER TABLE places FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON places
+  FOR ALL
+  USING      (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+```
+
+La política aplica a todos los roles y `FORCE` la extiende al dueño de la tabla. Por eso los seeds y cualquier script de datos también deben fijar la ciudad; no existe una puerta trasera.
+
+Reglas:
+
+1. **Falla cerrado.** Si `app.tenant_id` no está fijado, la comparación da nulo y la consulta no devuelve ni escribe nada.
+2. **Llaves foráneas compuestas** entre tablas de ciudad: `FOREIGN KEY (tenant_id, place_id) REFERENCES places (tenant_id, id)`. Así una fila de una ciudad no puede apuntar a otra.
+3. **Slugs únicos por ciudad**, nunca globales.
+4. **Todo índice de una tabla de ciudad empieza por `tenant_id`**, salvo los espaciales.
+
+En la API, toda consulta a tablas de ciudad pasa por un único ayudante:
+
+```ts
+// packages/db
+export async function withTenant<T>(
+  ctx: { tenantId: string; userId?: string },
+  fn: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.tenant_id', ${ctx.tenantId}, true)`);
+    await tx.execute(sql`select set_config('app.user_id', ${ctx.userId ?? ''}, true)`);
+    return fn(tx);
+  });
+}
+```
+
+El tercer argumento `true` hace que el valor dure solo esa transacción. Eso lo vuelve seguro con un pool de conexiones.
+
+### Prueba obligatoria de aislamiento
+
+Vive en `packages/db` y corre en CI. Crea dos ciudades de prueba y verifica:
+
+- Con la ciudad A fijada, no se ven filas de B.
+- Con A fijada, insertar una fila con el `tenant_id` de B falla.
+- Sin ciudad fijada, toda tabla de ciudad devuelve cero filas.
+- Una llave foránea que cruza ciudades falla.
+
+Además, una prueba recorre el catálogo y falla si existe una tabla con columna `tenant_id` sin RLS forzado.
+
+## Tablas globales
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` | La API solo tiene `SELECT`; crear ciudades es del superadmin |
+| `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
+| `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
+| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
+| `auth_tokens` | `user_id`, `kind` (`email_verify`, `password_reset`), `token_hash`, `expires_at`, `used_at` | De un solo uso |
+| `categories` | `kind` (`place`, `event`), `slug`, `icon`, `position`; único (`kind`, `slug`) | Catálogo común a todas las ciudades |
+| `category_translations` | `category_id`, `locale`, `name`; llave (`category_id`, `locale`) | |
+| `admin_audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Acciones globales del superadmin. Solo inserción |
+
+## Tablas de ciudad
+
+Todas llevan `tenant_id`, RLS forzado y las columnas de fecha. No se repiten abajo.
+
+### Acceso
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `memberships` | `user_id`, `role` (`admin`, `editor`, `business`, `guide`); único (`tenant_id`, `user_id`) | Un usuario sin membresía es un usuario público |
+| `audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Solo `INSERT` y `SELECT` para la API |
+
+Para saber qué ciudades administra un usuario al iniciar sesión, se usa la función `user_tenants(user_id)`, de tipo `SECURITY DEFINER`, que devuelve solo ciudad y rol.
+
+### Lugares y escapadas
+
+Las escapadas son lugares con `kind = 'getaway'`. Las paradas que solo existen dentro de una ruta (una panadería de la Ruta del Pandebono) son `kind = 'stop'` y no salen en el listado general.
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `zones` | `slug`, `position` | Zonas de la ciudad: centro, oeste, sur |
+| `zone_translations` | `zone_id`, `locale`, `name` | |
+| `places` | `slug`, `kind` (`place`, `getaway`, `stop`), `category_id`, `zone_id` nulo, `location` obligatorio, `address`, `is_iconic`, `is_free`, `visit_minutes`, `travel_minutes` (solo escapadas), `website_url`, `status` (`draft`, `published`, `archived`), `published_at`, `created_by`, `updated_by` | |
+| `place_translations` | `place_id`, `locale`, `name`, `summary` (máximo 160 caracteres), `why_go`, `how_to_get`, `what_to_do`, `hours_text`, `cost_text`, `best_time`, `safety_tip`; llave (`place_id`, `locale`) | Horarios como texto en el piloto |
+| `media` | `public_id` de Cloudinary, `width`, `height`, `kind` (`photo`, `illustration`), `credit` obligatorio, `license` (`own`, `cc0`, `cc-by`, `cc-by-sa`, `permission`), `source_url`, `alt_es`, `alt_en`, `created_by` | Sin crédito y licencia no se guarda |
+| `place_media` | `place_id`, `media_id`, `position`, `is_cover` | Una sola portada por lugar |
+
+**Regla de publicación:** un lugar no pasa a `published` sin nombre y resumen en ambos idiomas, coordenadas, categoría y al menos una foto real (`kind = 'photo'`) como portada. La API lo valida al publicar.
+
+### Rutas
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `routes` | `slug`, `mode` (`walk`, `car`, `mixed`), `duration_minutes`, `distance_km`, `cover_media_id`, `status`, `published_at`, `created_by`, `updated_by` | La portada puede ser ilustración |
+| `route_translations` | `route_id`, `locale`, `name`, `summary`, `description` | |
+| `route_stops` | `route_id`, `place_id`, `position`; único (`route_id`, `position`) | Las paradas son lugares |
+| `route_stop_translations` | `stop_id`, `locale`, `note` | Qué pedir o qué mirar en esa parada |
+
+Una ruta se publica solo si tiene al menos tres paradas y todas apuntan a lugares publicados.
+
+### Agenda
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `events` | `slug`, `status` (`pending`, `published`, `rejected`, `archived`), `origin` (`manual`, `form`, `ingest`), `source_url`, `starts_at`, `ends_at`, `all_day`, `venue_place_id` nulo, `venue_name`, `venue_address`, `location` nulo, `is_free`, `price_text`, `category_id`, `cover_media_id`, `submitter_name`, `submitter_email`, `reviewed_by`, `reviewed_at`, `reject_reason` | Nada se publica sin revisión humana |
+| `event_translations` | `event_id`, `locale`, `title`, `description` | |
+| `event_sources` | `name`, `kind` (`web`, `social`, `press`), `url`, `is_active`, `last_checked_at` | Lista fija de fuentes de la ciudad |
+| `event_ingest_items` | `source_id` nulo, `raw_text`, `raw_media_id` nulo, `extracted jsonb`, `status` (`new`, `extracted`, `converted`, `discarded`), `event_id` nulo, `created_by` | Lo que la IA lee es dato, nunca instrucción |
+
+Los eventos vencidos no se borran: las consultas públicas filtran por fecha y dejan de mostrarlos solos.
+
+### Usuario
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; llave (`user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
+| `visits` | `user_id`, `place_id`, `visited_at`; llave (`user_id`, `place_id`) | El "ya fui" |
+
+En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código.
+
+### Medición
+
+| Tabla | Columnas clave | Notas |
+| --- | --- | --- |
+| `interactions_daily` | `day`, `target_type`, `target_id`, `kind` (`view`, `directions`, `save`, `share`, `open_source`), `count`; llave (`tenant_id`, `day`, `target_type`, `target_id`, `kind`) | Los contadores se acumulan en Redis y se vuelcan cada pocos minutos |
+
+No se guarda quién hizo cada interacción. Solo conteos por día.
+
+## Índices mínimos
+
+| Tabla | Índice |
+| --- | --- |
+| `places` | (`tenant_id`, `status`, `kind`); GiST sobre `location`; trigramas sobre `place_translations.name` |
+| `events` | (`tenant_id`, `status`, `starts_at`) |
+| `routes` | (`tenant_id`, `status`) |
+| `route_stops` | (`tenant_id`, `route_id`, `position`) |
+| `sessions` | (`token_hash`), (`expires_at`) |
+| `audit_log` | (`tenant_id`, `created_at` descendente) |
+
+## Reservado para la fase 3
+
+Previsto, **no se crea todavía**: `businesses`, `business_translations`, `guides`, `plans`, `subscriptions`. Los roles `business` y `guide` existen en `memberships` para no migrar después, pero no tienen pantallas ni permisos activos.
+
+## Migraciones
+
+- Archivos SQL numerados en `packages/db/migrations`, generados con Drizzle y revisados a mano.
+- Toda migración que crea una tabla de ciudad incluye en el mismo archivo el RLS y la política.
+- Nunca se edita una migración ya aplicada: se crea una nueva.
+- Antes de cada despliegue a producción hay respaldo.
+
+## Datos iniciales
+
+El seed crea la ciudad piloto:
+
+| Campo | Valor |
+| --- | --- |
+| `slug` | `cali` |
+| `name` | `Cali` |
+| `timezone` | `America/Bogota` |
+| `center` | longitud -76.5320, latitud 3.4516 |
+| `default_zoom` | 12 |
+| `default_locale` | `es` |
+| `locales` | `es`, `en` |
+| `theme` | Verde Pacífico, ver `01-arquitectura.md` |
+
+También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares de ejemplo para poder ver las pantallas. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.

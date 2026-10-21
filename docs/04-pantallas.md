@@ -1,0 +1,115 @@
+# 04. Mapa de pantallas
+
+## Sitio público: `apps/web`
+
+Dirección base: `andavibe.com/{locale}/{city}`. El idioma va siempre en la ruta. Los segmentos se traducen.
+
+| Pantalla | Español | Inglés |
+| --- | --- | --- |
+| Inicio de ciudad | `/es/cali` | `/en/cali` |
+| Lugares | `/es/cali/lugares` | `/en/cali/places` |
+| Ficha de lugar | `/es/cali/lugares/{slug}` | `/en/cali/places/{slug}` |
+| Rutas | `/es/cali/rutas` | `/en/cali/routes` |
+| Detalle de ruta | `/es/cali/rutas/{slug}` | `/en/cali/routes/{slug}` |
+| Escapadas | `/es/cali/escapadas` | `/en/cali/getaways` |
+| Ficha de escapada | `/es/cali/escapadas/{slug}` | `/en/cali/getaways/{slug}` |
+| Agenda | `/es/cali/agenda` | `/en/cali/events` |
+| Detalle de evento | `/es/cali/agenda/{slug}` | `/en/cali/events/{slug}` |
+| Publica tu evento | `/es/cali/agenda/publicar` | `/en/cali/events/submit` |
+| Mapa | `/es/cali/mapa` | `/en/cali/map` |
+| Buscar | `/es/cali/buscar` | `/en/cali/search` |
+| Mis guardados | `/es/cali/guardados` | `/en/cali/saved` |
+
+Páginas sin ciudad:
+
+| Pantalla | Ruta |
+| --- | --- |
+| Raíz | `/` redirige a `/{locale}/cali` según el idioma del navegador. Con más ciudades será un selector |
+| Ingresar | `/{locale}/ingresar`, `/{locale}/login` |
+| Crear cuenta | `/{locale}/registro`, `/{locale}/signup` |
+| Recuperar contraseña | `/{locale}/recuperar`, `/{locale}/reset` |
+| Mi cuenta | `/{locale}/cuenta`, `/{locale}/account` |
+| Acerca de | `/{locale}/acerca`, `/{locale}/about` |
+| Privacidad | `/{locale}/privacidad`, `/{locale}/privacy` |
+| Términos | `/{locale}/terminos`, `/{locale}/terms` |
+
+Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas.
+
+### Qué muestra cada pantalla
+
+| Pantalla | Contenido, en orden | Caché |
+| --- | --- | --- |
+| Inicio | 1. Lugares icónicos. 2. Agenda: "qué hay para parcharse" esta semana. 3. Rutas temáticas. 4. Escapadas | 10 minutos |
+| Lugares | Filtros por categoría, zona, gratis e icónico. Tarjetas con foto, nombre y resumen. Cambio a vista de mapa | 10 minutos |
+| Ficha de lugar | Galería, nombre, resumen, por qué ir, cómo llegar, horario, costo, mejor momento, tiempo de visita, tip de seguridad, mapa pequeño, botón "cómo llegar", guardar, "ya fui", compartir, rutas que lo incluyen, lugares cercanos | 1 hora, e invalidación al editar |
+| Rutas | Tarjetas con portada, duración, modo y número de paradas | 1 hora |
+| Detalle de ruta | Portada, descripción, mapa con el trazado, paradas numeradas con nota y enlace a su ficha | 1 hora |
+| Escapadas | Tarjetas con tiempo desde la ciudad | 1 hora |
+| Ficha de escapada | Cómo llegar, tiempo de viaje, qué hacer, mejor día, costo aproximado, mapa | 1 hora |
+| Agenda | Filtros: hoy, este fin de semana, esta semana, gratis, categoría. Lista por día | 5 minutos |
+| Detalle de evento | Título, fecha, lugar, precio, descripción, enlace a la fuente, mapa si tiene ubicación | 5 minutos |
+| Publica tu evento | Formulario con captcha. Avisa que pasa por revisión | Sin caché |
+| Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | Datos 10 minutos |
+| Guardados | Favoritos y "ya fui". Requiere sesión | Sin caché |
+
+### Reglas de la web
+
+- Todo funciona sin cuenta. La cuenta solo agrega guardar, "ya fui" y alertas.
+- Las páginas de contenido se generan en el servidor y se guardan en caché. Lo personal (si un lugar está guardado) se carga después, en el navegador.
+- El mapa de Mapbox se carga solo cuando el usuario lo abre o llega a él.
+- Cada página de contenido lleva título, descripción, `hreflang` entre `es` y `en`, datos estructurados y Open Graph.
+- Un sitemap por ciudad e idioma.
+- Diseño pensado primero para celular.
+- Accesible: contraste suficiente, navegación con teclado, texto alternativo en toda imagen.
+- Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto.
+
+### Estados que toda pantalla debe tener
+
+Cargando, vacío, error y sin resultados. Ninguna pantalla se da por terminada sin los cuatro.
+
+## Panel de administración: `apps/admin`
+
+Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. No se indexa en buscadores.
+
+| Pantalla | Ruta | Quién entra |
+| --- | --- | --- |
+| Ingresar | `/ingresar` | Cualquiera con cuenta |
+| Doble factor | `/ingresar/verificar` | Admin, editor y superadmin |
+| Elegir ciudad | `/` | Quien tenga más de una ciudad |
+| Tablero | `/{city}` | Editor en adelante |
+| Lugares | `/{city}/lugares` | Editor en adelante |
+| Nuevo lugar | `/{city}/lugares/nuevo` | Editor en adelante |
+| Editar lugar | `/{city}/lugares/{id}` | Editor en adelante |
+| Escapadas | `/{city}/escapadas` | Editor en adelante |
+| Rutas | `/{city}/rutas` | Editor en adelante |
+| Editar ruta | `/{city}/rutas/{id}` | Editor en adelante |
+| Agenda | `/{city}/agenda` | Editor en adelante |
+| Cola de revisión | `/{city}/agenda/revision` | Editor en adelante |
+| Pegar para extraer | `/{city}/agenda/extraer` | Editor en adelante |
+| Fuentes de agenda | `/{city}/agenda/fuentes` | Admin |
+| Medios | `/{city}/medios` | Editor en adelante |
+| Zonas | `/{city}/zonas` | Admin |
+| Equipo | `/{city}/equipo` | Admin |
+| Estadísticas | `/{city}/estadisticas` | Admin |
+| Bitácora | `/{city}/bitacora` | Admin |
+| Ajustes de ciudad | `/{city}/ajustes` | Admin |
+| Ciudades | `/plataforma/ciudades` | Superadmin |
+| Categorías | `/plataforma/categorias` | Superadmin |
+
+### Qué debe lograr el admin
+
+Un editor que no programa debe poder crear y publicar un lugar completo sin ayuda. Para eso:
+
+- **Formulario de lugar en un solo flujo:** datos básicos, textos en español e inglés lado a lado, ubicación con un pin que se arrastra en el mapa, fotos con crédito y licencia.
+- **Traducción asistida:** un botón propone el texto en inglés a partir del español; el editor lo revisa y lo guarda. Nunca se publica una traducción sin que alguien la vea.
+- **Guardado como borrador** en cualquier momento, aunque falten campos.
+- **Lista de pendientes para publicar:** el botón "Publicar" muestra qué falta, con enlace a cada campo.
+- **Vista previa** de la ficha tal como se verá en la web, en ambos idiomas.
+- **Editor de ruta:** buscar lugares, agregarlos y reordenarlos arrastrando; el mapa muestra el trazado.
+- **Cola de revisión de eventos:** aprobar, corregir o rechazar con un clic, viendo la fuente original al lado.
+- **Confirmación** antes de archivar o despublicar.
+- **Mensajes claros** al guardar y al fallar. Nada de errores técnicos crudos.
+
+### Tablero
+
+Muestra lo que pide acción: eventos por revisar, borradores sin terminar, lugares sin foto real y las fichas más vistas de la semana.
