@@ -54,7 +54,7 @@ describe('GET /readyz with a broken dependency', () => {
 
       expect(res.status).toBe(503);
       expect(JSON.parse(body)).toEqual({
-        error: { code: 'unavailable', message: 'Servicio no disponible' },
+        error: { code: 'unavailable', message: 'Servicio no disponible', details: [] },
       });
       expect(body).not.toMatch(/ECONNREFUSED|SELECT|5432/);
     } finally {

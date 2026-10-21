@@ -1,5 +1,7 @@
 import type { RequestHandler } from 'express';
 import type { AppDeps } from '../../app';
+import { AppError } from '../../lib/errors';
+import { sendData } from '../../lib/respond';
 
 const READY_TIMEOUT_MS = 2000;
 
@@ -16,12 +18,12 @@ function withTimeout(promise: Promise<unknown>, ms: number): Promise<unknown> {
 
 export function createHealthController(deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>) {
   const root: RequestHandler = (_req, res) => {
-    res.json({ data: { name: 'andavibe-api' } });
+    sendData(res, { name: 'andavibe-api' });
   };
 
   /** The process is alive. Never touches the database or Redis. */
   const live: RequestHandler = (_req, res) => {
-    res.json({ data: { status: 'ok' } });
+    sendData(res, { status: 'ok' });
   };
 
   /** Ready for traffic only when both the database and Redis answer. */
@@ -31,11 +33,11 @@ export function createHealthController(deps: Pick<AppDeps, 'db' | 'redis' | 'log
         withTimeout(deps.db.ping(), READY_TIMEOUT_MS),
         withTimeout(deps.redis.ping(), READY_TIMEOUT_MS),
       ]);
-      res.json({ data: { status: 'ok' } });
     } catch (error) {
       deps.logger.warn({ err: error }, 'readiness check failed');
-      res.status(503).json({ error: { code: 'unavailable', message: 'Servicio no disponible' } });
+      throw new AppError('unavailable');
     }
+    sendData(res, { status: 'ok' });
   };
 
   return { root, live, ready };
