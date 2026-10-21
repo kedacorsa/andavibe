@@ -254,4 +254,4 @@ El seed es **solo para desarrollo y pruebas**. Nunca se carga en producción: se
 | `locales` | `es`, `en` |
 | `theme` | Verde Pacífico, ver `01-arquitectura.md` |
 
-También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares icónicos de ejemplo para poder ver las pantallas. El superadmin queda con `password_hash` nulo hasta el sprint 1. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`. Ver D-017. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.
+También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares icónicos de ejemplo para poder ver las pantallas. El superadmin recibe en cada corrida la contraseña de `SEED_SUPERADMIN_PASSWORD`, hasheada con Argon2id (D-033). Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`. Ver D-017. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.

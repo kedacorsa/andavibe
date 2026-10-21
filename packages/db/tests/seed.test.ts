@@ -1,3 +1,4 @@
+import { verify } from '@node-rs/argon2';
 import { and, eq, sql } from 'drizzle-orm';
 import { tenantThemeSchema, VERDE_PACIFICO } from '@andavibe/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,6 +19,7 @@ import { CALI_ZONES, EVENT_CATEGORIES, PLACE_CATEGORIES } from '../seeds/data/ca
 import { assertSafeToSeed, seedDevelopment } from '../seeds/seed';
 import { deleteTenant } from './helpers';
 
+const SEED_PASSWORD = 'test-seed-password';
 const LOCAL_URL = 'postgres://user:pass@localhost:5432/andavibe';
 
 describe('assertSafeToSeed', () => {
@@ -51,7 +53,7 @@ describe('seedDevelopment', () => {
 
   beforeAll(async () => {
     await deleteTenant(migrator, CALI.slug);
-    expect(await seedDevelopment(migrator)).toBe('created');
+    expect(await seedDevelopment(migrator, { superadminPassword: SEED_PASSWORD })).toBe('created');
     const [tenant] = await app.db.select().from(tenants).where(eq(tenants.slug, CALI.slug));
     if (!tenant) throw new Error('cali tenant missing after seed');
     tenantId = tenant.id;
@@ -78,7 +80,7 @@ describe('seedDevelopment', () => {
   });
 
   it('is idempotent: a second run changes nothing', async () => {
-    expect(await seedDevelopment(migrator)).toBe('skipped');
+    expect(await seedDevelopment(migrator, { superadminPassword: SEED_PASSWORD })).toBe('skipped');
   });
 
   it('loads the approved categories with both translations', async () => {
@@ -95,10 +97,22 @@ describe('seedDevelopment', () => {
     expect(slugs.map((row) => row.slug)).toContain('viewpoint');
   });
 
-  it('creates a dev superadmin that cannot sign in yet', async () => {
+  it('creates a dev superadmin with an Argon2id hash of the seed password (D-033)', async () => {
     const [user] = await app.db.select().from(users).where(eq(users.email, DEV_SUPERADMIN.email));
 
-    expect(user).toMatchObject({ isSuperadmin: true, passwordHash: null, status: 'active' });
+    expect(user).toMatchObject({ isSuperadmin: true, status: 'active' });
+    expect(user?.passwordHash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+    expect(await verify(user?.passwordHash ?? '', SEED_PASSWORD)).toBe(true);
+  });
+
+  it('updates the superadmin password even when Cali already exists', async () => {
+    expect(await seedDevelopment(migrator, { superadminPassword: 'another-dev-password' })).toBe(
+      'skipped',
+    );
+    const [user] = await app.db.select().from(users).where(eq(users.email, DEV_SUPERADMIN.email));
+
+    expect(await verify(user?.passwordHash ?? '', 'another-dev-password')).toBe(true);
+    await seedDevelopment(migrator, { superadminPassword: SEED_PASSWORD });
   });
 
   it('creates the Cali zones, visible only with Cali set', async () => {

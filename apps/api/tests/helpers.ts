@@ -11,6 +11,8 @@ import { createRedis } from '../src/lib/redis';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
 export const ADMIN_ORIGIN = 'http://localhost:3001';
+/** Password the global setup gives the dev superadmin in the API test database. */
+export const TEST_SUPERADMIN_PASSWORD = 'test-superadmin-password';
 
 export function requireTestEnv(name: string): string {
   const value = process.env[name];
