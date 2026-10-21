@@ -1,3 +1,4 @@
+import type { StaffRole } from '@andavibe/shared';
 import type { Logger } from './logger';
 
 /** The city resolved from the route by the tenant middleware. */
@@ -29,6 +30,7 @@ declare global {
       log?: Logger;
       tenant?: TenantContext;
       session?: SessionContext;
+      role?: StaffRole;
       input?: { params?: unknown; query?: unknown; body?: unknown };
     }
   }

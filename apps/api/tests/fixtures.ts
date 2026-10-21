@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createDbClient, type DbClient, tenants, users } from '@andavibe/db';
+import { createDbClient, type DbClient, memberships, tenants, users } from '@andavibe/db';
 import { type TenantStatus, VERDE_PACIFICO } from '@andavibe/shared';
 import { eq } from 'drizzle-orm';
 import { requireTestEnv } from './helpers';
@@ -57,4 +57,25 @@ export async function createUser(
 
 export async function removeUser(migrator: DbClient, email: string): Promise<void> {
   await migrator.db.delete(users).where(eq(users.email, email));
+}
+
+export async function tenantIdOf(migrator: DbClient, slug: string): Promise<string> {
+  const [row] = await migrator.db
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(eq(tenants.slug, slug));
+  if (!row) throw new Error(`Tenant ${slug} missing`);
+  return row.id;
+}
+
+/** Gives a user a role in a city, inside that city's RLS scope. */
+export async function addMembership(
+  migrator: DbClient,
+  tenantId: string,
+  userId: string,
+  role: 'admin' | 'editor' | 'business' | 'guide',
+): Promise<void> {
+  await migrator.withTenant({ tenantId }, (tx) =>
+    tx.insert(memberships).values({ tenantId, userId, role }),
+  );
 }
