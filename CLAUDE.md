@@ -102,3 +102,5 @@ El desarrollo es en Windows con PowerShell. Fallas ya conocidas:
 - En PowerShell el operador `<` no sirve para redirigir a `docker exec`. Usa `Get-Content archivo.sql | docker exec -i contenedor psql ...`.
 - Si Next.js se queda sin memoria en desarrollo, usa `NODE_OPTIONS=--max-old-space-size=4096`.
 - La versión de Node se fija en `.nvmrc` en el sprint 0 y no se cambia sin anotarlo en `docs/decisiones.md`.
+- Con el repo en una ruta muy larga, los comandos con `pnpm --filter` (`db:migrate`, `db:seed`) fallan con `os error 3`: pnpm 12 supera el límite de 260 caracteres de Windows. Trabaja en una ruta corta.
+- Justo después de `winget install`, una terminal ya abierta no ve el programa nuevo en el `PATH`. Abre otra.
