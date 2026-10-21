@@ -2,5 +2,8 @@
   "name": "@andavibe/shared",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
 }

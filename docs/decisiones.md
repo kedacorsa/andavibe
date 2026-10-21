@@ -46,8 +46,10 @@ Decisión: Además del stack de `01-arquitectura.md`, se agregan:
 - `tsx`: corre TypeScript sin compilar en scripts de base y en desarrollo de la API.
 - `dotenv`: carga el `.env` de cada app y de `packages/db`.
 - `ioredis`: cliente de Redis.
-- `typescript-eslint`, `eslint-plugin-boundaries` y `eslint-config-prettier`: TS estricto en el linter, reglas de dependencia entre paquetes y convivencia con Prettier.
+- `typescript-eslint`, `@eslint/js` y `eslint-config-prettier`: TS estricto en el linter y convivencia con Prettier. Las reglas de dependencia entre paquetes se aplican con la regla nativa `no-restricted-imports`, sin plugin extra.
+- `@types/node`: tipos de Node 24 para `api`, `db` y `shared`.
 - `lefthook`: hooks de git. Ver D-020.
+TypeScript va en 6.0.x: la 7 ya salió, pero `typescript-eslint` todavía exige una versión menor que 6.1. Se sube cuando lo soporte.
 Next.js va en la versión estable actual (16.x), compatible con Node 24. No se usa la 14, que dio problemas con Node 24 en la versión anterior del proyecto.
 Motivo: Son las piezas mínimas para que los comandos de `CLAUDE.md` funcionen y para aplicar las reglas de dependencia.
 Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni en `01-arquitectura.md` necesita su propia decisión.

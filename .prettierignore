@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+docs/
+prompts/
+.claude/
+CLAUDE.md
+README.md

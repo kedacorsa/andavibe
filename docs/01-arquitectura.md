@@ -33,8 +33,9 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus p
 
 1. `web` y `admin` nunca importan `packages/db`. Hablan con la API por HTTP.
 2. `packages/shared` no importa nada de las apps ni de `packages/db`.
-3. Las apps no se importan entre sí.
-4. El linter hace cumplir estas reglas; se configura en el sprint 0.
+3. Las apps no se importan entre sí, y ningún paquete importa una app.
+4. `packages/ui` tampoco importa `packages/db`, porque lo usan `web` y `admin`.
+5. El linter hace cumplir estas reglas con `no-restricted-imports`, tanto por nombre de paquete como por ruta relativa. Además, `web` y `admin` no declaran `@andavibe/db` como dependencia, así que importarlo tampoco compila.
 
 ## Herramientas
 
