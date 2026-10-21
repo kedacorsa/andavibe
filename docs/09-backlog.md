@@ -102,7 +102,7 @@ Reglas:
 **Tareas**
 
 1. Estructura del admin, navegación y selector de ciudad.
-2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin.
+2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin: la API no da acceso al panel hasta validar el código, aunque la contraseña sea correcta.
 3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar.
 4. Endpoints de medios: firma de subida, registro con crédito y licencia, biblioteca.
 5. Bitácora: toda escritura del admin queda registrada.
@@ -212,6 +212,7 @@ Reglas:
 9. Elegir la herramienta de analítica, instalarla y anotarla en `decisiones.md`.
 10. PWA: manifiesto, íconos e instalación.
 11. Recorrido de Playwright: crear cuenta, guardar un lugar y verlo en guardados.
+12. Endpoint para reenviar el correo de verificación, con tope de peticiones, y pantalla de "correo verificado" en la web.
 
 **Criterios de aceptación**
 

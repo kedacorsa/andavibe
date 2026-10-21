@@ -107,7 +107,7 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 | `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
 | `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
-| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
+| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `idle_timeout_seconds` (nulo para usuarios públicos), `ip`, `user_agent` | Nunca se guarda el token, solo su hash. Duraciones en D-029 |
 | `auth_tokens` | `user_id`, `kind` (`email_verify`, `password_reset`), `token_hash`, `expires_at`, `used_at` | De un solo uso |
 | `categories` | `kind` (`place`, `event`), `slug`, `icon`, `position`; único (`kind`, `slug`) | Catálogo común a todas las ciudades |
 | `category_translations` | `category_id`, `locale`, `name`; único (`category_id`, `locale`) | |
@@ -132,7 +132,7 @@ CREATE POLICY own_memberships ON memberships
   USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
 ```
 
-La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama en una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
+La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama con `withUser(userId, fn)` de `packages/db`, una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
 
 ### Lugares y escapadas
 

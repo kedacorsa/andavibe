@@ -41,8 +41,10 @@ Error, siempre con la misma forma:
 | 400 | `validation_failed` | La entrada no cumple el esquema |
 | 401 | `unauthenticated` | No hay sesión válida |
 | 403 | `forbidden` | Hay sesión pero no permiso |
+| 403 | `csrf_failed` | Escritura sin token CSRF válido o con `Origin` no permitido (D-030) |
 | 404 | `not_found` | No existe, o existe en otra ciudad |
 | 409 | `conflict` | Slug repetido o estado inválido |
+| 413 | `payload_too_large` | El cuerpo pasa de 16 KB |
 | 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
 | 429 | `rate_limited` | Superó el tope de peticiones |
 | 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
@@ -86,6 +88,10 @@ No requieren sesión. Todos se pueden guardar en caché.
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
 | POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
 
+Las respuestas públicas que pasan por Redis llevan la cabecera `X-Cache: HIT` o `X-Cache: MISS`.
+
+Sin `near`, `/places` ordena por icónicos primero y luego por los publicados más recientes. Con `near`, ordena por distancia. Las paradas (`kind = 'stop'`) no salen en el listado, pero `/places/{slug}` muestra su ficha si están publicadas.
+
 Filtros de `/places`:
 
 | Parámetro | Valores |
@@ -124,6 +130,20 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | GET | `/v1/{city}/me/visits` | Lugares marcados como "ya fui" |
 | PUT | `/v1/{city}/me/visits/{placeId}` | Marca "ya fui" |
 | DELETE | `/v1/{city}/me/visits/{placeId}` | Desmarca |
+
+### Sesiones, contraseñas y CSRF
+
+| Tema | Regla |
+| --- | --- |
+| Sesión de usuario público | 30 días, se renueva con el uso |
+| Sesión de quien tiene membresía o es superadmin | Máximo 12 horas; vence tras 2 horas sin uso |
+| Cambio de contraseña | Cierra todas las sesiones del usuario |
+| Contraseña | De 10 a 128 caracteres; Argon2id |
+| Token de recuperación | 1 hora, un solo uso |
+| Token de verificación de correo | 24 horas, un solo uso |
+| CSRF | `GET /v1/auth/csrf` deja una cookie `httpOnly` y devuelve un token firmado. Toda escritura, incluido el inicio de sesión, lo manda en `X-CSRF-Token` con un `Origin` permitido |
+
+Ver D-029 y D-030.
 
 ## Administración de ciudad
 
