@@ -35,7 +35,7 @@ afterAll(async () => {
 
 describe('security headers', () => {
   it('sends the API security headers on every response', async () => {
-    for (const path of ['/healthz', '/v1/missing']) {
+    for (const path of ['/', '/healthz', '/v1/missing']) {
       const res = await fetch(server.url(path));
 
       expect(res.headers.get('content-security-policy')).toBe(

@@ -46,10 +46,11 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(requestLog(deps.logger));
   app.use(express.json({ limit: MAX_BODY }));
 
-  app.use(healthRoutes(deps));
+  const publicLimit = rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead));
+  app.use(healthRoutes(deps, publicLimit));
 
   const v1 = Router();
-  v1.use(rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead)));
+  v1.use(publicLimit);
 
   v1.use('/auth', authRoutes(deps));
   v1.use('/tenants', tenantsRoutes(deps));

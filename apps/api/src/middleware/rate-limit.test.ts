@@ -39,9 +39,14 @@ describe('public rate limit', () => {
     expect(await limited.json()).toMatchObject({ error: { code: 'rate_limited' } });
   });
 
-  it('never limits the health routes', async () => {
-    const res = await fetch(server.url('/healthz'));
+  it('applies the same limit to GET /', async () => {
+    const res = await fetch(server.url('/'));
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(429);
+  });
+
+  it('never limits the health checks', async () => {
+    expect((await fetch(server.url('/healthz'))).status).toBe(200);
+    expect((await fetch(server.url('/readyz'))).status).toBe(200);
   });
 });

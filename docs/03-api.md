@@ -245,7 +245,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/` | Nombre del servicio en el formato estándar: `{ "data": { "name": "andavibe-api" } }`. Respuesta mínima del sprint 0 (D-021); se revisa con los middlewares del sprint 1 |
+| GET | `/` | Nombre del servicio en el formato estándar: `{ "data": { "name": "andavibe-api" } }`. Lleva las cabeceras de seguridad y el tope de lectura pública. Revisada en el sprint 1 (D-021) |
 
 ## Salud
 
@@ -253,6 +253,8 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 | --- | --- | --- |
 | GET | `/healthz` | Responde 200 si el proceso vive |
 | GET | `/readyz` | Responde 200 si base y Redis responden |
+
+`/healthz` y `/readyz` no tienen tope de peticiones: la plataforma las consulta para decidir a dónde manda tráfico.
 
 ## Invalidación de caché
 
