@@ -82,7 +82,7 @@ tests/                      Aislamiento por ciudad y cobertura de RLS
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.
-- Se integra a `main` por pull request, con CI en verde.
+- Se integra a `main` por pull request, con CI en verde. GitHub no lo fuerza en este plan; lo verifica el cierre de sprint antes de abrir el PR (D-025).
 - Nunca se hace commit de `.env`, respaldos ni credenciales.
 - Antes de cada commit, lefthook corre gitleaks sobre los cambios preparados (D-020).
 

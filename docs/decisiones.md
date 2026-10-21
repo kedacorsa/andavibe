@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-025. `main` sin protección automática en GitHub
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `main` no tiene protección automática: GitHub no aplica rulesets ni protección de ramas en repos privados con el plan gratis. La regla es que nada se integra a `main` con el CI en rojo. El prompt de cierre de sprint verifica que el último CI de la rama esté en verde, sobre su último commit, antes de abrir cada PR. Dependabot está activado.
+Motivo: El plan del repo no permite forzar la regla desde GitHub, así que se cumple por proceso.
+Consecuencias: Paso agregado al cierre en `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si el repo pasa a un plan que lo permita, se activa la protección de `main` con el CI como requisito y se marca esta decisión como reemplazada.
+
 ## D-024. El tema de ciudad vive en un solo lugar
 Fecha: 2026-10-20
 Estado: Vigente
