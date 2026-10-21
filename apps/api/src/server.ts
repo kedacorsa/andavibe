@@ -2,6 +2,7 @@ import { createDbClient } from '@andavibe/db';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createLogger } from './lib/logger';
+import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from './lib/mailer';
 import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
 import { createRedis } from './lib/redis';
 
@@ -15,12 +16,21 @@ const logger = createLogger();
 const db = createDbClient(config.databaseUrl, { statementTimeoutMs: STATEMENT_TIMEOUT_MS });
 const redis = createRedis(config.redisUrl);
 
+function createMailer(): Mailer {
+  const { transport, from, resendApiKey } = config.mail;
+  if (transport === 'resend' && resendApiKey)
+    return createResendMailer({ apiKey: resendApiKey, from });
+  if (transport === 'file') return createFileMailer(new URL('../.mail/', import.meta.url), from);
+  return new MemoryMailer();
+}
+
 const server = createApp({
   config,
   db,
   redis,
   logger,
   rateLimits: DEFAULT_RATE_LIMITS,
+  mailer: createMailer(),
 }).listen(config.port, () => {
   logger.info({ port: config.port }, 'api listening');
 });

@@ -2,6 +2,7 @@ import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
 import type { Logger } from './lib/logger';
+import type { Mailer } from './lib/mailer';
 import { createLimiter, type RateLimits } from './lib/rate-limit';
 import type { Redis } from './lib/redis';
 import { cors } from './middleware/cors';
@@ -30,6 +31,7 @@ export interface AppDeps {
   redis: Redis;
   logger: Logger;
   rateLimits: RateLimits;
+  mailer: Mailer;
 }
 
 export function createApp(deps: AppDeps): express.Express {
