@@ -13,7 +13,12 @@ import { requestLog } from './middleware/request-log';
 import { session } from './middleware/session';
 import { tenant } from './middleware/tenant';
 import { authRoutes } from './modules/auth/auth.routes';
+import { categoriesRoutes } from './modules/categories/categories.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { placesRoutes } from './modules/places/places.routes';
+import { routesRoutes } from './modules/routes/routes.routes';
+import { cityConfigRoutes, tenantsRoutes } from './modules/tenants/tenants.routes';
+import { zonesRoutes } from './modules/zones/zones.routes';
 
 /** Body size limit for JSON requests (D-031). */
 export const MAX_BODY = '16kb';
@@ -44,9 +49,15 @@ export function createApp(deps: AppDeps): express.Express {
   v1.use(rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead)));
 
   v1.use('/auth', authRoutes(deps));
+  v1.use('/tenants', tenantsRoutes(deps));
 
   // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
   const city = Router({ mergeParams: true });
+  city.use('/categories', categoriesRoutes(deps));
+  city.use('/zones', zonesRoutes(deps));
+  city.use('/places', placesRoutes(deps));
+  city.use('/routes', routesRoutes(deps));
+  city.use('/', cityConfigRoutes(deps));
   v1.use('/:city', tenant(deps), session(deps), csrf(deps), city);
   app.use('/v1', v1);
 

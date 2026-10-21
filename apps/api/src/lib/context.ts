@@ -35,3 +35,10 @@ declare global {
     }
   }
 }
+
+/** The tenant of a city route. Only call it behind the tenant middleware. */
+export function tenantOf(res: { locals: Express.Locals }): TenantContext {
+  const tenant = res.locals.tenant;
+  if (!tenant) throw new Error('tenant middleware missing on this route');
+  return tenant;
+}
