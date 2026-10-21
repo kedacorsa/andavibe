@@ -26,7 +26,9 @@ PostgreSQL 16 con PostGIS. Una sola base para todas las ciudades. El aislamiento
 | `andavibe_migrator` | Solo `packages/db` al migrar | Dueño de las tablas |
 | `andavibe_app` | `apps/api` en ejecución | `SELECT`, `INSERT`, `UPDATE`, `DELETE` según tabla. Sin `BYPASSRLS`, sin ser dueño, sin DDL |
 
-La API nunca se conecta con el rol de migraciones.
+La API nunca se conecta con el rol de migraciones. Ningún rol tiene `BYPASSRLS`.
+
+Crear roles y las extensiones `postgis`, `citext` y `pg_trgm` exige superusuario, así que no va en las migraciones. En local lo hace el script de inicio de Docker (`packages/db/docker/init.sql`), con contraseñas que solo valen en local. En producción se hace en el proveedor, en el sprint 7. Ver D-016.
 
 ## Patrón de aislamiento por ciudad
 
@@ -60,7 +62,8 @@ Reglas:
 1. **Falla cerrado.** Si `app.tenant_id` no está fijado, la comparación da nulo y la consulta no devuelve ni escribe nada.
 2. **Llaves foráneas compuestas** entre tablas de ciudad: `FOREIGN KEY (tenant_id, place_id) REFERENCES places (tenant_id, id)`. Así una fila de una ciudad no puede apuntar a otra.
 3. **Slugs únicos por ciudad**, nunca globales.
-4. **Todo índice de una tabla de ciudad empieza por `tenant_id`**, salvo los espaciales.
+4. **Todo índice de una tabla de ciudad empieza por `tenant_id`.** Las únicas excepciones son los índices espaciales (GiST) y de trigramas (GIN).
+5. **Llaves únicas compuestas con `tenant_id` primero.** Toda tabla, incluidas las de traducción, usa `id uuid` como llave primaria. Las combinaciones únicas de una tabla de ciudad se declaran como `UNIQUE (tenant_id, ...)`, por ejemplo `UNIQUE (tenant_id, place_id, locale)`. Ver D-014.
 
 En la API, toda consulta a tablas de ciudad pasa por un único ayudante:
 
@@ -101,7 +104,7 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 | `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
 | `auth_tokens` | `user_id`, `kind` (`email_verify`, `password_reset`), `token_hash`, `expires_at`, `used_at` | De un solo uso |
 | `categories` | `kind` (`place`, `event`), `slug`, `icon`, `position`; único (`kind`, `slug`) | Catálogo común a todas las ciudades |
-| `category_translations` | `category_id`, `locale`, `name`; llave (`category_id`, `locale`) | |
+| `category_translations` | `category_id`, `locale`, `name`; único (`category_id`, `locale`) | |
 | `admin_audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Acciones globales del superadmin. Solo inserción |
 
 ## Tablas de ciudad
@@ -115,7 +118,15 @@ Todas llevan `tenant_id`, RLS forzado y las columnas de fecha. No se repiten aba
 | `memberships` | `user_id`, `role` (`admin`, `editor`, `business`, `guide`); único (`tenant_id`, `user_id`) | Un usuario sin membresía es un usuario público |
 | `audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Solo `INSERT` y `SELECT` para la API |
 
-Para saber qué ciudades administra un usuario al iniciar sesión, se usa la función `user_tenants(user_id)`, de tipo `SECURITY DEFINER`, que devuelve solo ciudad y rol.
+Para saber qué ciudades administra un usuario al iniciar sesión, cuando todavía no hay ciudad fijada, `memberships` tiene una segunda política permisiva, solo de `SELECT`:
+
+```sql
+CREATE POLICY own_memberships ON memberships
+  FOR SELECT
+  USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
+```
+
+La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama en una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
 
 ### Lugares y escapadas
 
@@ -124,9 +135,9 @@ Las escapadas son lugares con `kind = 'getaway'`. Las paradas que solo existen d
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
 | `zones` | `slug`, `position` | Zonas de la ciudad: centro, oeste, sur |
-| `zone_translations` | `zone_id`, `locale`, `name` | |
+| `zone_translations` | `zone_id`, `locale`, `name`; único (`tenant_id`, `zone_id`, `locale`) | |
 | `places` | `slug`, `kind` (`place`, `getaway`, `stop`), `category_id`, `zone_id` nulo, `location` obligatorio, `address`, `is_iconic`, `is_free`, `visit_minutes`, `travel_minutes` (solo escapadas), `website_url`, `status` (`draft`, `published`, `archived`), `published_at`, `created_by`, `updated_by` | |
-| `place_translations` | `place_id`, `locale`, `name`, `summary` (máximo 160 caracteres), `why_go`, `how_to_get`, `what_to_do`, `hours_text`, `cost_text`, `best_time`, `safety_tip`; llave (`place_id`, `locale`) | Horarios como texto en el piloto |
+| `place_translations` | `place_id`, `locale`, `name`, `summary` (máximo 160 caracteres), `why_go`, `how_to_get`, `what_to_do`, `hours_text`, `cost_text`, `best_time`, `safety_tip`; único (`tenant_id`, `place_id`, `locale`) | Horarios como texto en el piloto |
 | `media` | `public_id` de Cloudinary, `width`, `height`, `kind` (`photo`, `illustration`), `credit` obligatorio, `license` (`own`, `cc0`, `cc-by`, `cc-by-sa`, `permission`), `source_url`, `alt_es`, `alt_en`, `created_by` | Sin crédito y licencia no se guarda |
 | `place_media` | `place_id`, `media_id`, `position`, `is_cover` | Una sola portada por lugar |
 
@@ -137,9 +148,9 @@ Las escapadas son lugares con `kind = 'getaway'`. Las paradas que solo existen d
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
 | `routes` | `slug`, `mode` (`walk`, `car`, `mixed`), `duration_minutes`, `distance_km`, `cover_media_id`, `status`, `published_at`, `created_by`, `updated_by` | La portada puede ser ilustración |
-| `route_translations` | `route_id`, `locale`, `name`, `summary`, `description` | |
-| `route_stops` | `route_id`, `place_id`, `position`; único (`route_id`, `position`) | Las paradas son lugares |
-| `route_stop_translations` | `stop_id`, `locale`, `note` | Qué pedir o qué mirar en esa parada |
+| `route_translations` | `route_id`, `locale`, `name`, `summary`, `description`; único (`tenant_id`, `route_id`, `locale`) | |
+| `route_stops` | `route_id`, `place_id`, `position`; único (`tenant_id`, `route_id`, `position`) | Las paradas son lugares |
+| `route_stop_translations` | `stop_id`, `locale`, `note`; único (`tenant_id`, `stop_id`, `locale`) | Qué pedir o qué mirar en esa parada |
 
 Una ruta se publica solo si tiene al menos tres paradas y todas apuntan a lugares publicados.
 
@@ -158,8 +169,8 @@ Los eventos vencidos no se borran: las consultas públicas filtran por fecha y d
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; llave (`user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
-| `visits` | `user_id`, `place_id`, `visited_at`; llave (`user_id`, `place_id`) | El "ya fui" |
+| `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; único (`tenant_id`, `user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
+| `visits` | `user_id`, `place_id`, `visited_at`; único (`tenant_id`, `user_id`, `place_id`) | El "ya fui" |
 
 En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código.
 
@@ -195,7 +206,7 @@ Previsto, **no se crea todavía**: `businesses`, `business_translations`, `guide
 
 ## Datos iniciales
 
-El seed crea la ciudad piloto:
+El seed es **solo para desarrollo y pruebas**. Nunca se carga en producción, y se niega a correr si `NODE_ENV=production`. Crea la ciudad piloto:
 
 | Campo | Valor |
 | --- | --- |
@@ -208,4 +219,4 @@ El seed crea la ciudad piloto:
 | `locales` | `es`, `en` |
 | `theme` | Verde Pacífico, ver `01-arquitectura.md` |
 
-También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares de ejemplo para poder ver las pantallas. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.
+También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares icónicos de ejemplo para poder ver las pantallas. El superadmin queda con `password_hash` nulo hasta el sprint 1. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`. Ver D-017. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.

@@ -78,12 +78,13 @@ tests/                      Aislamiento por ciudad y cobertura de RLS
 ## Git
 
 - Rama principal: `main`, siempre desplegable.
-- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`.
+- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Excepción: el sprint 0 se trabaja en una sola rama, `s0/foundations`, porque el CI no existe hasta su tarea 12 (D-018).
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.
 - Se integra a `main` por pull request, con CI en verde.
 - Nunca se hace commit de `.env`, respaldos ni credenciales.
+- Antes de cada commit, lefthook corre gitleaks sobre los cambios preparados (D-020).
 
 ## Pruebas
 
@@ -99,7 +100,7 @@ tests/                      Aislamiento por ciudad y cobertura de RLS
 
 ## Calidad automática
 
-CI corre en cada pull request, en este orden: instalación, lint, tipos, pruebas, auditoría de dependencias y escaneo de secretos. Si algo falla, no se integra.
+CI corre en cada pull request, en este orden: instalación, lint, tipos, pruebas, auditoría de dependencias (`pnpm audit`, falla ante vulnerabilidades altas o críticas) y escaneo de secretos (gitleaks sobre todo el historial). Si algo falla, no se integra.
 
 ## Dependencias
 

@@ -29,6 +29,18 @@ Las carpetas `apps/` y `packages/` se crean en el sprint 0.
 
 ## Requisitos
 
-- Node (versión fijada en `.nvmrc` durante el sprint 0)
-- pnpm
+- Node 24 (fijado en `.nvmrc`)
+- pnpm (versión fijada en `packageManager` de `package.json`)
 - Docker Desktop
+- gitleaks, para el escaneo de secretos antes de cada commit
+
+## Entorno local
+
+1. Copia `.env.example` a `.env`. Sus valores son de desarrollo y solo sirven contra `localhost`; nunca se usan en producción.
+2. `pnpm install`
+3. `docker compose up -d`
+4. `pnpm db:migrate`
+5. `pnpm db:seed`
+6. `pnpm dev`
+
+El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares con medios de prueba). **Es solo para desarrollo y nunca se carga en producción.**

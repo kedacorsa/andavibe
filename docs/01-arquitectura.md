@@ -50,7 +50,7 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env`, sus p
 | Pruebas | Vitest para unidad e integración; Playwright para recorridos críticos |
 | Logs y errores | pino para logs; Sentry para errores |
 | Captcha | Cloudflare Turnstile |
-| CI | GitHub Actions: lint, tipos, pruebas y auditoría de dependencias |
+| CI | GitHub Actions: lint, tipos, pruebas, auditoría de dependencias y escaneo de secretos con gitleaks |
 
 ## Camino de una petición pública
 
@@ -108,7 +108,7 @@ El tema vive en `tenants.theme` y se aplica como variables CSS. El de Cali es "V
 
 | Entorno | Para qué | Datos |
 | --- | --- | --- |
-| Local | Desarrollo | Docker, seeds de prueba |
+| Local | Desarrollo | Docker, seeds de prueba. Credenciales de desarrollo solo válidas contra `localhost` |
 | Preview | Revisar cada rama | Base de pruebas |
 | Producción | Público | Datos reales, respaldos diarios |
 
