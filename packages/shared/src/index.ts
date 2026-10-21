@@ -8,3 +8,4 @@ export * from './constants/theme';
 export * from './schemas/common';
 export * from './schemas/theme';
 export * from './permissions';
+export * from './schemas/public';
