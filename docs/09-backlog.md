@@ -101,6 +101,7 @@ Reglas:
 
 **Tareas**
 
+0. CI más resistente a fallas de red, en su propia rama y anotado en `decisiones.md`: el paso de auditoría de dependencias se reintenta hasta 3 veces, con espera entre intentos, solo ante errores de red (una vulnerabilidad real sigue fallando de inmediato); y el escaneo de secretos corre siempre, como job o paso independiente, para que una falla de red nunca lo apague.
 1. Estructura del admin, navegación y selector de ciudad.
 2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin: la API no da acceso al panel hasta validar el código, aunque la contraseña sea correcta.
 3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar.
