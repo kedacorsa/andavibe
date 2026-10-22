@@ -5,6 +5,7 @@ const VALID = {
   NODE_ENV: 'test',
   API_PORT: '4000',
   DATABASE_URL: 'postgres://user:secret-value@localhost:5432/andavibe',
+  DB_POOL_MAX: '10',
   REDIS_URL: 'redis://localhost:6379',
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:3001/',
   TRUST_PROXY: '1',
@@ -22,6 +23,7 @@ describe('loadConfig', () => {
       env: 'test',
       port: 4000,
       databaseUrl: VALID.DATABASE_URL,
+      dbPoolMax: 10,
       redisUrl: VALID.REDIS_URL,
       corsOrigins: ['http://localhost:3000', 'http://localhost:3001'],
       trustProxy: 1,
@@ -44,7 +46,7 @@ describe('loadConfig', () => {
 
   it('names every missing variable', () => {
     expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow(
-      /API_PORT, DATABASE_URL, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, WEB_URL, MAIL_TRANSPORT, MAIL_FROM/,
+      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, WEB_URL, MAIL_TRANSPORT, MAIL_FROM/,
     );
   });
 

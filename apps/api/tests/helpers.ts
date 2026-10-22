@@ -25,6 +25,7 @@ export function testConfig(): Config {
     env: 'test',
     port: 0,
     databaseUrl: requireTestEnv('API_TEST_DATABASE_URL'),
+    dbPoolMax: 2,
     redisUrl: requireTestEnv('API_TEST_REDIS_URL'),
     corsOrigins: [WEB_ORIGIN, ADMIN_ORIGIN],
     trustProxy: 0,
@@ -44,7 +45,7 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
   const config = testConfig();
   return {
     config,
-    db: createDbClient(config.databaseUrl, { max: 2 }),
+    db: createDbClient(config.databaseUrl, { max: config.dbPoolMax }),
     redis: createRedis(config.redisUrl),
     logger: createLogger({ level: 'silent' }),
     rateLimits: GENEROUS_LIMITS,

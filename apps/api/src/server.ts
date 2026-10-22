@@ -13,7 +13,10 @@ const SHUTDOWN_GRACE_MS = 10_000;
 
 const config = loadConfig();
 const logger = createLogger();
-const db = createDbClient(config.databaseUrl, { statementTimeoutMs: STATEMENT_TIMEOUT_MS });
+const db = createDbClient(config.databaseUrl, {
+  max: config.dbPoolMax,
+  statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+});
 const redis = createRedis(config.redisUrl);
 
 function createMailer(): Mailer {

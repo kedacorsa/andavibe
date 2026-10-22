@@ -12,6 +12,8 @@ const configSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']),
     API_PORT: z.coerce.number().int().min(1).max(65535),
     DATABASE_URL: z.url(),
+    // Connections per instance; below the server maximum divided by instances (docs/08-escalabilidad.md).
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(100),
     REDIS_URL: z.url(),
     CORS_ORIGINS: originList,
     // Number of proxies in front of the API, so req.ip is the visitor and not the proxy.
@@ -40,6 +42,7 @@ export interface Config {
   env: 'development' | 'test' | 'production';
   port: number;
   databaseUrl: string;
+  dbPoolMax: number;
   redisUrl: string;
   corsOrigins: string[];
   trustProxy: number;
@@ -69,6 +72,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     env: vars.NODE_ENV,
     port: vars.API_PORT,
     databaseUrl: vars.DATABASE_URL,
+    dbPoolMax: vars.DB_POOL_MAX,
     redisUrl: vars.REDIS_URL,
     corsOrigins: vars.CORS_ORIGINS.map((origin) => new URL(origin).origin),
     trustProxy: vars.TRUST_PROXY,
