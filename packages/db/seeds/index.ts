@@ -8,11 +8,13 @@ assertSafeToSeed(process.env.NODE_ENV, connectionString);
 
 const client = createDbClient(connectionString, { max: 1 });
 try {
-  const result = await seedDevelopment(client);
+  const result = await seedDevelopment(client, {
+    superadminPassword: requireEnv('SEED_SUPERADMIN_PASSWORD'),
+  });
   process.stdout.write(
     result === 'created'
       ? 'Seed loaded: Cali, categories, zones, dev superadmin and 5 sample places.\n'
-      : 'Seed skipped: the cali tenant already exists.\n',
+      : 'Seed skipped: the cali tenant already exists. Superadmin password updated.\n',
   );
 } finally {
   await client.close();

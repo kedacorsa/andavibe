@@ -27,6 +27,7 @@ AndaVibe es casi todo lectura. No se cae si la mayoría de las visitas se respon
 | Listados e inicio | CDN | 10 minutos | Se publica o despublica algo |
 | Agenda | CDN | 5 minutos | Se aprueba o edita un evento |
 | Respuestas públicas de la API | Redis | Igual que su página | Igual que su página |
+| Configuración de ciudad, categorías y zonas | Redis | 10 minutos | Se edita la ciudad, una categoría o una zona |
 | Slug de ciudad a `tenant_id` | Redis | 5 minutos | Se edita la ciudad |
 | Datos del usuario | Sin caché | | |
 | Todo el admin | Sin caché | | |
@@ -60,6 +61,8 @@ Toda clave de caché empieza por la ciudad y el idioma: `cali:es:place:cristo-re
 | Avisar eventos pendientes sin revisar | Diario |
 
 Todo trabajo es reintentable y seguro de repetir.
+
+Hasta el sprint 6 los correos se envían sin cola, con un tiempo máximo y sin bloquear la respuesta. Todo envío pasa por la interfaz `mailer` de la API, así que pasarlo a BullMQ en el sprint 6 no toca los módulos (D-027).
 
 ## Presupuesto de rendimiento
 

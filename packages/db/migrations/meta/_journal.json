@@ -15,6 +15,27 @@
       "when": 1792546988181,
       "tag": "0001_tenant_theme_no_default",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792551856977,
+      "tag": "0002_session_idle_timeout",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792600856320,
+      "tag": "0003_own_memberships_without_city",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792602217100,
+      "tag": "0004_user_tenants",
+      "breakpoints": true
     }
   ]
 }

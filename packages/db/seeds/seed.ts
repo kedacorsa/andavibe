@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { LOCALES } from '@andavibe/shared';
+import { ARGON2_OPTIONS, LOCALES } from '@andavibe/shared';
+import { hash } from '@node-rs/argon2';
 import type { DbClient, Tx } from '../src/client';
 import {
   categories,
@@ -32,12 +33,20 @@ export function assertSafeToSeed(nodeEnv: string | undefined, connectionString: 
 
 export type SeedResult = 'created' | 'skipped';
 
-export async function seedDevelopment(client: DbClient): Promise<SeedResult> {
+export interface SeedOptions {
+  /** Hashed with Argon2id; comes from SEED_SUPERADMIN_PASSWORD (D-033). */
+  superadminPassword: string;
+}
+
+export async function seedDevelopment(client: DbClient, options: SeedOptions): Promise<SeedResult> {
+  const passwordHash = await hash(options.superadminPassword, ARGON2_OPTIONS);
   const existing = await client.db
     .select({ id: tenants.id })
     .from(tenants)
     .where(eq(tenants.slug, CALI.slug));
   if (existing.length > 0) {
+    // The city is there, but the superadmin password is set on every run.
+    await client.db.transaction((tx) => seedSuperadmin(tx, passwordHash));
     return 'skipped';
   }
 
@@ -45,7 +54,7 @@ export async function seedDevelopment(client: DbClient): Promise<SeedResult> {
   const tenantId = randomUUID();
   await client.withTenant({ tenantId }, async (tx) => {
     const categoryIds = await seedCategories(tx);
-    const superadminId = await seedSuperadmin(tx);
+    const superadminId = await seedSuperadmin(tx, passwordHash);
     await tx.insert(tenants).values({ ...CALI, id: tenantId, locales: [...CALI.locales] });
     const zoneIds = await seedZones(tx, tenantId);
     await seedPlaces(tx, tenantId, { categoryIds, zoneIds, superadminId });
@@ -76,18 +85,18 @@ async function seedCategories(tx: Tx): Promise<Map<string, string>> {
   return ids;
 }
 
-/** No password until sprint 1 brings Argon2id, so this account cannot sign in yet (D-017). */
-async function seedSuperadmin(tx: Tx): Promise<string> {
+/** The dev superadmin, with its password reset to SEED_SUPERADMIN_PASSWORD (D-033). */
+async function seedSuperadmin(tx: Tx, passwordHash: string): Promise<string> {
   const [row] = await tx
     .insert(users)
     .values({
       email: DEV_SUPERADMIN.email,
       name: DEV_SUPERADMIN.name,
-      passwordHash: null,
+      passwordHash,
       isSuperadmin: true,
       emailVerifiedAt: new Date(),
     })
-    .onConflictDoUpdate({ target: users.email, set: { name: DEV_SUPERADMIN.name } })
+    .onConflictDoUpdate({ target: users.email, set: { name: DEV_SUPERADMIN.name, passwordHash } })
     .returning({ id: users.id });
   if (!row) throw new Error('Superadmin was not saved');
   return row.id;

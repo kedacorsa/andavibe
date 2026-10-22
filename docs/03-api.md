@@ -7,7 +7,7 @@ API REST en `apps/api`. Es lo único que toca la base de datos. Base: `https://a
 | Tema | Regla |
 | --- | --- |
 | Versión | Prefijo `/v1` en todas las rutas |
-| Ciudad | En la ruta: `/v1/{city}/...`, donde `{city}` es el slug del tenant |
+| Ciudad | En la ruta: `/v1/{city}/...`, donde `{city}` es el slug del tenant. Una ciudad inexistente, en borrador o pausada responde 404 |
 | Idioma | `?locale=es` o `?locale=en`. Por defecto, el de la ciudad |
 | Formato | JSON, campos en `camelCase` |
 | Fechas | ISO 8601 en UTC |
@@ -41,13 +41,18 @@ Error, siempre con la misma forma:
 | 400 | `validation_failed` | La entrada no cumple el esquema |
 | 401 | `unauthenticated` | No hay sesión válida |
 | 403 | `forbidden` | Hay sesión pero no permiso |
+| 403 | `csrf_failed` | Escritura sin token CSRF válido o con `Origin` no permitido (D-030) |
 | 404 | `not_found` | No existe, o existe en otra ciudad |
 | 409 | `conflict` | Slug repetido o estado inválido |
+| 413 | `payload_too_large` | El cuerpo pasa de 16 KB |
 | 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
 | 429 | `rate_limited` | Superó el tope de peticiones |
 | 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
+| 503 | `unavailable` | `/readyz`: la base o Redis no responden |
 
 Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
+
+`message` es para quien desarrolla y va en español. Web y admin muestran su propio texto, en el idioma del usuario, según el `code`; nunca muestran `message`.
 
 ### Orden de los middlewares
 
@@ -85,6 +90,10 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, rutas y eventos; `?q=` |
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
 | POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
+
+Las respuestas públicas que pasan por Redis llevan la cabecera `X-Cache: HIT` o `X-Cache: MISS`.
+
+Sin `near`, `/places` ordena por icónicos primero y luego por los publicados más recientes. Con `near`, ordena por distancia. Las paradas (`kind = 'stop'`) no salen en el listado, pero `/places/{slug}` muestra su ficha si están publicadas.
 
 Filtros de `/places`:
 
@@ -124,6 +133,27 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | GET | `/v1/{city}/me/visits` | Lugares marcados como "ya fui" |
 | PUT | `/v1/{city}/me/visits/{placeId}` | Marca "ya fui" |
 | DELETE | `/v1/{city}/me/visits/{placeId}` | Desmarca |
+
+Respuestas de autenticación:
+
+- `POST /v1/auth/login` devuelve los mismos datos que `GET /v1/me` y deja la cookie de sesión. Correo desconocido, contraseña errada y cuenta deshabilitada responden el mismo 401, después del mismo trabajo.
+- Los fallos se cuentan en tres niveles (D-034): la pareja IP y cuenta (5 en 15 minutos), la IP (20 en 15 minutos) y la cuenta desde cualquier IP (50 por hora). Pasado un tope responde 429 con `Retry-After`. En los dos primeros niveles cada bloqueo nuevo dura el doble que el anterior, hasta 32 veces la ventana; el de cuenta dura siempre 15 minutos. Así nadie puede dejar a otra persona fuera de su cuenta desde una IP distinta. Un inicio correcto borra los fallos de la pareja y de la cuenta.
+- `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder. A la misma cuenta llegan como máximo 3 correos por hora.
+- `POST /v1/auth/logout`, `/password/reset` y `/email/verify` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
+
+### Sesiones, contraseñas y CSRF
+
+| Tema | Regla |
+| --- | --- |
+| Sesión de usuario público | 30 días, se renueva con el uso |
+| Sesión de quien tiene membresía o es superadmin | Máximo 12 horas; vence tras 2 horas sin uso |
+| Cambio de contraseña | Cierra todas las sesiones del usuario |
+| Contraseña | De 10 a 128 caracteres; Argon2id |
+| Token de recuperación | 1 hora, un solo uso |
+| Token de verificación de correo | 24 horas, un solo uso |
+| CSRF | `GET /v1/auth/csrf` deja una cookie `httpOnly` y devuelve un token firmado. Toda escritura, incluido el inicio de sesión, lo manda en `X-CSRF-Token` con un `Origin` permitido |
+
+Ver D-029 y D-030.
 
 ## Administración de ciudad
 
@@ -217,7 +247,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/` | Nombre del servicio en el formato estándar: `{ "data": { "name": "andavibe-api" } }`. Respuesta mínima del sprint 0 (D-021); se revisa con los middlewares del sprint 1 |
+| GET | `/` | Nombre del servicio en el formato estándar: `{ "data": { "name": "andavibe-api" } }`. Lleva las cabeceras de seguridad y el tope de lectura pública. Revisada en el sprint 1 (D-021) |
 
 ## Salud
 
@@ -225,6 +255,8 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 | --- | --- | --- |
 | GET | `/healthz` | Responde 200 si el proceso vive |
 | GET | `/readyz` | Responde 200 si base y Redis responden |
+
+`/healthz` y `/readyz` no tienen tope de peticiones: la plataforma las consulta para decidir a dónde manda tráfico.
 
 ## Invalidación de caché
 
@@ -240,8 +272,11 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Lectura pública | 120 por minuto por IP |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
-| Inicio de sesión | 5 intentos por 15 minutos por IP y por cuenta, con espera creciente |
+| Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |
+| Inicio de sesión, por IP | 20 fallos por 15 minutos contra cualquier cuenta, con espera creciente |
+| Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
+| Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
 | Formulario de eventos | 3 por hora por IP |
 | Admin | 300 por minuto por usuario |
 

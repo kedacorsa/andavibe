@@ -1,11 +1,62 @@
+import { createDbClient } from '@andavibe/db';
 import { createApp } from './app';
-import { logger } from './lib/logger';
+import { loadConfig } from './config';
+import { createLogger } from './lib/logger';
+import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from './lib/mailer';
+import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
+import { createRedis } from './lib/redis';
 
-const port = Number(process.env.API_PORT);
-if (!Number.isInteger(port) || port <= 0) {
-  throw new Error('API_PORT must be set to a valid port number');
+// Limits from docs/08-escalabilidad.md: no query or request runs forever.
+const STATEMENT_TIMEOUT_MS = 5_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+const SHUTDOWN_GRACE_MS = 10_000;
+
+const config = loadConfig();
+const logger = createLogger();
+const db = createDbClient(config.databaseUrl, {
+  max: config.dbPoolMax,
+  statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+});
+const redis = createRedis(config.redisUrl);
+
+function createMailer(): Mailer {
+  const { transport, from, resendApiKey } = config.mail;
+  if (transport === 'resend' && resendApiKey)
+    return createResendMailer({ apiKey: resendApiKey, from });
+  if (transport === 'file') return createFileMailer(new URL('../.mail/', import.meta.url), from);
+  return new MemoryMailer();
 }
 
-createApp().listen(port, () => {
-  logger.info({ port }, 'api listening');
+const server = createApp({
+  config,
+  db,
+  redis,
+  logger,
+  rateLimits: DEFAULT_RATE_LIMITS,
+  mailer: createMailer(),
+}).listen(config.port, () => {
+  logger.info({ port: config.port }, 'api listening');
+});
+server.requestTimeout = REQUEST_TIMEOUT_MS;
+
+/** Finishes in-flight requests before closing connections (docs/08-escalabilidad.md). */
+function shutdown(signal: string): void {
+  logger.info({ signal }, 'shutting down');
+  setTimeout(() => {
+    logger.error('forced exit after shutdown grace period');
+    process.exit(1);
+  }, SHUTDOWN_GRACE_MS).unref();
+
+  server.close(() => {
+    void Promise.allSettled([db.close(), redis.quit()]).then(() => {
+      process.exit(0);
+    });
+  });
+}
+
+process.once('SIGTERM', () => {
+  shutdown('SIGTERM');
+});
+process.once('SIGINT', () => {
+  shutdown('SIGINT');
 });

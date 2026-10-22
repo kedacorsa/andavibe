@@ -1,0 +1,92 @@
+import { z } from 'zod';
+
+const originList = z
+  .string()
+  .min(1)
+  .transform((value) => value.split(',').map((origin) => origin.trim()))
+  .pipe(z.array(z.url()).min(1));
+
+// Every value is required: a missing variable stops the process, it never falls back (D-016).
+const configSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']),
+    API_PORT: z.coerce.number().int().min(1).max(65535),
+    DATABASE_URL: z.url(),
+    // Connections per instance; below the server maximum divided by instances (docs/08-escalabilidad.md).
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(100),
+    REDIS_URL: z.url(),
+    CORS_ORIGINS: originList,
+    // Number of proxies in front of the API, so req.ip is the visitor and not the proxy.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5),
+    SESSION_COOKIE_NAME: z.string().regex(/^[a-z_]+$/),
+    // Empty means a host-only cookie, as on localhost.
+    SESSION_COOKIE_DOMAIN: z.string().optional(),
+    CSRF_SECRET: z.string().min(32),
+    // Where links in emails point to (D-027).
+    WEB_URL: z.url(),
+    MAIL_TRANSPORT: z.enum(['resend', 'file', 'memory']),
+    MAIL_FROM: z.string().min(3).max(200),
+    RESEND_API_KEY: z.string().optional(),
+  })
+  .superRefine((vars, ctx) => {
+    // Production only sends through Resend; files and memory are for development and tests.
+    if (vars.NODE_ENV === 'production' && vars.MAIL_TRANSPORT !== 'resend') {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_TRANSPORT'], message: 'resend required' });
+    }
+    if (vars.MAIL_TRANSPORT === 'resend' && !vars.RESEND_API_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'required' });
+    }
+  });
+
+export interface Config {
+  env: 'development' | 'test' | 'production';
+  port: number;
+  databaseUrl: string;
+  dbPoolMax: number;
+  redisUrl: string;
+  corsOrigins: string[];
+  trustProxy: number;
+  cookies: {
+    session: string;
+    csrf: string;
+    domain: string | undefined;
+  };
+  csrfSecret: string;
+  webUrl: string;
+  mail: {
+    transport: 'resend' | 'file' | 'memory';
+    from: string;
+    resendApiKey: string | undefined;
+  };
+}
+
+/** Reads the environment once at startup. Errors name the variables, never their values. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const result = configSchema.safeParse(env);
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
+    throw new Error(`Invalid or missing environment variables: ${names.join(', ')}`);
+  }
+  const vars = result.data;
+  return {
+    env: vars.NODE_ENV,
+    port: vars.API_PORT,
+    databaseUrl: vars.DATABASE_URL,
+    dbPoolMax: vars.DB_POOL_MAX,
+    redisUrl: vars.REDIS_URL,
+    corsOrigins: vars.CORS_ORIGINS.map((origin) => new URL(origin).origin),
+    trustProxy: vars.TRUST_PROXY,
+    cookies: {
+      session: vars.SESSION_COOKIE_NAME,
+      csrf: `${vars.SESSION_COOKIE_NAME}_csrf`,
+      domain: vars.SESSION_COOKIE_DOMAIN || undefined,
+    },
+    csrfSecret: vars.CSRF_SECRET,
+    webUrl: new URL(vars.WEB_URL).origin,
+    mail: {
+      transport: vars.MAIL_TRANSPORT,
+      from: vars.MAIL_FROM,
+      resendApiKey: vars.RESEND_API_KEY || undefined,
+    },
+  };
+}

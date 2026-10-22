@@ -1,0 +1,169 @@
+import { z } from 'zod';
+import {
+  CATEGORY_KINDS,
+  MEDIA_KINDS,
+  MEDIA_LICENSES,
+  PLACE_KINDS,
+  ROUTE_MODES,
+} from '../constants/kinds';
+import { localeSchema, paginationSchema, slugSchema } from './common';
+import { tenantThemeSchema } from './theme';
+
+// Input and output schemas of the public read endpoints (docs/03-api.md). The API accepts
+// only the input fields and answers only the output fields.
+
+const booleanParam = z.enum(['true', 'false']).transform((value) => value === 'true');
+
+export const MAX_RADIUS_METERS = 50_000;
+
+/** `near=lat,lng`, the order used in the URL: `near=3.45,-76.53`. */
+export const nearParamSchema = z
+  .string()
+  .regex(/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/)
+  .transform((value) => {
+    const [lat, lng] = value.split(',').map(Number) as [number, number];
+    return { lat, lng };
+  })
+  .pipe(
+    z.object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+    }),
+  );
+
+export const localeQuerySchema = z.object({ locale: localeSchema.optional() });
+
+export const listQuerySchema = paginationSchema.extend({ locale: localeSchema.optional() });
+
+export const categoriesQuerySchema = listQuerySchema.extend({
+  kind: z.enum(CATEGORY_KINDS).optional(),
+});
+
+export const placesQuerySchema = listQuerySchema
+  .extend({
+    kind: z.enum(['place', 'getaway']).default('place'),
+    category: slugSchema.optional(),
+    zone: slugSchema.optional(),
+    iconic: booleanParam.optional(),
+    free: booleanParam.optional(),
+    near: nearParamSchema.optional(),
+    radius: z.coerce.number().int().min(1).max(MAX_RADIUS_METERS).optional(),
+  })
+  .refine((query) => query.radius === undefined || query.near !== undefined, {
+    path: ['radius'],
+    message: 'radius requires near',
+  });
+
+export const slugParamsSchema = z.object({ slug: slugSchema });
+
+export type PlacesQuery = z.output<typeof placesQuerySchema>;
+
+// Outputs
+
+const pointSchema = z.object({ lat: z.number(), lng: z.number() });
+
+export const mediaOutputSchema = z.object({
+  publicId: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+  kind: z.enum(MEDIA_KINDS),
+  credit: z.string(),
+  license: z.enum(MEDIA_LICENSES),
+  sourceUrl: z.string().nullable(),
+  alt: z.string().nullable(),
+});
+
+export const tenantSummaryOutputSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  defaultLocale: localeSchema,
+  locales: z.array(localeSchema),
+});
+
+export const cityConfigOutputSchema = tenantSummaryOutputSchema.extend({
+  timezone: z.string(),
+  center: pointSchema,
+  defaultZoom: z.number().int(),
+  theme: tenantThemeSchema,
+});
+
+export const categoryOutputSchema = z.object({
+  slug: z.string(),
+  kind: z.enum(CATEGORY_KINDS),
+  icon: z.string().nullable(),
+  name: z.string(),
+  fallback: z.boolean(),
+});
+
+export const zoneOutputSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  fallback: z.boolean(),
+});
+
+export const placeSummaryOutputSchema = z.object({
+  slug: z.string(),
+  kind: z.enum(PLACE_KINDS),
+  name: z.string(),
+  summary: z.string().nullable(),
+  category: z.string(),
+  zone: z.string().nullable(),
+  location: pointSchema,
+  isIconic: z.boolean(),
+  isFree: z.boolean(),
+  cover: mediaOutputSchema.nullable(),
+  distanceMeters: z.number().optional(),
+  fallback: z.boolean(),
+});
+
+export const placeDetailOutputSchema = placeSummaryOutputSchema
+  .omit({ distanceMeters: true, cover: true })
+  .extend({
+    whyGo: z.string().nullable(),
+    howToGet: z.string().nullable(),
+    whatToDo: z.string().nullable(),
+    hoursText: z.string().nullable(),
+    costText: z.string().nullable(),
+    bestTime: z.string().nullable(),
+    safetyTip: z.string().nullable(),
+    address: z.string().nullable(),
+    visitMinutes: z.number().int().nullable(),
+    travelMinutes: z.number().int().nullable(),
+    websiteUrl: z.string().nullable(),
+    media: z.array(mediaOutputSchema.extend({ isCover: z.boolean() })),
+    routes: z.array(z.object({ slug: z.string(), name: z.string() })),
+  });
+
+export const routeSummaryOutputSchema = z.object({
+  slug: z.string(),
+  mode: z.enum(ROUTE_MODES),
+  name: z.string(),
+  summary: z.string().nullable(),
+  durationMinutes: z.number().int().nullable(),
+  distanceKm: z.number().nullable(),
+  stopCount: z.number().int(),
+  cover: mediaOutputSchema.nullable(),
+  fallback: z.boolean(),
+});
+
+export const routeDetailOutputSchema = routeSummaryOutputSchema.extend({
+  description: z.string().nullable(),
+  stops: z.array(
+    z.object({
+      position: z.number().int(),
+      place: z.object({
+        slug: z.string(),
+        kind: z.enum(PLACE_KINDS),
+        name: z.string(),
+        location: pointSchema,
+      }),
+      note: z.string().nullable(),
+    }),
+  ),
+});
+
+export type MediaOutput = z.infer<typeof mediaOutputSchema>;
+export type PlaceSummary = z.infer<typeof placeSummaryOutputSchema>;
+export type PlaceDetail = z.infer<typeof placeDetailOutputSchema>;
+export type RouteSummary = z.infer<typeof routeSummaryOutputSchema>;
+export type RouteDetail = z.infer<typeof routeDetailOutputSchema>;

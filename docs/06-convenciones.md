@@ -27,8 +27,11 @@ src/
       places.test.ts
   middleware/               tenant, session, csrf, rateLimit, authorize, validate, errors
   lib/                      redis, cloudinary, logger, cache
-  app.ts
-  server.ts
+  messages/                 es.json, en.json: textos de los correos
+  config.ts                 Variables de entorno validadas al arrancar
+  app.ts                    createApp(deps): recibe base, Redis, logger y correo, para poder probarla
+  server.ts                 Arranque y apagado ordenado
+tests/                      Ayudantes y preparación de las pruebas de integración
 ```
 
 Un módulo por recurso. Los módulos no se importan entre sí por dentro: si uno necesita a otro, usa su servicio.
@@ -99,7 +102,8 @@ scripts/                    write-tokens.ts genera tokens.css
 ## Git
 
 - Rama principal: `main`, siempre desplegable.
-- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Excepción: el sprint 0 se trabaja en una sola rama, `s0/foundations`, porque el CI no existe hasta su tarea 12 (D-018).
+- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Dentro de un sprint, cada rama nace de la anterior.
+- Un PR por sprint: después del cierre, la última rama del sprint se integra a `main` con merge commit, para conservar los commits pequeños. Luego se borran todas las ramas del sprint (D-035). El sprint 0 usó una sola rama, `s0/foundations` (D-018).
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.

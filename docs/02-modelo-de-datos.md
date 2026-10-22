@@ -64,6 +64,7 @@ Reglas:
 3. **Slugs únicos por ciudad**, nunca globales.
 4. **Todo índice de una tabla de ciudad empieza por `tenant_id`.** Las únicas excepciones son los índices espaciales (GiST) y de trigramas (GIN).
 5. **Llaves únicas compuestas con `tenant_id` primero.** Toda tabla, incluidas las de traducción, usa `id uuid` como llave primaria. Las combinaciones únicas de una tabla de ciudad se declaran como `UNIQUE (tenant_id, ...)`, por ejemplo `UNIQUE (tenant_id, place_id, locale)`. Ver D-014.
+6. **Una política permisiva adicional en una tabla de ciudad** (como `own_memberships`) siempre exige también la ciudad fijada, o aplica solo cuando no hay ciudad. PostgreSQL combina las políticas permisivas con OR, así que una que no mire la ciudad abre filas de otras ciudades. Una prueba de `packages/db` recorre toda tabla con políticas extra y falla si, con la ciudad A fijada, deja ver filas de B.
 
 En la API, toda consulta a tablas de ciudad pasa por un único ayudante:
 
@@ -104,10 +105,10 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `tenants` | `slug` único, `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
+| `tenants` | `slug` único (nunca `tenants`, `auth`, `me` ni `admin`, que son rutas de `/v1`; ver `RESERVED_CITY_SLUGS` en `packages/shared`), `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
 | `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
-| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash |
+| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `idle_timeout_seconds` (nulo para usuarios públicos), `ip`, `user_agent` | Nunca se guarda el token, solo su hash. Duraciones en D-029 |
 | `auth_tokens` | `user_id`, `kind` (`email_verify`, `password_reset`), `token_hash`, `expires_at`, `used_at` | De un solo uso |
 | `categories` | `kind` (`place`, `event`), `slug`, `icon`, `position`; único (`kind`, `slug`) | Catálogo común a todas las ciudades |
 | `category_translations` | `category_id`, `locale`, `name`; único (`category_id`, `locale`) | |
@@ -129,10 +130,13 @@ Para saber qué ciudades administra un usuario al iniciar sesión, cuando todav�
 ```sql
 CREATE POLICY own_memberships ON memberships
   FOR SELECT
-  USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
+  USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+         AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL);
 ```
 
-La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama en una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
+Es solo de lectura y solo aplica sin ciudad fijada. Con una ciudad fijada, `tenant_isolation` decide sola: sin la segunda condición, dentro de Cali un usuario vería también sus membresías de otras ciudades (migración `0003`, D-015).
+
+La función `user_tenants(user_id)` es normal (`SECURITY INVOKER`), devuelve solo ciudad y rol, y la API la llama con `withUser(userId, fn)` de `packages/db`, una transacción que fija solo `app.user_id`. No se usa `SECURITY DEFINER`: con `FORCE ROW LEVEL SECURITY` también quedaría sujeta a la política por ciudad. La política se crea con la tabla en el sprint 0; la función, en el sprint 1. Ver D-015.
 
 ### Lugares y escapadas
 
@@ -178,7 +182,7 @@ Los eventos vencidos no se borran: las consultas públicas filtran por fecha y d
 | `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; único (`tenant_id`, `user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
 | `visits` | `user_id`, `place_id`, `visited_at`; único (`tenant_id`, `user_id`, `place_id`) | El "ya fui" |
 
-En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código.
+En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código. Esa condición se suma a la de ciudad (política `AS RESTRICTIVE` o dentro de la misma política), nunca como una permisiva aparte (regla 6).
 
 ### Medición
 
@@ -250,4 +254,4 @@ El seed es **solo para desarrollo y pruebas**. Nunca se carga en producción: se
 | `locales` | `es`, `en` |
 | `theme` | Verde Pacífico, ver `01-arquitectura.md` |
 
-También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares icónicos de ejemplo para poder ver las pantallas. El superadmin queda con `password_hash` nulo hasta el sprint 1. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`. Ver D-017. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.
+También crea las categorías base, las zonas de Cali, un superadmin de desarrollo y cinco lugares icónicos de ejemplo para poder ver las pantallas. El superadmin recibe en cada corrida la contraseña de `SEED_SUPERADMIN_PASSWORD`, hasheada con Argon2id (D-033). Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`. Ver D-017. Las pruebas usan una segunda ciudad ficticia para verificar el aislamiento.

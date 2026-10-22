@@ -102,7 +102,7 @@ Reglas:
 **Tareas**
 
 1. Estructura del admin, navegación y selector de ciudad.
-2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin.
+2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin: la API no da acceso al panel hasta validar el código, aunque la contraseña sea correcta.
 3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar.
 4. Endpoints de medios: firma de subida, registro con crédito y licencia, biblioteca.
 5. Bitácora: toda escritura del admin queda registrada.
@@ -112,6 +112,8 @@ Reglas:
 9. Regla de publicación aplicada en la API.
 10. Estados de cargando, vacío y error en cada pantalla.
 11. Pruebas 401, 403 y 404 por endpoint, y un recorrido de Playwright: crear y publicar un lugar.
+12. Invalidación de caché al publicar (`03-api.md`). Las claves de listas llevan una huella de la consulta: antes de implementarla, evaluar una versión por ciudad dentro de la clave en lugar de borrar por patrón, y anotar la decisión en `decisiones.md`.
+13. Pruebas propias `me.test.ts` y `zones.test.ts`, y el `controller` del módulo `me` (pendientes del cierre del sprint 1).
 
 **Criterios de aceptación**
 
@@ -212,6 +214,7 @@ Reglas:
 9. Elegir la herramienta de analítica, instalarla y anotarla en `decisiones.md`.
 10. PWA: manifiesto, íconos e instalación.
 11. Recorrido de Playwright: crear cuenta, guardar un lugar y verlo en guardados.
+12. Endpoint para reenviar el correo de verificación, con tope de peticiones, y pantalla de "correo verificado" en la web.
 
 **Criterios de aceptación**
 
@@ -246,6 +249,7 @@ Reglas:
 9. Botón de traducción asistida en los formularios del admin, siempre con revisión humana.
 10. Aviso diario de eventos pendientes.
 11. Limpieza de todo texto que llega de fuera antes de guardarlo.
+12. Limpieza diaria de sesiones y tokens vencidos, como trabajo de la cola (`08-escalabilidad.md`). Hoy una sesión vencida solo se borra cuando alguien la presenta.
 
 **Criterios de aceptación**
 

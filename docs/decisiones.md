@@ -15,6 +15,91 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-035. Una rama por tarea y un PR por sprint
+Fecha: 2026-10-21
+Estado: Vigente
+Decisión: Cada tarea va en su rama `s{sprint}/{tarea-corta}`, y dentro de un sprint cada rama nace de la anterior. Después del cierre, la última rama del sprint se integra a `main` en un solo PR, con merge commit para conservar los commits pequeños, y luego se borran todas las ramas del sprint. Reemplaza a D-018.
+Motivo: Las tareas de un sprint dependen unas de otras; un PR por tarea obligaba a integrar en cadena sin ganar revisión real, y el cierre se hace sobre el sprint completo.
+Consecuencias: Actualizados `06-convenciones.md` y el prompt de cierre, que verifica el CI de la última rama del sprint.
+
+## D-034. Topes de inicio de sesión en tres niveles
+Fecha: 2026-10-21
+Estado: Vigente
+Decisión:
+- **Duro por IP y cuenta juntas:** 5 fallos en 15 minutos bloquean esa pareja, con espera creciente (cada bloqueo nuevo dura el doble, hasta 32 veces).
+- **Duro por IP:** 20 fallos en 15 minutos contra cualquier cuenta bloquean la IP, con espera creciente.
+- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. En el sprint 5 este nivel pide captcha (Turnstile) en lugar de rechazar.
+- **Recuperación por cuenta:** además de 5 por hora por IP, máximo 3 correos de recuperación por hora a la misma cuenta. Pasado el tope responde el mismo 202 sin enviar nada.
+Motivo: Con el tope solo por cuenta, cualquiera podía dejar al superadmin sin acceso con 5 peticiones cada 8 horas desde una sola IP. Con la pareja IP y cuenta, el dueño entra desde su propia IP; el tope por IP frena a quien prueba muchas cuentas, y el suave por cuenta frena ataques repartidos en muchas IP sin dejar a nadie fuera más de 15 minutos. Desde el sprint 2, el doble factor obligatorio quita valor a adivinar la contraseña de quien tiene acceso al panel.
+Consecuencias: Actualizado `03-api.md`. El criterio "el sexto intento fallido responde 429" se cumple con la pareja IP y cuenta.
+
+## D-033. Contraseña del superadmin de desarrollo
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `packages/db/.env.example` lleva `SEED_SUPERADMIN_PASSWORD` con un valor que solo sirve contra `localhost` (D-016). El seed la hashea con Argon2id cada vez que corre, aunque la ciudad `cali` ya exista.
+Motivo: El superadmin necesita poder iniciar sesión desde el sprint 1, sin poner un hash ni una contraseña real en el código.
+Consecuencias: `packages/db` usa `@node-rs/argon2` con los mismos parámetros que la API, tomados de `packages/shared`. Reemplaza la parte de D-017 que dejaba el superadmin sin contraseña.
+
+## D-032. Base de pruebas separada para la API
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Las pruebas de `apps/api` usan la base `andavibe_api_test`; las de `packages/db` siguen en `andavibe_test`. Las crea el script de inicio de Docker. Redis de pruebas usa la base lógica 1.
+Motivo: Turborepo corre las pruebas de los paquetes en paralelo, y la prueba del seed borra y recrea Cali en `andavibe_test`.
+Consecuencias: Quien ya tenga el volumen local debe recrearlo una vez con `docker compose down -v`. Ver README.
+
+## D-031. Ajustes al contrato de la API del sprint 1
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión:
+- Código `csrf_failed` (403) para escrituras sin token CSRF válido o con `Origin` no permitido.
+- Código `payload_too_large` (413). El cuerpo JSON tiene un tope de 16 KB.
+- Cabecera `X-Cache: HIT | MISS` en las respuestas públicas que pasan por Redis.
+- Orden por defecto de `/places`: icónicos primero, luego los publicados más recientes.
+- Las paradas (`kind = 'stop'`) no salen en el listado, pero tienen ficha pública si están publicadas.
+- Configuración de ciudad, categorías y zonas: 10 minutos en caché, como los listados.
+- Código `unavailable` (503) para `/readyz` cuando la base o Redis no responden.
+Motivo: `03-api.md` no definía estos puntos y el sprint 1 los necesita.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`.
+
+## D-030. CSRF con token firmado y verificación de `Origin`
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: `GET /v1/auth/csrf` deja una cookie `httpOnly` con un valor aleatorio y devuelve en el cuerpo un token firmado con HMAC (`CSRF_SECRET`) sobre ese valor. Toda escritura exige el token en `X-CSRF-Token` y un `Origin` de la lista permitida. Si falta o no coincide, responde 403 `csrf_failed`. El inicio de sesión también lo exige.
+Motivo: D-009 pide token CSRF y validación de `Origin`, pero no definía el mecanismo. Este no guarda estado en el servidor y protege también el inicio de sesión.
+Consecuencias: Variable nueva `CSRF_SECRET` en `apps/api`.
+
+## D-029. Sesiones, contraseñas y tokens
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión:
+- **Usuario público** (sin membresías ni superadmin): la sesión dura 30 días y se renueva con el uso.
+- **Usuario con alguna membresía, o superadmin:** la sesión dura como máximo 12 horas y vence tras 2 horas sin uso. Esto se fija al iniciar sesión.
+- Cambiar la contraseña cierra todas las sesiones del usuario.
+- Contraseñas de 10 a 128 caracteres.
+- Argon2id con los parámetros de OWASP: 19 MiB de memoria, 2 iteraciones, paralelismo 1.
+- Token de recuperación: 1 hora. Token de verificación de correo: 24 horas. Los dos son de un solo uso y solo se guarda su hash.
+Motivo: `03-api.md` no definía duraciones ni políticas. Las cuentas con acceso al panel deben exponerse menos tiempo.
+Consecuencias: `sessions` gana la columna `idle_timeout_seconds` (nula para usuarios públicos). Cuando cambien las membresías de un usuario (sprint 3), se cierran sus sesiones para que la nueva duración aplique.
+
+## D-028. Dependencias de la API del sprint 1
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: Se agregan:
+- `ioredis`: cliente de Redis para caché, topes y resolución de ciudad.
+- `@node-rs/argon2`: Argon2id con binarios ya compilados, sin scripts de instalación.
+- `rate-limiter-flexible`: topes de peticiones en Redis, con espera creciente por IP y por cuenta.
+- `cookie`: lectura y escritura segura de cookies.
+Las cabeceras de seguridad, CORS, el identificador de petición y el log se escriben a mano, con pruebas que cubren el preflight, un origen no permitido y las credenciales.
+Motivo: Son las piezas que no conviene escribir a mano. El resto son pocas líneas, fáciles de probar.
+Consecuencias: Versiones fijas en `apps/api/package.json`.
+
+## D-027. Correo con Resend, detrás de una sola interfaz
+Fecha: 2026-10-20
+Estado: Vigente
+Decisión: El correo transaccional sale por Resend, llamado con `fetch` y sin SDK. Todo envío pasa por una sola interfaz (`mailer`) con tres transportes: Resend en producción, archivos en `apps/api/.mail/` (ignorada por git) en local, y memoria en las pruebas. Ningún correo ni token se escribe en el log. En el sprint 1 no hay cola: el envío tiene un tiempo máximo y no bloquea la respuesta.
+Motivo: Resend es simple, tiene plan gratis suficiente para el piloto y no exige SDK. Con la interfaz única, el sprint 6 cambia el envío a BullMQ sin tocar los módulos.
+Consecuencias: Variables nuevas `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TRANSPORT` y `WEB_URL` en `apps/api`. Actualizado `08-escalabilidad.md`.
+
 ## D-026. Vulnerabilidad moderada de esbuild aceptada en desarrollo
 Fecha: 2026-10-20
 Estado: Vigente
@@ -86,7 +171,7 @@ Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni 
 
 ## D-018. Una sola rama para el sprint 0
 Fecha: 2026-10-20
-Estado: Vigente
+Estado: Reemplazada por D-035
 Decisión: El sprint 0 se trabaja en la rama `s0/foundations`, con commits pequeños por tarea y un solo pull request al final.
 Motivo: El CI que exige la convención de un PR por tarea no existe hasta la tarea 12 del sprint 0.
 Consecuencias: Excepción anotada en `06-convenciones.md`. Desde el sprint 1 vuelve la regla de una rama por tarea.
@@ -96,7 +181,7 @@ Fecha: 2026-10-20
 Estado: Vigente
 Decisión: El seed crea Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares icónicos del borrador de `10-contenido.md`. Nunca se carga en producción: se niega a correr si `NODE_ENV=production` o si la base no está en `localhost`. El superadmin queda con `password_hash` nulo hasta el sprint 1, cuando llega Argon2id. Cada lugar lleva un medio de prueba marcado como tal en su crédito y su `source_url`.
 Motivo: Hacen falta datos para ver pantallas y probar la API, sin mezclar datos falsos con el contenido real.
-Consecuencias: El superadmin no puede iniciar sesión en el sprint 0. Los medios de prueba se reemplazan por fotos reales al cargar contenido.
+Consecuencias: El superadmin no puede iniciar sesión en el sprint 0. Los medios de prueba se reemplazan por fotos reales al cargar contenido. Desde el sprint 1 el superadmin tiene contraseña (D-033).
 
 ## D-016. Entorno local con valores de desarrollo explícitos
 Fecha: 2026-10-20
@@ -108,9 +193,9 @@ Consecuencias: Las contraseñas de Docker solo valen en local. En producción, r
 ## D-015. Consultar membresías propias sin saltarse RLS
 Fecha: 2026-10-20
 Estado: Vigente
-Decisión: `memberships` lleva una segunda política permisiva de `SELECT`: `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. `user_tenants(user_id)` es una función normal (`SECURITY INVOKER`) que la API llama en una transacción que fija solo `app.user_id`. Ningún rol tiene `BYPASSRLS`.
+Decisión: `memberships` lleva una segunda política permisiva, solo de `SELECT`: `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL`. Aplica solo sin ciudad fijada (corregido en el sprint 1 con la migración `0003`: la versión sin la segunda condición dejaba ver, dentro de una ciudad, las membresías del usuario en otras ciudades). `user_tenants(user_id)` es una función normal (`SECURITY INVOKER`) que la API llama en una transacción que fija solo `app.user_id`. Ningún rol tiene `BYPASSRLS`.
 Motivo: Con `FORCE ROW LEVEL SECURITY`, una función `SECURITY DEFINER` también queda sujeta a la política por ciudad y devolvería cero filas al iniciar sesión, cuando aún no hay ciudad. Un rol con `BYPASSRLS` sería una puerta trasera.
-Consecuencias: La política se crea con la tabla en el sprint 0; la función y su uso al iniciar sesión, en el sprint 1.
+Consecuencias: La política se crea con la tabla en el sprint 0; la función y su uso al iniciar sesión, en el sprint 1. El código que busca el rol de un usuario filtra además por ciudad de forma explícita. Regla general en `02-modelo-de-datos.md`: toda política permisiva adicional exige la ciudad o aplica solo sin ella.
 
 ## D-014. Llaves de traducción y excepciones a la regla de índices
 Fecha: 2026-10-20
@@ -216,7 +301,6 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Proveedor de correo transaccional | Sprint 1 | |
 | Librería de i18n para `admin` y `web` | Sprints 2 y 4 | |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |

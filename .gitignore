@@ -36,3 +36,6 @@ pnpm-debug.log*
 # Datos locales
 *.sql.gz
 dumps/
+
+# Correos de desarrollo de la API (D-027)
+apps/api/.mail/

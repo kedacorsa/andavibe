@@ -1,0 +1,1 @@
+ALTER POLICY "own_memberships" ON "memberships" TO public USING ("memberships"."user_id" = NULLIF(current_setting('app.user_id', true), '')::uuid AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL);
