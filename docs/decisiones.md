@@ -15,6 +15,57 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-040. Dependencias del admin del sprint 2 y admin solo en español
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Se agregan:
+- `tailwindcss` (con su integración de PostCSS) en `apps/admin`: el estilo que ya pedía `01-arquitectura.md`.
+- `mapbox-gl` en `apps/admin`: el pin que se arrastra en el formulario de lugar, cargado solo en esa pantalla.
+- `@playwright/test`: los recorridos de `06-convenciones.md`, empezando por crear y publicar un lugar.
+- `qrcode` en `apps/admin`: dibuja en el navegador el QR del secreto de doble factor, sin enviarlo a un tercero.
+No se agregan librerías para el TOTP ni para la firma de Cloudinary: se escriben con `node:crypto` y `fetch`, con pruebas (D-037, D-038). El admin no usa librería de i18n: sigue con su `messages.ts` y solo `es.json`, porque en el piloto su interfaz es solo en español (`04-pantallas.md`). Se borra `apps/admin/src/messages/en.json`.
+Motivo: Son las piezas que no conviene escribir a mano. El TOTP y la firma son pocas líneas, fáciles de probar con vectores conocidos.
+Consecuencias: Versiones fijas en cada `package.json`. Queda decidida la librería de i18n del admin; la de la web sigue abierta hasta el sprint 4. La regla 3 de `CLAUDE.md` aclara que el admin es solo en español en el piloto.
+
+## D-039. Alcance movido fuera del sprint 2
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- El tablero (`/{city}`) pasa al sprint 3. Hasta entonces `/{city}` lleva a `/{city}/lugares`.
+- La pantalla de medios y los endpoints `PATCH /media/{id}` y `DELETE /media/{id}` pasan al sprint 3. En el sprint 2 la biblioteca se usa desde el formulario de lugar.
+- La traducción asistida pasa al sprint 6, porque depende del proveedor de IA que se elige ahí.
+- La llamada de la API a la revalidación de la web pasa al sprint 4, cuando exista ese endpoint. En el sprint 2 la invalidación es solo en Redis.
+Motivo: Ninguna de estas piezas está en las tareas del sprint 2, y dos dependen de cosas que aún no existen (el proveedor de IA y la web).
+Consecuencias: Actualizados `09-backlog.md` (sprints 2, 3, 4 y 6), `04-pantallas.md` y `03-api.md`.
+
+## D-038. Subida de imágenes: formatos, tope y verificación
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Solo JPG, PNG y WebP, de hasta 10 MB. `POST /media/sign` firma la subida con la carpeta `andavibe/{city}` y los formatos permitidos. `POST /media` no confía en lo que diga el navegador: pide a Cloudinary el formato, el tamaño y las medidas reales, rechaza con 400 lo que no cumpla y borra esa imagen de Cloudinary, y rechaza un `publicId` fuera de la carpeta de la ciudad. `media` guarda `format` y `bytes`, con `CHECK`. La firma y las llamadas a Cloudinary se escriben a mano con `node:crypto` y `fetch`, detrás de una interfaz con una versión falsa para las pruebas, como el `mailer`.
+Motivo: El plano pedía un tope de tamaño sin fijarlo. Con subida directa, la API no ve el archivo; la única forma segura de hacer cumplir el control 16 es verificar contra Cloudinary al registrar. La carpeta por ciudad impide registrar en Cali una imagen subida para otra ciudad.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md`, `07-seguridad.md` y `10-contenido.md`. Variables nuevas en `apps/api`: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `MEDIA_TRANSPORT`. Migración nueva para las columnas de `media`.
+
+## D-037. Doble factor: flujo, almacenamiento y reinicio
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- Obligatorio para admin, editor y superadmin. TOTP de RFC 6238 escrito a mano con `node:crypto`: SHA-1, seis dígitos, pasos de 30 segundos, ventana de ±1 paso y comparación en tiempo constante. Se prueba con los vectores del RFC.
+- La sesión gana `mfa_verified_at`. El inicio de sesión con contraseña deja una sesión sin verificar que vence a los 10 minutos; todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required` hasta validar el código. Al validarlo, la sesión toma la duración de D-029 y cambia de token.
+- `users` gana `totp_enabled_at` y `totp_last_step`: el secreto sin confirmar se puede regenerar, y un código ya aceptado no sirve otra vez.
+- El secreto se guarda cifrado con AES-256-GCM y la llave `TOTP_ENCRYPTION_KEY` de `apps/api`.
+- Tope de 5 códigos errados por 15 minutos por cuenta, con espera creciente.
+- Sin códigos de recuperación en el piloto. El script `pnpm db:reset-2fa <correo>` de `packages/db`, que corre con `DATABASE_MIGRATOR_URL`, borra el secreto, cierra las sesiones de esa cuenta y deja una fila en `admin_audit_log` con `actor_id` nulo y la acción `user.reset_2fa`.
+- `packages/db/.env.example` lleva `SEED_SUPERADMIN_TOTP_SECRET` y la misma `TOTP_ENCRYPTION_KEY` de desarrollo de la API. El seed deja al superadmin con el doble factor activo, para el uso local y Playwright. Esos valores solo sirven contra `localhost` (D-016).
+Motivo: `03-api.md` listaba los endpoints sin definir el flujo, el estado de la sesión ni cómo se evita reutilizar un código. Cambiar el token al validar evita que una sesión robada antes del segundo paso gane acceso al panel.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `07-seguridad.md`. Migración nueva para `sessions` y `users`. Código de error nuevo `mfa_required` en `packages/shared`.
+
+## D-036. Borradores incompletos y regla de publicación de lugares
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Un lugar se crea con solo el nombre en español; el slug sale de ese nombre y solo se puede cambiar mientras el lugar nunca se ha publicado. `places.category_id` y `places.location` aceptan nulo, con un `CHECK` que los exige fuera de `draft`. Para publicar se exigen los obligatorios de la ficha de `10-contenido.md`, en español y en inglés: nombre, resumen, "por qué ir" y "cómo llegar"; además categoría, ubicación y una portada que sea foto real. Lo verifica `getPublishMissing` en `packages/shared`, que usan la API (422 con `details`) y el admin (lista de pendientes y `missing` en el detalle).
+Motivo: La base exigía categoría y ubicación desde la creación, lo que contradecía "guardado como borrador en cualquier momento". `02-modelo-de-datos.md` y `10-contenido.md` daban dos reglas de publicación distintas.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Migración nueva para `places`. Las escapadas suman sus campos propios en el sprint 3.
+
 ## D-035. Una rama por tarea y un PR por sprint
 Fecha: 2026-10-21
 Estado: Vigente
@@ -301,7 +352,7 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Librería de i18n para `admin` y `web` | Sprints 2 y 4 | |
+| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |

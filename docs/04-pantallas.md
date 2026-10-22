@@ -69,14 +69,14 @@ Cargando, vacío, error y sin resultados. Ninguna pantalla se da por terminada s
 
 ## Panel de administración: `apps/admin`
 
-Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. No se indexa en buscadores.
+Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto: sus textos viven en `src/messages/es.json`, sin archivo en inglés (D-040). No se indexa en buscadores.
 
 | Pantalla | Ruta | Quién entra |
 | --- | --- | --- |
 | Ingresar | `/ingresar` | Cualquiera con cuenta |
 | Doble factor | `/ingresar/verificar` | Admin, editor y superadmin |
 | Elegir ciudad | `/` | Quien tenga más de una ciudad |
-| Tablero | `/{city}` | Editor en adelante |
+| Tablero | `/{city}` | Editor en adelante. Llega en el sprint 3; hasta entonces `/{city}` lleva a `/{city}/lugares` (D-039) |
 | Lugares | `/{city}/lugares` | Editor en adelante |
 | Nuevo lugar | `/{city}/lugares/nuevo` | Editor en adelante |
 | Editar lugar | `/{city}/lugares/{id}` | Editor en adelante |
@@ -87,7 +87,7 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. N
 | Cola de revisión | `/{city}/agenda/revision` | Editor en adelante |
 | Pegar para extraer | `/{city}/agenda/extraer` | Editor en adelante |
 | Fuentes de agenda | `/{city}/agenda/fuentes` | Admin |
-| Medios | `/{city}/medios` | Editor en adelante |
+| Medios | `/{city}/medios` | Editor en adelante. Sprint 3; en el sprint 2 la biblioteca se usa desde el formulario de lugar |
 | Zonas | `/{city}/zonas` | Admin |
 | Equipo | `/{city}/equipo` | Admin |
 | Estadísticas | `/{city}/estadisticas` | Admin |
@@ -100,8 +100,8 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. N
 
 Un editor que no programa debe poder crear y publicar un lugar completo sin ayuda. Para eso:
 
-- **Formulario de lugar en un solo flujo:** datos básicos, textos en español e inglés lado a lado, ubicación con un pin que se arrastra en el mapa, fotos con crédito y licencia.
-- **Traducción asistida:** un botón propone el texto en inglés a partir del español; el editor lo revisa y lo guarda. Nunca se publica una traducción sin que alguien la vea.
+- **Formulario de lugar en un solo flujo:** datos básicos, textos en español e inglés lado a lado, ubicación con un pin que se arrastra en el mapa (o latitud y longitud escritas, si el mapa no carga), fotos con crédito y licencia.
+- **Traducción asistida (sprint 6):** un botón propone el texto en inglés a partir del español; el editor lo revisa y lo guarda. Nunca se publica una traducción sin que alguien la vea. Depende del proveedor de IA (D-039).
 - **Guardado como borrador** en cualquier momento, aunque falten campos.
 - **Lista de pendientes para publicar:** el botón "Publicar" muestra qué falta, con enlace a cada campo.
 - **Vista previa** de la ficha tal como se verá en la web, en ambos idiomas.

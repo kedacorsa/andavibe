@@ -54,7 +54,7 @@ Las tres apps son proyectos independientes: cada una tiene su `package.json`, su
 
 1. **Solo `apps/api` importa `packages/db`.** Ni `web` ni `admin` tocan la base de datos.
 2. **Toda tabla de ciudad lleva `tenant_id` y RLS.** Toda consulta corre dentro de una transacción que fija `app.tenant_id`. Detalle en `docs/02-modelo-de-datos.md`.
-3. **Todo texto visible es bilingüe.** El contenido va en tablas `*_translations`; los textos de interfaz en archivos de mensajes. Nada de textos fijos en componentes.
+3. **Todo texto visible es bilingüe.** El contenido va en tablas `*_translations`; los textos de interfaz en archivos de mensajes. Nada de textos fijos en componentes. La interfaz del admin es solo en español en el piloto, pero también sale de su archivo de mensajes (D-040).
 4. **Toda entrada se valida con Zod** en la API, con esquemas de `packages/shared`. Nunca confíes en lo que llega del cliente.
 5. **La autorización se decide en la API**, nunca en el cliente. Ocultar un botón no es un control.
 6. **Cero secretos en el repo.** Solo archivos `.env.example`, uno por app y uno en `packages/db`. Sus valores son de desarrollo y solo sirven contra `localhost` (D-016, D-023).

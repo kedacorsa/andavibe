@@ -40,12 +40,13 @@ Error, siempre con la misma forma:
 | --- | --- | --- |
 | 400 | `validation_failed` | La entrada no cumple el esquema |
 | 401 | `unauthenticated` | No hay sesión válida |
+| 401 | `mfa_required` | La sesión es de admin, editor o superadmin y todavía no validó el doble factor (D-037) |
 | 403 | `forbidden` | Hay sesión pero no permiso |
 | 403 | `csrf_failed` | Escritura sin token CSRF válido o con `Origin` no permitido (D-030) |
 | 404 | `not_found` | No existe, o existe en otra ciudad |
 | 409 | `conflict` | Slug repetido o estado inválido |
 | 413 | `payload_too_large` | El cuerpo pasa de 16 KB |
-| 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
+| 422 | `not_publishable` | Falta algo para publicar; `details` dice qué, por ejemplo `{ "path": "translations.en.summary", "code": "required" }` o `{ "path": "media.cover", "code": "real_photo_required" }` |
 | 429 | `rate_limited` | Superó el tope de peticiones |
 | 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
 | 503 | `unavailable` | `/readyz`: la base o Redis no responden |
@@ -121,8 +122,8 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | POST | `/v1/auth/email/verify` | Confirma el correo con un token |
 | POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
 | POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
-| POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor |
-| POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor |
+| POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
+| POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor con un código |
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
 | GET | `/v1/me` | Datos del usuario y las ciudades que administra |
 | PATCH | `/v1/me` | Cambia nombre e idioma |
@@ -155,19 +156,30 @@ Respuestas de autenticación:
 
 Ver D-029 y D-030.
 
+### Doble factor
+
+Obligatorio para quien tiene membresía de admin o editor en alguna ciudad, y para el superadmin (D-037). Código temporal de seis dígitos (TOTP, RFC 6238, SHA-1, pasos de 30 segundos).
+
+1. `POST /v1/auth/login` con la contraseña correcta crea la sesión con `mfa_verified_at` nulo. Esa sesión vence a los 10 minutos si no se valida. La respuesta, igual que `GET /v1/me`, trae `mfa`: `not_required`, `setup_required` (la cuenta no tiene doble factor activo), `verify_required` o `verified`.
+2. Si es `setup_required`, `POST /v1/auth/2fa/setup` genera un secreto nuevo, lo guarda cifrado y devuelve `otpauthUri` y `secret` para la app autenticadora. Repetirlo reemplaza el secreto sin confirmar. Si la cuenta ya tiene el doble factor activo responde 409 `conflict`.
+3. `POST /v1/auth/2fa/verify` con `{ "code": "123456" }` valida el código contra el paso actual, el anterior y el siguiente, con comparación en tiempo constante, y rechaza un paso igual o anterior a `totp_last_step`. Si es válido, activa el doble factor si hacía falta, marca la sesión como verificada, le da la duración de D-029, **cambia el token de la sesión** y responde como `GET /v1/me`. Un código errado responde 400 con `details: [{ "path": "body.code", "code": "invalid_code" }]`.
+4. Mientras la sesión no esté verificada, todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required`. Lo público, `GET /v1/me`, `/v1/auth/2fa/*` y `/v1/auth/logout` siguen funcionando.
+
+No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide al dueño correr `pnpm db:reset-2fa <correo>` (ver `packages/db`).
+
 ## Administración de ciudad
 
-Prefijo `/v1/{city}/admin`. Exigen sesión y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
 
 ### Lugares y escapadas
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | GET | `/places` | Lista con todos los estados; filtros `status`, `kind`, `q` |
-| POST | `/places` | Crea en borrador |
-| GET | `/places/{id}` | Detalle con ambas traducciones |
-| PATCH | `/places/{id}` | Edita datos y traducciones |
-| POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación |
+| POST | `/places` | Crea en borrador. Basta el nombre en español (D-036) |
+| GET | `/places/{id}` | Detalle con ambas traducciones, sus fotos y `missing`: lo que falta para publicar |
+| PATCH | `/places/{id}` | Edita datos y traducciones. El slug solo cambia si el lugar nunca se publicó; si no, 409 |
+| POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |
 | POST | `/places/{id}/unpublish` | Vuelve a borrador |
 | POST | `/places/{id}/archive` | Archiva |
 | PUT | `/places/{id}/media` | Define fotos, orden y portada |
@@ -208,11 +220,17 @@ Prefijo `/v1/{city}/admin`. Exigen sesión y membresía en esa ciudad. Los permi
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary |
-| POST | `/media` | Registra la imagen ya subida, con crédito y licencia |
+| POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary, en la carpeta de la ciudad y solo para JPG, PNG y WebP |
+| POST | `/media` | Registra la imagen ya subida, con crédito, licencia y tipo (`photo` o `illustration`) |
 | GET | `/media` | Biblioteca de la ciudad |
-| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo |
-| DELETE | `/media/{id}` | Borra, solo si nadie la usa |
+| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo. Sprint 3 |
+| DELETE | `/media/{id}` | Borra, solo si nadie la usa. Sprint 3 |
+
+Reglas de subida (D-038):
+
+- La firma fija la carpeta `andavibe/{city}` y los formatos permitidos. La firma vale una hora.
+- Al registrar, la API pide a Cloudinary los datos reales de la imagen. Si el `publicId` no está en la carpeta de la ciudad, no existe o no es una imagen, responde 400 `validation_failed`. Si no es JPG, PNG o WebP (`unsupported_format`) o pasa de 10 MB (`file_too_large`), también responde 400 y borra la imagen de Cloudinary.
+- Sin crédito o sin licencia, 400 y no se guarda nada.
 
 ### Ciudad
 
@@ -263,7 +281,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 1. Borra las claves de Redis de ese recurso y de sus listas.
-2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`.
+2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
 
 ## Topes de peticiones
 
@@ -277,6 +295,7 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
+| Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
 | Admin | 300 por minuto por usuario |
 

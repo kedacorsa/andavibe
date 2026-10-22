@@ -2,6 +2,7 @@
 export const ERROR_STATUS = {
   validation_failed: 400,
   unauthenticated: 401,
+  mfa_required: 401,
   forbidden: 403,
   csrf_failed: 403,
   not_found: 404,
