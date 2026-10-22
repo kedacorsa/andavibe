@@ -18,6 +18,7 @@ import {
   type RunningServer,
   startServer,
   TEST_SUPERADMIN_PASSWORD,
+  testConfig,
   WEB_ORIGIN,
   writeHeaders,
 } from '../../../tests/helpers';
@@ -345,5 +346,77 @@ describe('POST /v1/auth/email/verify', () => {
 
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain(token);
+  });
+});
+
+describe('limits with real values, from several IPs (D-034)', () => {
+  let strict: AppDeps;
+  let strictServer: RunningServer;
+  let pair: CsrfPair;
+
+  beforeAll(async () => {
+    // One proxy in front, so the test can set each request's IP with X-Forwarded-For.
+    strict = createTestDeps({
+      config: { ...testConfig(), trustProxy: 1 },
+      rateLimits: DEFAULT_RATE_LIMITS,
+    });
+    strictServer = await startServer(createApp(strict));
+  });
+
+  beforeEach(async () => {
+    await resetRedis(strict);
+    pair = await getCsrf(strictServer);
+  });
+
+  afterAll(async () => {
+    await resetRedis(strict);
+    await strictServer.close();
+    await closeDeps(strict);
+  });
+
+  function from(ip: string, path: string, body: unknown) {
+    return fetch(strictServer.url(path), {
+      method: 'POST',
+      headers: { ...writeHeaders(pair), 'x-forwarded-for': ip },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('lets the owner in from their IP after an attacker used up the attempts from another', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await from('203.0.113.10', '/v1/auth/login', {
+        email: EMAILS.visitor,
+        password: 'wrong-guess',
+      });
+    }
+    const attacker = await from('203.0.113.10', '/v1/auth/login', {
+      email: EMAILS.visitor,
+      password: PASSWORD,
+    });
+    const owner = await from('198.51.100.20', '/v1/auth/login', {
+      email: EMAILS.visitor,
+      password: PASSWORD,
+    });
+
+    expect(attacker.status).toBe(429);
+    expect(owner.status).toBe(200);
+  });
+
+  it('answers recovery with the same 202 every time and mails one account at most 3 times an hour', async () => {
+    const memory = strict.mailer as MemoryMailer;
+    memory.messages.length = 0;
+    const bodies: unknown[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const res = await from(`192.0.2.${String(i)}`, '/v1/auth/password/forgot', {
+        email: EMAILS.reset,
+      });
+      expect(res.status).toBe(202);
+      bodies.push(await res.json());
+    }
+    // Let the background work of the last requests finish.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(new Set(bodies.map((body) => JSON.stringify(body))).size).toBe(1);
+    expect(memory.messages.filter((m) => m.to === EMAILS.reset)).toHaveLength(3);
   });
 });

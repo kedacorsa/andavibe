@@ -4,6 +4,7 @@ import type { AppDeps } from '../../app';
 import { AppError } from '../../lib/errors';
 import type { Logger } from '../../lib/logger';
 import type { LoginLimits } from '../../lib/login-limits';
+import { type Limiter, retryAfterSeconds } from '../../lib/rate-limit';
 import { sendInBackground } from '../../lib/mailer';
 import { message } from '../../lib/messages';
 import { hashPassword, verifyPassword } from '../../lib/password';
@@ -55,7 +56,7 @@ export async function login(
     await limits.recordFailure(context.ip, input.email);
     throw new AppError('unauthenticated', 'Correo o contraseña incorrectos');
   }
-  await limits.recordSuccess(input.email);
+  await limits.recordSuccess(context.ip, input.email);
 
   if (context.previousSessionId) await deleteSession(deps.db.db, context.previousSessionId);
   const session = await createSession(deps.db.db, {
@@ -82,10 +83,21 @@ function newToken(): { token: string; tokenHash: string } {
  */
 export async function sendPasswordReset(
   deps: Pick<AppDeps, 'db' | 'mailer' | 'config'>,
+  emailsPerAccount: Limiter,
   logger: Logger,
   email: string,
   requestedLocale: Locale | undefined,
 ): Promise<void> {
+  // At most 3 recovery emails per hour to one account (D-034). Past it, nothing is sent;
+  // the caller has already answered the same 202.
+  const allowed = await emailsPerAccount.consume(email).then(
+    () => true,
+    (rejection: unknown) => {
+      if (retryAfterSeconds(rejection) === null) throw rejection;
+      return false;
+    },
+  );
+  if (!allowed) return;
   const user = await findUserByEmail(deps.db.db, email);
   if (!user || user.status !== 'active') return;
   const { token, tokenHash } = newToken();

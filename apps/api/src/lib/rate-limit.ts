@@ -9,9 +9,12 @@ export interface Limit {
 /** Starting limits from docs/03-api.md. Adjusted after the sprint 7 load test. */
 export const DEFAULT_RATE_LIMITS = {
   publicRead: { points: 120, durationSeconds: 60 },
-  loginByIp: { points: 5, durationSeconds: 15 * 60 },
-  loginByAccount: { points: 5, durationSeconds: 15 * 60 },
+  // Sign-in, in three tiers (D-034).
+  loginByIpAndAccount: { points: 5, durationSeconds: 15 * 60 },
+  loginByIp: { points: 20, durationSeconds: 15 * 60 },
+  loginByAccount: { points: 50, durationSeconds: 60 * 60 },
   recovery: { points: 5, durationSeconds: 60 * 60 },
+  recoveryEmailsByAccount: { points: 3, durationSeconds: 60 * 60 },
 } satisfies Record<string, Limit>;
 
 export type RateLimits = typeof DEFAULT_RATE_LIMITS;

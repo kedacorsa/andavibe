@@ -112,6 +112,8 @@ Reglas:
 9. Regla de publicación aplicada en la API.
 10. Estados de cargando, vacío y error en cada pantalla.
 11. Pruebas 401, 403 y 404 por endpoint, y un recorrido de Playwright: crear y publicar un lugar.
+12. Invalidación de caché al publicar (`03-api.md`). Las claves de listas llevan una huella de la consulta: antes de implementarla, evaluar una versión por ciudad dentro de la clave en lugar de borrar por patrón, y anotar la decisión en `decisiones.md`.
+13. Pruebas propias `me.test.ts` y `zones.test.ts`, y el `controller` del módulo `me` (pendientes del cierre del sprint 1).
 
 **Criterios de aceptación**
 
@@ -247,6 +249,7 @@ Reglas:
 9. Botón de traducción asistida en los formularios del admin, siempre con revisión humana.
 10. Aviso diario de eventos pendientes.
 11. Limpieza de todo texto que llega de fuera antes de guardarlo.
+12. Limpieza diaria de sesiones y tokens vencidos, como trabajo de la cola (`08-escalabilidad.md`). Hoy una sesión vencida solo se borra cuando alguien la presenta.
 
 **Criterios de aceptación**
 

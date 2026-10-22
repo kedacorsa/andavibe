@@ -15,6 +15,24 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-035. Una rama por tarea y un PR por sprint
+Fecha: 2026-10-21
+Estado: Vigente
+Decisión: Cada tarea va en su rama `s{sprint}/{tarea-corta}`, y dentro de un sprint cada rama nace de la anterior. Después del cierre, la última rama del sprint se integra a `main` en un solo PR, con merge commit para conservar los commits pequeños, y luego se borran todas las ramas del sprint. Reemplaza a D-018.
+Motivo: Las tareas de un sprint dependen unas de otras; un PR por tarea obligaba a integrar en cadena sin ganar revisión real, y el cierre se hace sobre el sprint completo.
+Consecuencias: Actualizados `06-convenciones.md` y el prompt de cierre, que verifica el CI de la última rama del sprint.
+
+## D-034. Topes de inicio de sesión en tres niveles
+Fecha: 2026-10-21
+Estado: Vigente
+Decisión:
+- **Duro por IP y cuenta juntas:** 5 fallos en 15 minutos bloquean esa pareja, con espera creciente (cada bloqueo nuevo dura el doble, hasta 32 veces).
+- **Duro por IP:** 20 fallos en 15 minutos contra cualquier cuenta bloquean la IP, con espera creciente.
+- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. En el sprint 5 este nivel pide captcha (Turnstile) en lugar de rechazar.
+- **Recuperación por cuenta:** además de 5 por hora por IP, máximo 3 correos de recuperación por hora a la misma cuenta. Pasado el tope responde el mismo 202 sin enviar nada.
+Motivo: Con el tope solo por cuenta, cualquiera podía dejar al superadmin sin acceso con 5 peticiones cada 8 horas desde una sola IP. Con la pareja IP y cuenta, el dueño entra desde su propia IP; el tope por IP frena a quien prueba muchas cuentas, y el suave por cuenta frena ataques repartidos en muchas IP sin dejar a nadie fuera más de 15 minutos. Desde el sprint 2, el doble factor obligatorio quita valor a adivinar la contraseña de quien tiene acceso al panel.
+Consecuencias: Actualizado `03-api.md`. El criterio "el sexto intento fallido responde 429" se cumple con la pareja IP y cuenta.
+
 ## D-033. Contraseña del superadmin de desarrollo
 Fecha: 2026-10-20
 Estado: Vigente
@@ -153,7 +171,7 @@ Consecuencias: Versiones fijas en cada `package.json`. Lo que no esté aquí ni 
 
 ## D-018. Una sola rama para el sprint 0
 Fecha: 2026-10-20
-Estado: Vigente
+Estado: Reemplazada por D-035
 Decisión: El sprint 0 se trabaja en la rama `s0/foundations`, con commits pequeños por tarea y un solo pull request al final.
 Motivo: El CI que exige la convención de un PR por tarea no existe hasta la tarea 12 del sprint 0.
 Consecuencias: Excepción anotada en `06-convenciones.md`. Desde el sprint 1 vuelve la regla de una rama por tarea.

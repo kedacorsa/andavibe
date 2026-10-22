@@ -10,11 +10,16 @@ import { clearCookie, setCookie } from '../../lib/cookies';
 import { issueCsrfToken } from '../../lib/csrf';
 import { AppError } from '../../lib/errors';
 import type { LoginLimits } from '../../lib/login-limits';
+import type { Limiter } from '../../lib/rate-limit';
 import { sendData } from '../../lib/respond';
 import { inputOf } from '../../middleware/validate';
 import { login, logout, resetPassword, sendPasswordReset, verifyEmail } from './auth.service';
 
-export function createAuthController(deps: AppDeps, limits: LoginLimits) {
+export function createAuthController(
+  deps: AppDeps,
+  limits: LoginLimits,
+  recoveryEmailsPerAccount: Limiter,
+) {
   /** GET /v1/auth/csrf: sets the CSRF cookie if needed and returns the token for writes. */
   const csrfToken: RequestHandler = (req, res) => {
     sendData(res, { csrfToken: issueCsrfToken(req, res, deps.config) });
@@ -46,12 +51,14 @@ export function createAuthController(deps: AppDeps, limits: LoginLimits) {
     const { email, locale } = inputOf<typeof forgotPasswordInputSchema>(res, 'body');
     const log = res.locals.log ?? deps.logger;
     sendData(res, { sent: true }, 202);
-    sendPasswordReset(deps, log, email, locale).catch((error: unknown) => {
-      log.error(
-        { reason: error instanceof Error ? error.message : 'unknown' },
-        'password reset failed',
-      );
-    });
+    sendPasswordReset(deps, recoveryEmailsPerAccount, log, email, locale).catch(
+      (error: unknown) => {
+        log.error(
+          { reason: error instanceof Error ? error.message : 'unknown' },
+          'password reset failed',
+        );
+      },
+    );
   };
 
   /** POST /v1/auth/password/reset */

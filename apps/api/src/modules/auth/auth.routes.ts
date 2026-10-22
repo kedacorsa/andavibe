@@ -16,7 +16,11 @@ import { createAuthController } from './auth.controller';
 
 /** /v1/auth. Every write goes through CSRF, sign-in included (D-030). */
 export function authRoutes(deps: AppDeps): Router {
-  const controller = createAuthController(deps, createLoginLimits(deps));
+  const controller = createAuthController(
+    deps,
+    createLoginLimits(deps),
+    createLimiter(deps.redis, 'recovery-account', deps.rateLimits.recoveryEmailsByAccount),
+  );
   // Recovery and verification: 5 per hour per IP (docs/03-api.md).
   const recovery = rateLimit(createLimiter(deps.redis, 'recovery', deps.rateLimits.recovery));
   const router = Router();

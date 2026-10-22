@@ -102,7 +102,8 @@ scripts/                    write-tokens.ts genera tokens.css
 ## Git
 
 - Rama principal: `main`, siempre desplegable.
-- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Excepción: el sprint 0 se trabaja en una sola rama, `s0/foundations`, porque el CI no existe hasta su tarea 12 (D-018).
+- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Dentro de un sprint, cada rama nace de la anterior.
+- Un PR por sprint: después del cierre, la última rama del sprint se integra a `main` con merge commit, para conservar los commits pequeños. Luego se borran todas las ramas del sprint (D-035). El sprint 0 usó una sola rama, `s0/foundations` (D-018).
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.

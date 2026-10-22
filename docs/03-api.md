@@ -52,6 +52,8 @@ Error, siempre con la misma forma:
 
 Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
 
+`message` es para quien desarrolla y va en español. Web y admin muestran su propio texto, en el idioma del usuario, según el `code`; nunca muestran `message`.
+
 ### Orden de los middlewares
 
 1. Cabeceras de seguridad y CORS
@@ -135,8 +137,8 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 Respuestas de autenticación:
 
 - `POST /v1/auth/login` devuelve los mismos datos que `GET /v1/me` y deja la cookie de sesión. Correo desconocido, contraseña errada y cuenta deshabilitada responden el mismo 401, después del mismo trabajo.
-- Tras 5 intentos fallidos en 15 minutos, por IP o por cuenta, responde 429 con `Retry-After`. Cada bloqueo nuevo de la misma cuenta o IP dura el doble que el anterior, hasta 32 veces la ventana. Un inicio correcto borra los fallos de la cuenta.
-- `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder.
+- Los fallos se cuentan en tres niveles (D-034): la pareja IP y cuenta (5 en 15 minutos), la IP (20 en 15 minutos) y la cuenta desde cualquier IP (50 por hora). Pasado un tope responde 429 con `Retry-After`. En los dos primeros niveles cada bloqueo nuevo dura el doble que el anterior, hasta 32 veces la ventana; el de cuenta dura siempre 15 minutos. Así nadie puede dejar a otra persona fuera de su cuenta desde una IP distinta. Un inicio correcto borra los fallos de la pareja y de la cuenta.
+- `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder. A la misma cuenta llegan como máximo 3 correos por hora.
 - `POST /v1/auth/logout`, `/password/reset` y `/email/verify` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
 
 ### Sesiones, contraseñas y CSRF
@@ -270,8 +272,11 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Lectura pública | 120 por minuto por IP |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
-| Inicio de sesión | 5 intentos por 15 minutos por IP y por cuenta, con espera creciente |
+| Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |
+| Inicio de sesión, por IP | 20 fallos por 15 minutos contra cualquier cuenta, con espera creciente |
+| Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
+| Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
 | Formulario de eventos | 3 por hora por IP |
 | Admin | 300 por minuto por usuario |
 
