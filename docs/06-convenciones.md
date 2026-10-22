@@ -125,7 +125,12 @@ scripts/                    write-tokens.ts genera tokens.css
 
 ## Calidad automática
 
-CI corre en cada pull request, en este orden: instalación, lint, tipos, pruebas, auditoría de dependencias (`pnpm audit`, falla ante vulnerabilidades altas o críticas) y escaneo de secretos (gitleaks sobre todo el historial). Si algo falla, no se integra.
+CI corre en cada push y en cada pull request, en `ubuntu-24.04` fijo, con dos jobs (D-041):
+
+- `ci`, en este orden: instalación, lint, tipos, pruebas, pruebas de los scripts del CI y auditoría de dependencias (`pnpm audit`, falla ante vulnerabilidades altas o críticas). La auditoría se reintenta hasta 3 veces, con espera creciente, solo si no pudo llegar al registro; una vulnerabilidad falla de inmediato.
+- `secrets`: escaneo de secretos (gitleaks sobre todo el historial). Corre aparte, así que una falla del otro job nunca lo apaga.
+
+Si algo falla, no se integra.
 
 ## Dependencias
 

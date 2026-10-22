@@ -15,6 +15,16 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-041. CI resistente a fallas de red y con runner fijo
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- La auditoría de dependencias corre con `.github/scripts/audit-with-retry.sh`: hasta 3 intentos, con 15 y 30 segundos de espera, solo si la salida muestra un error de red (`ERR_PNPM_AUDIT_BAD_RESPONSE`, que pnpm da cuando no pudo consultar el registro, o códigos como `ECONNRESET` y `ETIMEDOUT`). Si la salida dice que encontró vulnerabilidades, o el error es de otro tipo, falla en el primer intento. Una prueba del script, con una auditoría falsa, corre en el CI antes de la auditoría.
+- El escaneo de secretos pasa a su propio job, `secrets`, que no depende del otro: una falla de red en la auditoría, o cualquier otra falla, ya no lo salta. La descarga de gitleaks también se reintenta (`curl --retry 3`), y su suma SHA-256 se sigue verificando.
+- Los dos jobs corren en `ubuntu-24.04` en lugar de `ubuntu-latest`.
+Motivo: Una falla momentánea del registro de npm ponía el CI en rojo sin que hubiera un problema real, y como el escaneo era el último paso del mismo job, esa falla lo dejaba sin correr. Con `ubuntu-latest`, el paso de GitHub a Ubuntu 26 cambiaría la imagen del CI sin aviso; con la versión fija, ese cambio se hace a propósito, en su propia rama.
+Consecuencias: Actualizados `.github/workflows/ci.yml` y `06-convenciones.md`. El cierre del sprint revisa que los dos jobs estén en verde. Cuando GitHub anuncie que retira `ubuntu-24.04`, se abre una tarea para pasar a la versión siguiente.
+
 ## D-040. Dependencias del admin del sprint 2 y admin solo en español
 Fecha: 2026-10-22
 Estado: Vigente

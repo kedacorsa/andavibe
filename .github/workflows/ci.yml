@@ -1,4 +1,5 @@
 # Order from docs/06-convenciones.md: install, lint, types, tests, dependency audit, secret scan.
+# The secret scan is its own job, so a failure in the other one never skips it (D-041).
 name: CI
 
 on:
@@ -22,7 +23,8 @@ env:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest, so a new GitHub image never changes the CI without notice (D-041).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       # Local Docker database started below; these credentials only work there (D-016).
@@ -33,9 +35,6 @@ jobs:
       API_TEST_REDIS_URL: redis://localhost:6379/1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The secret scan reads the whole history.
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
@@ -59,12 +58,25 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Test CI scripts
+        run: bash .github/scripts/audit-with-retry.test.sh
+
       - name: Dependency audit
-        run: pnpm audit --audit-level high
+        # Up to 3 attempts, only when the registry cannot be reached; a vulnerability fails at once.
+        run: bash .github/scripts/audit-with-retry.sh pnpm audit --audit-level high
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan reads the whole history.
+          fetch-depth: 0
 
       - name: Secret scan
         run: |
-          curl -sSfL -o gitleaks.tar.gz \
+          curl -sSfL --retry 3 --retry-all-errors --retry-delay 10 -o gitleaks.tar.gz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check
           tar -xzf gitleaks.tar.gz gitleaks
