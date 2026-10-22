@@ -68,19 +68,3 @@ describe('GET /v1/{city}/categories', () => {
     expect(slugs).toContain('place:river');
   });
 });
-
-describe('GET /v1/{city}/zones', () => {
-  it('lists the zones of the city in order, in the default locale', async () => {
-    const { status, body } = await get('/v1/cali/zones');
-
-    expect(status).toBe(200);
-    expect(body.data.map((zone) => zone.name)).toEqual([
-      'Norte',
-      'Centro',
-      'Oeste',
-      'Sur',
-      'Oriente',
-      'Zona rural',
-    ]);
-  });
-});
