@@ -13,6 +13,7 @@ import { rateLimit, rateLimitPerUser } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
 import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
+import { adminPlacesRoutes } from './modules/admin-places/admin-places.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoriesRoutes } from './modules/categories/categories.routes';
 import { healthRoutes } from './modules/health/health.routes';
@@ -69,6 +70,7 @@ export function createApp(deps: AppDeps): express.Express {
   // City panel. Endpoints are added per module.
   const cityAdmin = Router({ mergeParams: true });
   cityAdmin.use(panelIpLimit, tenant(deps), session(deps), csrf(deps), ...panelGuards);
+  cityAdmin.use('/places', adminPlacesRoutes(deps));
   cityAdmin.use(notFoundHandler);
   v1.use('/:city/admin', cityAdmin);
 

@@ -180,14 +180,16 @@ Toda escritura deja una fila en `audit_log` dentro de la misma transacción del 
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/places` | Lista con todos los estados; filtros `status`, `kind`, `q` |
-| POST | `/places` | Crea en borrador. Basta el nombre en español (D-036) |
+| GET | `/places` | Lista con todos los estados, del cambio más reciente al más viejo; filtros `status`, `kind` y `q` (busca en el nombre en ambos idiomas) |
+| POST | `/places` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036) |
 | GET | `/places/{id}` | Detalle con ambas traducciones, sus fotos y `missing`: lo que falta para publicar |
-| PATCH | `/places/{id}` | Edita datos y traducciones. El slug solo cambia si el lugar nunca se publicó; si no, 409 |
+| PATCH | `/places/{id}` | Edita datos y traducciones; un texto vacío borra el campo. El slug solo cambia si el lugar nunca se publicó; si no, 409. Textos en inglés sin nombre en inglés, 400. En un lugar publicado, un cambio que rompa la regla de publicación responde 422 y no guarda nada |
 | POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |
-| POST | `/places/{id}/unpublish` | Vuelve a borrador |
-| POST | `/places/{id}/archive` | Archiva |
-| PUT | `/places/{id}/media` | Define fotos, orden y portada |
+| POST | `/places/{id}/unpublish` | Vuelve a borrador, desde publicado o archivado |
+| POST | `/places/{id}/archive` | Archiva, desde borrador o publicado |
+| PUT | `/places/{id}/media` | Reemplaza las fotos: `{ "items": [{ "mediaId", "isCover" }] }` en orden, hasta 20, una portada como máximo y solo medios de la ciudad. En un lugar publicado, 422 si deja de cumplir la regla |
+
+Publicar solo se puede desde borrador; las otras transiciones, desde los estados que dice la tabla. Desde otro estado responde 409 `conflict`. `published_at` guarda la primera publicación. Categoría o zona que no existen en el catálogo o en la ciudad responden 400 con `invalid_reference` en el campo. Los permisos son `content.viewDrafts` para leer, `content.edit` para crear, editar y definir fotos, `content.publish` para publicar y despublicar, y `content.archive` para archivar (`permissions.ts`).
 
 ### Rutas
 
