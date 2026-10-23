@@ -171,6 +171,8 @@ No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide
 
 Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
 
+Toda escritura deja una fila en `audit_log` dentro de la misma transacción del cambio, con `recordAudit` de `apps/api/src/lib/audit.ts`: si una de las dos falla, no se guarda ninguna. El autor sale siempre de la sesión. La acción se escribe `{entidad}.{verbo}`, por ejemplo `place.create`, `place.update`, `place.publish`, `place.unpublish`, `place.archive` o `media.create`, y `changes` lleva los campos que llegaron en la petición. Las acciones de superadmin fuera de una ciudad van a `admin_audit_log` con `recordPlatformAudit`.
+
 ### Lugares y escapadas
 
 | Método | Ruta | Qué hace |
