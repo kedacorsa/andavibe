@@ -43,6 +43,13 @@
       "when": 1792714895518,
       "tag": "0005_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792717210086,
+      "tag": "0006_draft_places",
+      "breakpoints": true
     }
   ]
 }

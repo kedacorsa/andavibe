@@ -81,7 +81,7 @@ Fecha: 2026-10-22
 Estado: Vigente
 Decisión: Un lugar se crea con solo el nombre en español; el slug sale de ese nombre y solo se puede cambiar mientras el lugar nunca se ha publicado. `places.category_id` y `places.location` aceptan nulo, con un `CHECK` que los exige fuera de `draft`. Para publicar se exigen los obligatorios de la ficha de `10-contenido.md`, en español y en inglés: nombre, resumen, "por qué ir" y "cómo llegar"; además categoría, ubicación y una portada que sea foto real. Lo verifica `getPublishMissing` en `packages/shared`, que usan la API (422 con `details`) y el admin (lista de pendientes y `missing` en el detalle).
 Motivo: La base exigía categoría y ubicación desde la creación, lo que contradecía "guardado como borrador en cualquier momento". `02-modelo-de-datos.md` y `10-contenido.md` daban dos reglas de publicación distintas.
-Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Migración nueva para `places`. Las escapadas suman sus campos propios en el sprint 3.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Migración `0006` para `places`. Las escapadas suman sus campos propios en el sprint 3.
 
 ## D-035. Una rama por tarea y un PR por sprint
 Fecha: 2026-10-21

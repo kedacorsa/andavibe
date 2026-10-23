@@ -73,11 +73,10 @@ export const places = pgTable(
       .references(() => tenants.id),
     slug: text('slug').notNull(),
     kind: text('kind').notNull().default('place'),
-    categoryId: uuid('category_id')
-      .notNull()
-      .references(() => categories.id),
+    // Category and location may be missing while the place is a draft (D-036).
+    categoryId: uuid('category_id').references(() => categories.id),
     zoneId: uuid('zone_id'),
-    location: geographyPoint('location').notNull(),
+    location: geographyPoint('location'),
     address: text('address'),
     isIconic: boolean('is_iconic').notNull().default(false),
     isFree: boolean('is_free').notNull().default(false),
@@ -101,6 +100,10 @@ export const places = pgTable(
     check('places_kind_check', oneOf(t.kind, PLACE_KINDS)),
     check('places_status_check', oneOf(t.status, CONTENT_STATUSES)),
     check('places_travel_minutes_check', sql`${t.travelMinutes} IS NULL OR ${t.kind} = 'getaway'`),
+    check(
+      'places_complete_unless_draft_check',
+      sql`${t.status} = 'draft' OR (${t.categoryId} IS NOT NULL AND ${t.location} IS NOT NULL)`,
+    ),
     index('places_tenant_status_kind_idx').on(t.tenantId, t.status, t.kind),
     index('places_location_idx').using('gist', t.location),
     tenantIsolation(t.tenantId),
