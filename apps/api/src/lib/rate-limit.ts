@@ -15,7 +15,8 @@ export const DEFAULT_RATE_LIMITS = {
   loginByAccount: { points: 50, durationSeconds: 60 * 60 },
   // Wrong two-factor codes per account, with a growing wait (D-037).
   mfaByAccount: { points: 5, durationSeconds: 15 * 60 },
-  // The panel, per signed-in user (docs/03-api.md).
+  // The panel: per IP before the session lookup (D-042), then per signed-in user.
+  adminByIp: { points: 1_200, durationSeconds: 60 },
   admin: { points: 300, durationSeconds: 60 },
   recovery: { points: 5, durationSeconds: 60 * 60 },
   recoveryEmailsByAccount: { points: 3, durationSeconds: 60 * 60 },

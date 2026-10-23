@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-042. El panel tiene su propio tope por IP
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: `/v1/{city}/admin` y `/v1/admin` salen del tope público de 120 por minuto por IP. En su lugar llevan un tope por IP de 1.200 por minuto, que corre antes de buscar la sesión, y después el de 300 por minuto por usuario. El resto de `/v1` sigue con el tope público.
+Motivo: Con el tope público delante, un editor llegaba a 120 y nunca a sus 300, y un equipo detrás de una sola IP de oficina compartía esas 120. Quitar el tope por IP del todo tampoco sirve: cada cookie, aunque sea inventada, obliga a buscar la sesión en la base, y sin tope por IP alguien podría cargar la base con cookies falsas.
+Consecuencias: Actualizado `03-api.md` (orden de middlewares y tabla de topes). Una prueba manda muchas peticiones con cookies inventadas desde una IP y confirma que terminan en 429 sin seguir consultando la base. El valor se ajusta con la prueba de carga del sprint 7.
+
 ## D-041. CI resistente a fallas de red y con runner fijo
 Fecha: 2026-10-22
 Estado: Vigente

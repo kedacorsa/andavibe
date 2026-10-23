@@ -1,5 +1,5 @@
 import type { DbClient } from '@andavibe/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMigrator, createUser, removeUser } from '../../tests/fixtures';
 import {
   closeDeps,
@@ -108,5 +108,58 @@ describe('panel rate limit', () => {
     expect((await panel('/v1/cali/admin/probe', second)).status).toBe(404);
     // Without a session the answer is 401, and it spends nobody's budget.
     expect((await panel('/v1/cali/admin/probe')).status).toBe(401);
+  });
+});
+
+describe('panel IP limit (D-042)', () => {
+  let deps: AppDeps;
+  let server: RunningServer;
+  const PANEL_IP_POINTS = 5;
+
+  beforeAll(async () => {
+    deps = createTestDeps({
+      rateLimits: {
+        ...GENEROUS_LIMITS,
+        publicRead: { points: 3, durationSeconds: 60 },
+        adminByIp: { points: PANEL_IP_POINTS, durationSeconds: 60 },
+      },
+    });
+    await resetRedis(deps);
+    server = await startServer(createApp(deps));
+  });
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await resetRedis(deps);
+    await server.close();
+    await closeDeps(deps);
+  });
+
+  it('stops made-up cookies from one IP with 429 before they reach the database', async () => {
+    const lookups = vi.spyOn(deps.db.db, 'select');
+    const fake = (i: number) => ({ headers: { cookie: `av_session=made-up-${String(i)}` } });
+    const paths = ['/v1/admin/probe', '/v1/cali/admin/probe'];
+
+    for (let i = 0; i < PANEL_IP_POINTS; i += 1) {
+      const res = await fetch(server.url(paths[i % 2] ?? ''), fake(i));
+      expect(res.status).toBe(401);
+    }
+    const lookupsWhenBlocked = lookups.mock.calls.length;
+    expect(lookupsWhenBlocked).toBeGreaterThan(0);
+
+    for (let i = 0; i < 20; i += 1) {
+      const res = await fetch(server.url(paths[i % 2] ?? ''), fake(100 + i));
+      expect(res.status).toBe(429);
+      expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+    }
+    expect(lookups.mock.calls.length).toBe(lookupsWhenBlocked);
+  });
+
+  it('keeps the panel and the public limit apart', async () => {
+    // The panel requests above spent none of the public budget of 3.
+    for (let i = 0; i < 3; i += 1) {
+      expect((await fetch(server.url('/v1/anything'))).status).toBe(404);
+    }
+    expect((await fetch(server.url('/v1/anything'))).status).toBe(429);
   });
 });

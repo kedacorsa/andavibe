@@ -50,24 +50,35 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(healthRoutes(deps, publicLimit));
 
   const v1 = Router();
-  v1.use(publicLimit);
 
+  // The panels go first, outside the public limit, with their own (D-042): per IP before
+  // the session lookup, so made-up cookies never reach the database in bulk, then per user
+  // and two-factor (D-037). Each ends in its own 404, so it never spends the public budget.
+  const panelIpLimit = rateLimit(createLimiter(deps.redis, 'admin-ip', deps.rateLimits.adminByIp));
+  const panelUserLimit = rateLimitPerUser(
+    createLimiter(deps.redis, 'admin', deps.rateLimits.admin),
+  );
+  const panelGuards = [requireSession, panelUserLimit, requireMfa(deps)];
+
+  // Platform panel. Its endpoints arrive in sprint 3.
+  const platform = Router();
+  platform.use(panelIpLimit, session(deps), csrf(deps), ...panelGuards);
+  platform.use(notFoundHandler);
+  v1.use('/admin', platform);
+
+  // City panel. Endpoints are added per module.
+  const cityAdmin = Router({ mergeParams: true });
+  cityAdmin.use(panelIpLimit, tenant(deps), session(deps), csrf(deps), ...panelGuards);
+  cityAdmin.use(notFoundHandler);
+  v1.use('/:city/admin', cityAdmin);
+
+  v1.use(publicLimit);
   v1.use('/auth', authRoutes(deps));
   v1.use('/tenants', tenantsRoutes(deps));
   v1.use('/me', meRoutes(deps));
-  // One budget per user across the city and platform panels.
-  const adminLimit = rateLimitPerUser(createLimiter(deps.redis, 'admin', deps.rateLimits.admin));
-  // Platform panel. Its endpoints arrive in sprint 3; the two-factor guard is here from now.
-  const platform = Router();
-  platform.use(session(deps), csrf(deps), requireSession, adminLimit, requireMfa(deps));
-  v1.use('/admin', platform);
 
   // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
   const city = Router({ mergeParams: true });
-  // City panel: a session that passed two-factor (D-037). Endpoints are added per module.
-  const cityAdmin = Router({ mergeParams: true });
-  cityAdmin.use(requireSession, adminLimit, requireMfa(deps));
-  city.use('/admin', cityAdmin);
   city.use('/categories', categoriesRoutes(deps));
   city.use('/zones', zonesRoutes(deps));
   city.use('/places', placesRoutes(deps));

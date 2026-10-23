@@ -59,14 +59,17 @@ Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
 
 1. Cabeceras de seguridad y CORS
 2. Identificador de petición y log
-3. Tope de peticiones
+3. Tope de peticiones por IP: el del panel en `/v1/{city}/admin` y `/v1/admin`, el público en el resto de `/v1` (D-042)
 4. Resolución de ciudad (`{city}` a `tenant_id`)
 5. Sesión
 6. CSRF, en escrituras
-7. Permiso de rol sobre el recurso
-8. Validación con Zod
-9. Controlador, dentro de `withTenant`
-10. Manejo de errores
+7. En el panel: tope por usuario y doble factor (D-037)
+8. Permiso de rol sobre el recurso
+9. Validación con Zod
+10. Controlador, dentro de `withTenant`
+11. Manejo de errores
+
+El tope por IP corre antes de buscar la sesión: una cookie inventada obliga a consultar la base, y así una IP que manda muchas recibe 429 sin llegar a ella.
 
 ### Listas de campos
 
@@ -289,7 +292,7 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 | Grupo | Tope inicial |
 | --- | --- |
-| Lectura pública | 120 por minuto por IP |
+| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
 | Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |
@@ -299,6 +302,7 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
 | Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
-| Admin | 300 por minuto por usuario, sumando `/v1/{city}/admin` y `/v1/admin`. Se cuenta después de la sesión, porque necesita al usuario; sin sesión responde 401 sin gastar el tope de nadie |
+| Admin, por IP | 1.200 por minuto por IP, sumando `/v1/{city}/admin` y `/v1/admin`. Corre antes de buscar la sesión y alcanza para una oficina con varios editores (D-042) |
+| Admin, por usuario | 300 por minuto por usuario, sumando `/v1/{city}/admin` y `/v1/admin`. Se cuenta después de la sesión, porque necesita al usuario; sin sesión responde 401 sin gastar el tope de nadie |
 
 Son valores de partida; se ajustan con la prueba de carga del sprint 7.
