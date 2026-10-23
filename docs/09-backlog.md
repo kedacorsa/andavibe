@@ -116,6 +116,10 @@ Reglas:
 12. Invalidación de caché en Redis al publicar (`03-api.md`); la llamada a la revalidación de la web llega en el sprint 4 (D-039). Las claves de listas llevan una huella de la consulta: antes de implementarla, evaluar una versión por ciudad dentro de la clave en lugar de borrar por patrón, y anotar la decisión en `decisiones.md`.
 13. Pruebas propias `me.test.ts` y `zones.test.ts`, y el `controller` del módulo `me` (pendientes del cierre del sprint 1).
 
+**Pendiente para el cierre**
+
+- Falla intermitente en `admin-places.test.ts`: una vez, en `pnpm test` completo, el grupo "every endpoint answers 401, 403 and 404" saltó sus 6 pruebas, como cuando su `beforeAll` falla o se pasa del tiempo. No se repitió en 6 corridas más y no se guardó la salida. En el cierre, correr la suite completa al menos 5 veces seguidas y guardar la salida completa de cualquier falla. Si aparece, se investiga antes del PR. Si no aparece, se sube el tiempo de ese `beforeAll` como precaución y se anota aquí.
+
 **Criterios de aceptación**
 
 - Un editor crea un lugar, lo guarda incompleto como borrador y lo retoma después.
