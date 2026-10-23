@@ -71,6 +71,8 @@ async function addMedia(tenantId: string, publicId: string, kind: 'photo' | 'ill
         publicId,
         width: 1200,
         height: 800,
+        format: 'jpg',
+        bytes: 1_000,
         kind,
         credit: 'Prueba',
         license: 'own',

@@ -11,6 +11,12 @@ export type RouteMode = (typeof ROUTE_MODES)[number];
 export const MEDIA_KINDS = ['photo', 'illustration'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
+/** Image formats the panel accepts, as Cloudinary names them (control 16, D-038). */
+export const MEDIA_FORMATS = ['jpg', 'png', 'webp'] as const;
+export type MediaFormat = (typeof MEDIA_FORMATS)[number];
+/** 10 MB per image (D-038). */
+export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+
 export const MEDIA_LICENSES = ['own', 'cc0', 'cc-by', 'cc-by-sa', 'permission'] as const;
 export type MediaLicense = (typeof MEDIA_LICENSES)[number];
 

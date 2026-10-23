@@ -95,6 +95,8 @@ export async function createTestCity(migrator: DbClient, slug: string): Promise<
         tenantId,
         publicId: `test/${slug}`,
         width: 10,
+        format: 'jpg',
+        bytes: 1_000,
         height: 10,
         kind: 'photo',
         credit: 'Prueba',

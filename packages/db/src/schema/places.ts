@@ -15,6 +15,8 @@ import {
 import {
   CONTENT_STATUSES,
   LOCALES,
+  MAX_MEDIA_BYTES,
+  MEDIA_FORMATS,
   MEDIA_KINDS,
   MEDIA_LICENSES,
   PLACE_KINDS,
@@ -155,6 +157,9 @@ export const media = pgTable(
     publicId: text('public_id').notNull(),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
+    // Confirmed with Cloudinary when the image is registered, never taken from the browser (D-038).
+    format: text('format').notNull(),
+    bytes: integer('bytes').notNull(),
     kind: text('kind').notNull(),
     // Without credit and license an image is not stored.
     credit: text('credit').notNull(),
@@ -169,6 +174,8 @@ export const media = pgTable(
     unique('media_tenant_public_id_unique').on(t.tenantId, t.publicId),
     unique('media_tenant_id_unique').on(t.tenantId, t.id),
     check('media_kind_check', oneOf(t.kind, MEDIA_KINDS)),
+    check('media_format_check', oneOf(t.format, MEDIA_FORMATS)),
+    check('media_bytes_check', sql`${t.bytes} BETWEEN 0 AND ${sql.raw(String(MAX_MEDIA_BYTES))}`),
     check('media_license_check', oneOf(t.license, MEDIA_LICENSES)),
     check('media_credit_check', sql`btrim(${t.credit}) <> ''`),
     tenantIsolation(t.tenantId),
