@@ -10,6 +10,7 @@ import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit } from '../../lib/audit';
 import type { TenantContext } from '../../lib/context';
 import { AppError, type ErrorDetail } from '../../lib/errors';
+import { uniqueViolationOf } from '../../lib/pg-errors';
 import { firstFreeSlug, slugify } from '../../lib/slug';
 import { requirePlace } from './admin-places.read';
 import {
@@ -88,6 +89,33 @@ function assertStillPublishable(place: AdminPlace): void {
   }
 }
 
+/** Two editors can create the same name at once; each try after a clash moves to the next suffix. */
+const MAX_SLUG_ATTEMPTS = 10;
+const SLUG_CONSTRAINT = 'places_tenant_slug_unique';
+
+/**
+ * Inserts with the first free slug. Another transaction may take that slug between the
+ * check and the insert, so each insert runs in a savepoint: a clash on the slug rolls back
+ * only the savepoint, and the next suffix is tried.
+ */
+async function insertWithFreeSlug(
+  tx: Tx,
+  base: string,
+  values: Omit<PlaceInsert, 'slug'>,
+): Promise<string> {
+  const taken = await slugsLike(tx, base);
+  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+    const slug = firstFreeSlug(base, taken);
+    try {
+      return await tx.transaction((savepoint) => insertPlace(savepoint, { ...values, slug }));
+    } catch (error) {
+      if (uniqueViolationOf(error)?.constraint !== SLUG_CONSTRAINT) throw error;
+      taken.add(slug);
+    }
+  }
+  throw new AppError('conflict', 'No se encontró un slug libre');
+}
+
 /** Creates a draft. Only the Spanish name is needed (D-036). */
 export async function createPanelPlace(
   deps: Pick<AppDeps, 'db'>,
@@ -97,12 +125,9 @@ export async function createPanelPlace(
 ): Promise<AdminPlace> {
   return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
     await assertReferences(tx, input);
-    const base = slugify(input.translations.es.name);
-    const slug = firstFreeSlug(base, await slugsLike(tx, base));
-    const placeId = await insertPlace(tx, {
+    const placeId = await insertWithFreeSlug(tx, slugify(input.translations.es.name), {
       ...placeColumns(input),
       tenantId: tenant.id,
-      slug,
       kind: 'place',
       status: 'draft',
       createdBy: actor.userId,

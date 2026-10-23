@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDeps, createTestDeps, type RunningServer, startServer } from '../../tests/helpers';
@@ -104,5 +105,43 @@ describe('error responses through the app', () => {
 
     expect(res.status).toBe(413);
     expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+  });
+});
+
+describe('unique violations from the database', () => {
+  let deps: AppDeps;
+  let server: RunningServer;
+
+  beforeAll(async () => {
+    deps = createTestDeps();
+    const app = express();
+    // A real 23505 from PostgreSQL, through Drizzle, that no module handles.
+    app.get('/duplicate', async () => {
+      await deps.db.db.execute(
+        sql`DO $$ BEGIN RAISE unique_violation USING CONSTRAINT = 'places_tenant_slug_unique'; END $$`,
+      );
+    });
+    app.use(errorHandler(createLogger({ level: 'silent' })));
+    server = await startServer(app);
+  });
+
+  afterAll(async () => {
+    await server.close();
+    await closeDeps(deps);
+  });
+
+  it('answers 409 conflict, never 500, and keeps the constraint name in the server', async () => {
+    const res = await fetch(server.url('/duplicate'));
+    const body = await res.text();
+
+    expect(res.status).toBe(409);
+    expect(JSON.parse(body)).toEqual({
+      error: {
+        code: 'conflict',
+        message: 'El recurso ya existe o está en un estado que no lo permite',
+        details: [],
+      },
+    });
+    expect(body).not.toMatch(/places_tenant_slug_unique|23505/);
   });
 });

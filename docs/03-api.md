@@ -44,7 +44,7 @@ Error, siempre con la misma forma:
 | 403 | `forbidden` | Hay sesión pero no permiso |
 | 403 | `csrf_failed` | Escritura sin token CSRF válido o con `Origin` no permitido (D-030) |
 | 404 | `not_found` | No existe, o existe en otra ciudad |
-| 409 | `conflict` | Slug repetido o estado inválido |
+| 409 | `conflict` | Slug repetido o estado inválido. Toda violación de una restricción única de la base (`23505`) que ningún módulo maneje antes responde así, nunca 500, y sin nombrar la restricción |
 | 413 | `payload_too_large` | El cuerpo pasa de 16 KB |
 | 422 | `not_publishable` | Falta algo para publicar; `details` dice qué, por ejemplo `{ "path": "translations.en.summary", "code": "required" }` o `{ "path": "media.cover", "code": "real_photo_required" }` |
 | 429 | `rate_limited` | Superó el tope de peticiones |
@@ -181,7 +181,7 @@ Toda escritura deja una fila en `audit_log` dentro de la misma transacción del 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | GET | `/places` | Lista con todos los estados, del cambio más reciente al más viejo; filtros `status`, `kind` y `q` (busca en el nombre en ambos idiomas) |
-| POST | `/places` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036) |
+| POST | `/places` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036). Si otro editor toma el mismo slug al mismo tiempo, se prueba el sufijo siguiente, hasta 10 veces: los dos reciben 201 con slugs distintos |
 | GET | `/places/{id}` | Detalle con ambas traducciones, sus fotos y `missing`: lo que falta para publicar |
 | PATCH | `/places/{id}` | Edita datos y traducciones; un texto vacío borra el campo. El slug solo cambia si el lugar nunca se publicó; si no, 409. Textos en inglés sin nombre en inglés, 400. En un lugar publicado, un cambio que rompa la regla de publicación responde 422 y no guarda nada |
 | POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |

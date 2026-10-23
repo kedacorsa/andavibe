@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { AppError } from '../lib/errors';
 import type { Logger } from '../lib/logger';
+import { uniqueViolationOf } from '../lib/pg-errors';
 
 /** Unknown routes answer like any missing resource. */
 export const notFoundHandler: RequestHandler = () => {
@@ -21,6 +22,9 @@ function toAppError(error: unknown): AppError | null {
   if (type === 'encoding.unsupported' || type === 'charset.unsupported') {
     return new AppError('validation_failed', 'Codificación no soportada');
   }
+  // A unique constraint no module handled: the resource exists, never a 500. The
+  // constraint name stays in the server; the client only gets the code.
+  if (uniqueViolationOf(error)) return new AppError('conflict');
   return null;
 }
 

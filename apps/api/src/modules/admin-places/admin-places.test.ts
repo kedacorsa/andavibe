@@ -521,3 +521,26 @@ describe('GET /v1/{city}/admin/places', () => {
     expect(res.data).toEqual([]);
   });
 });
+
+describe('creating the same name at once', () => {
+  it('gives every editor a 201 with its own slug', async () => {
+    const results = await Promise.all(
+      [cookies.editor, cookies.admin, cookies.editor, cookies.admin, cookies.superadmin].map(
+        (cookie) => call('POST', base(), cookie, { translations: { es: { name: 'Carrera' } } }),
+      ),
+    );
+
+    expect(results.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
+    const slugs = await Promise.all(
+      results.map(async (res) => (await json<{ data: Place }>(res)).data.slug),
+    );
+    expect(new Set(slugs).size).toBe(5);
+    expect([...slugs].sort()).toEqual([
+      'carrera',
+      'carrera-2',
+      'carrera-3',
+      'carrera-4',
+      'carrera-5',
+    ]);
+  });
+});
