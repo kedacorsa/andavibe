@@ -5,6 +5,7 @@ import type { Express } from 'express';
 import type { AppDeps } from '../src/app';
 import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
+import { MemoryMediaStore } from '../src/lib/cloudinary';
 import { MemoryMailer } from '../src/lib/mailer';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from '../src/lib/rate-limit';
 import { createRedis } from '../src/lib/redis';
@@ -43,6 +44,7 @@ export function testConfig(): Config {
       from: 'AndaVibe <no-reply@andavibe.test>',
       resendApiKey: undefined,
     },
+    media: { transport: 'memory' },
   };
 }
 
@@ -56,6 +58,7 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     logger: createLogger({ level: 'silent' }),
     rateLimits: GENEROUS_LIMITS,
     mailer: new MemoryMailer(),
+    media: new MemoryMediaStore(),
     ...overrides,
   };
 }

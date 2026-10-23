@@ -1,6 +1,7 @@
 import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
+import type { MediaStore } from './lib/cloudinary';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
 import { createLimiter, type RateLimits } from './lib/rate-limit';
@@ -17,6 +18,7 @@ import { adminPlacesRoutes } from './modules/admin-places/admin-places.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoriesRoutes } from './modules/categories/categories.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { mediaRoutes } from './modules/media/media.routes';
 import { meRoutes } from './modules/me/me.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
@@ -34,6 +36,7 @@ export interface AppDeps {
   logger: Logger;
   rateLimits: RateLimits;
   mailer: Mailer;
+  media: MediaStore;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -71,6 +74,7 @@ export function createApp(deps: AppDeps): express.Express {
   const cityAdmin = Router({ mergeParams: true });
   cityAdmin.use(panelIpLimit, tenant(deps), session(deps), csrf(deps), ...panelGuards);
   cityAdmin.use('/places', adminPlacesRoutes(deps));
+  cityAdmin.use('/media', mediaRoutes(deps));
   cityAdmin.use(notFoundHandler);
   v1.use('/:city/admin', cityAdmin);
 

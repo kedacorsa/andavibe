@@ -57,6 +57,8 @@ El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarr
 
 El superadmin de desarrollo entra con doble factor (D-037). Agrega a tu app autenticadora la clave `SEED_SUPERADMIN_TOTP_SECRET` de `packages/db/.env` y usa el código que te muestre. Ese valor solo sirve contra `localhost`.
 
+Con `MEDIA_TRANSPORT=memory`, que es el valor de `apps/api/.env.example`, la API arranca sin cuenta de Cloudinary pero no puede registrar imágenes reales. Para subir fotos, pon `MEDIA_TRANSPORT=cloudinary` y las tres variables `CLOUDINARY_*` de tu cuenta en `apps/api/.env` (D-038).
+
 ## Comandos
 
 | Comando | Qué hace |

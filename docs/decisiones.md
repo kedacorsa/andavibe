@@ -60,7 +60,7 @@ Fecha: 2026-10-22
 Estado: Vigente
 Decisión: Solo JPG, PNG y WebP, de hasta 10 MB. `POST /media/sign` firma la subida con la carpeta `andavibe/{city}` y los formatos permitidos. `POST /media` no confía en lo que diga el navegador: pide a Cloudinary el formato, el tamaño y las medidas reales, rechaza con 400 lo que no cumpla y borra esa imagen de Cloudinary, y rechaza un `publicId` fuera de la carpeta de la ciudad. `media` guarda `format` y `bytes`, con `CHECK`. La firma y las llamadas a Cloudinary se escriben a mano con `node:crypto` y `fetch`, detrás de una interfaz con una versión falsa para las pruebas, como el `mailer`.
 Motivo: El plano pedía un tope de tamaño sin fijarlo. Con subida directa, la API no ve el archivo; la única forma segura de hacer cumplir el control 16 es verificar contra Cloudinary al registrar. La carpeta por ciudad impide registrar en Cali una imagen subida para otra ciudad.
-Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md`, `07-seguridad.md` y `10-contenido.md`. Variables nuevas en `apps/api`: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `MEDIA_TRANSPORT`. Migración nueva para las columnas de `media`.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md`, `07-seguridad.md` y `10-contenido.md`. Variables nuevas en `apps/api`: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y `MEDIA_TRANSPORT` (`cloudinary`, o `memory` para pruebas y para trabajar en local sin cuenta; producción exige `cloudinary`). Migración `0007` para las columnas de `media`: las filas que ya existían, como los medios de prueba del seed, quedan con `jpg` y 0 bytes.
 
 ## D-037. Doble factor: flujo, almacenamiento y reinicio
 Fecha: 2026-10-22

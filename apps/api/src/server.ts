@@ -1,6 +1,7 @@
 import { createDbClient } from '@andavibe/db';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { createCloudinaryStore, type MediaStore, MemoryMediaStore } from './lib/cloudinary';
 import { createLogger } from './lib/logger';
 import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from './lib/mailer';
 import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
@@ -27,6 +28,11 @@ function createMailer(): Mailer {
   return new MemoryMailer();
 }
 
+function createMediaStore(): MediaStore {
+  const media = config.media;
+  return media.transport === 'cloudinary' ? createCloudinaryStore(media) : new MemoryMediaStore();
+}
+
 const server = createApp({
   config,
   db,
@@ -34,6 +40,7 @@ const server = createApp({
   logger,
   rateLimits: DEFAULT_RATE_LIMITS,
   mailer: createMailer(),
+  media: createMediaStore(),
 }).listen(config.port, () => {
   logger.info({ port: config.port }, 'api listening');
 });
