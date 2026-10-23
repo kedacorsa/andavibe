@@ -288,7 +288,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
-1. Borra las claves de Redis de ese recurso y de sus listas.
+1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
 2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
 
 ## Topes de peticiones

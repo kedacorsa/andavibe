@@ -8,6 +8,7 @@ import {
 } from '@andavibe/shared';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit } from '../../lib/audit';
+import { bumpContentVersion } from '../../lib/content-version';
 import type { TenantContext } from '../../lib/context';
 import { AppError, type ErrorDetail } from '../../lib/errors';
 import { uniqueViolationOf } from '../../lib/pg-errors';
@@ -146,72 +147,83 @@ export async function createPanelPlace(
 
 /** Edits data and texts. The slug changes only while the place was never published. */
 export async function updatePanelPlace(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
   input: UpdatePlaceInput,
 ): Promise<AdminPlace> {
-  return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
-    const current = await requirePlace(tx, id);
-    const { slug, translations, ...fields } = input;
-    if (slug !== undefined && slug !== current.slug) {
-      if (current.publishedAt !== null) {
-        throw new AppError('conflict', 'El slug no cambia después de publicar');
+  const place = await deps.db.withTenant(
+    { tenantId: tenant.id, userId: actor.userId },
+    async (tx) => {
+      const current = await requirePlace(tx, id);
+      const { slug, translations, ...fields } = input;
+      if (slug !== undefined && slug !== current.slug) {
+        if (current.publishedAt !== null) {
+          throw new AppError('conflict', 'El slug no cambia después de publicar');
+        }
+        if (await slugTaken(tx, slug, id)) throw new AppError('conflict', 'El slug ya existe');
       }
-      if (await slugTaken(tx, slug, id)) throw new AppError('conflict', 'El slug ya existe');
-    }
-    await assertReferences(tx, fields);
-    await updatePlaceRow(tx, id, {
-      ...placeColumns(fields),
-      ...(slug === undefined ? {} : { slug }),
-      updatedBy: actor.userId,
-    });
-    await saveTexts(tx, { tenantId: tenant.id, placeId: id }, current.translations, translations);
-    const updated = await requirePlace(tx, id);
-    assertStillPublishable(updated);
-    await recordAudit(tx, tenant.id, actor, {
-      action: 'place.update',
-      entityType: 'place',
-      entityId: id,
-      changes: input,
-    });
-    return updated;
-  });
+      await assertReferences(tx, fields);
+      await updatePlaceRow(tx, id, {
+        ...placeColumns(fields),
+        ...(slug === undefined ? {} : { slug }),
+        updatedBy: actor.userId,
+      });
+      await saveTexts(tx, { tenantId: tenant.id, placeId: id }, current.translations, translations);
+      const updated = await requirePlace(tx, id);
+      assertStillPublishable(updated);
+      await recordAudit(tx, tenant.id, actor, {
+        action: 'place.update',
+        entityType: 'place',
+        entityId: id,
+        changes: input,
+      });
+      return updated;
+    },
+  );
+  // A draft is not public: only a published place leaves the public cache behind (D-043).
+  if (place.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  return place;
 }
 
 /** Replaces the photos of a place, in order, with at most one cover. */
 export async function setPanelPlaceMedia(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
   input: PlaceMediaInput,
 ): Promise<AdminPlace> {
-  return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
-    await requirePlace(tx, id);
-    const found = await existingMedia(
-      tx,
-      input.items.map((item) => item.mediaId),
-    );
-    const unknown = input.items.flatMap((item, index) =>
-      found.has(item.mediaId)
-        ? []
-        : [{ path: `body.items.${String(index)}.mediaId`, code: 'invalid_reference' }],
-    );
-    if (unknown.length > 0) throw invalid(unknown);
-    await replacePlaceMedia(tx, { tenantId: tenant.id, placeId: id }, input.items);
-    await updatePlaceRow(tx, id, { updatedBy: actor.userId });
-    const updated = await requirePlace(tx, id);
-    assertStillPublishable(updated);
-    await recordAudit(tx, tenant.id, actor, {
-      action: 'place.media',
-      entityType: 'place',
-      entityId: id,
-      changes: input,
-    });
-    return updated;
-  });
+  const place = await deps.db.withTenant(
+    { tenantId: tenant.id, userId: actor.userId },
+    async (tx) => {
+      await requirePlace(tx, id);
+      const found = await existingMedia(
+        tx,
+        input.items.map((item) => item.mediaId),
+      );
+      const unknown = input.items.flatMap((item, index) =>
+        found.has(item.mediaId)
+          ? []
+          : [{ path: `body.items.${String(index)}.mediaId`, code: 'invalid_reference' }],
+      );
+      if (unknown.length > 0) throw invalid(unknown);
+      await replacePlaceMedia(tx, { tenantId: tenant.id, placeId: id }, input.items);
+      await updatePlaceRow(tx, id, { updatedBy: actor.userId });
+      const updated = await requirePlace(tx, id);
+      assertStillPublishable(updated);
+      await recordAudit(tx, tenant.id, actor, {
+        action: 'place.media',
+        entityType: 'place',
+        entityId: id,
+        changes: input,
+      });
+      return updated;
+    },
+  );
+  if (place.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  return place;
 }
 
 type Transition = 'publish' | 'unpublish' | 'archive';
@@ -228,36 +240,44 @@ const ALLOWED_FROM: Record<Transition, AdminPlace['status'][]> = {
  * what is missing; a transition from the wrong status answers 409.
  */
 export async function changePanelPlaceStatus(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
   transition: Transition,
 ): Promise<AdminPlace> {
-  return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
-    const current = await requirePlace(tx, id);
-    if (!ALLOWED_FROM[transition].includes(current.status)) {
-      throw new AppError('conflict', `No se puede ${transition} desde ${current.status}`);
-    }
-    if (transition === 'publish') {
-      if (current.missing.length > 0) {
-        throw new AppError('not_publishable', undefined, current.missing);
+  const { place, from } = await deps.db.withTenant(
+    { tenantId: tenant.id, userId: actor.userId },
+    async (tx) => {
+      const current = await requirePlace(tx, id);
+      if (!ALLOWED_FROM[transition].includes(current.status)) {
+        throw new AppError('conflict', `No se puede ${transition} desde ${current.status}`);
       }
-      await setStatus(tx, id, {
-        status: 'published',
-        publishedAt: firstPublishedAt,
-        updatedBy: actor.userId,
+      if (transition === 'publish') {
+        if (current.missing.length > 0) {
+          throw new AppError('not_publishable', undefined, current.missing);
+        }
+        await setStatus(tx, id, {
+          status: 'published',
+          publishedAt: firstPublishedAt,
+          updatedBy: actor.userId,
+        });
+      } else {
+        const status = transition === 'archive' ? 'archived' : 'draft';
+        await setStatus(tx, id, { status, updatedBy: actor.userId });
+      }
+      await recordAudit(tx, tenant.id, actor, {
+        action: `place.${transition}`,
+        entityType: 'place',
+        entityId: id,
+        changes: { from: current.status },
       });
-    } else {
-      const status = transition === 'archive' ? 'archived' : 'draft';
-      await setStatus(tx, id, { status, updatedBy: actor.userId });
-    }
-    await recordAudit(tx, tenant.id, actor, {
-      action: `place.${transition}`,
-      entityType: 'place',
-      entityId: id,
-      changes: { from: current.status },
-    });
-    return requirePlace(tx, id);
-  });
+      return { place: await requirePlace(tx, id), from: current.status };
+    },
+  );
+  // Leaving or reaching published changes what the public sees (D-043).
+  if (from === 'published' || place.status === 'published') {
+    await bumpContentVersion(deps, tenant.slug);
+  }
+  return place;
 }
