@@ -36,6 +36,13 @@
       "when": 1792602217100,
       "tag": "0004_user_tenants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792714895518,
+      "tag": "0005_two_factor",
+      "breakpoints": true
     }
   ]
 }

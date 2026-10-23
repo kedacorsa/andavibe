@@ -92,6 +92,7 @@ pnpm typecheck          Tipos
 pnpm test               Pruebas
 pnpm db:migrate         Aplica migraciones
 pnpm db:seed            Carga datos de prueba (tenant Cali)
+pnpm db:reset-2fa <correo>  Reinicia el doble factor de una cuenta (D-037)
 ```
 
 ## Entorno local

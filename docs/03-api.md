@@ -125,7 +125,7 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
 | POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor con un código |
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
-| GET | `/v1/me` | Datos del usuario y las ciudades que administra |
+| GET | `/v1/me` | Datos del usuario, las ciudades que administra y su estado de doble factor (`mfa`) |
 | PATCH | `/v1/me` | Cambia nombre e idioma |
 | DELETE | `/v1/me` | Elimina la cuenta y sus datos |
 | GET | `/v1/{city}/me/favorites` | Favoritos del usuario en la ciudad |
@@ -161,8 +161,8 @@ Ver D-029 y D-030.
 Obligatorio para quien tiene membresía de admin o editor en alguna ciudad, y para el superadmin (D-037). Código temporal de seis dígitos (TOTP, RFC 6238, SHA-1, pasos de 30 segundos).
 
 1. `POST /v1/auth/login` con la contraseña correcta crea la sesión con `mfa_verified_at` nulo. Esa sesión vence a los 10 minutos si no se valida. La respuesta, igual que `GET /v1/me`, trae `mfa`: `not_required`, `setup_required` (la cuenta no tiene doble factor activo), `verify_required` o `verified`.
-2. Si es `setup_required`, `POST /v1/auth/2fa/setup` genera un secreto nuevo, lo guarda cifrado y devuelve `otpauthUri` y `secret` para la app autenticadora. Repetirlo reemplaza el secreto sin confirmar. Si la cuenta ya tiene el doble factor activo responde 409 `conflict`.
-3. `POST /v1/auth/2fa/verify` con `{ "code": "123456" }` valida el código contra el paso actual, el anterior y el siguiente, con comparación en tiempo constante, y rechaza un paso igual o anterior a `totp_last_step`. Si es válido, activa el doble factor si hacía falta, marca la sesión como verificada, le da la duración de D-029, **cambia el token de la sesión** y responde como `GET /v1/me`. Un código errado responde 400 con `details: [{ "path": "body.code", "code": "invalid_code" }]`.
+2. Si es `setup_required`, `POST /v1/auth/2fa/setup` genera un secreto nuevo, lo guarda cifrado y devuelve `otpauthUri` y `secret` para la app autenticadora. Repetirlo reemplaza el secreto sin confirmar. Si la cuenta ya tiene el doble factor activo responde 409 `conflict`; si la cuenta no lo necesita, 403 `forbidden`.
+3. `POST /v1/auth/2fa/verify` con `{ "code": "123456" }` valida el código contra el paso actual, el anterior y el siguiente, con comparación en tiempo constante, y rechaza un paso igual o anterior a `totp_last_step`. Si es válido, activa el doble factor si hacía falta, marca la sesión como verificada, le da la duración de D-029, **cambia el token de la sesión** y responde como `GET /v1/me`. Un código errado o ya usado responde 400 con `details: [{ "path": "body.code", "code": "invalid_code" }]`. Sin secreto configurado responde 409 `conflict`; si la cuenta no necesita doble factor, 403 `forbidden`.
 4. Mientras la sesión no esté verificada, todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required`. Lo público, `GET /v1/me`, `/v1/auth/2fa/*` y `/v1/auth/logout` siguen funcionando.
 
 No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide al dueño correr `pnpm db:reset-2fa <correo>` (ver `packages/db`).

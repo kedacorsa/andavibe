@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -62,7 +63,12 @@ export const users = pgTable(
     locale: text('locale').notNull().default('es'),
     isSuperadmin: boolean('is_superadmin').notNull().default(false),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    // Encrypted with AES-256-GCM in the API (D-037). Null until two-factor setup.
     totpSecretEnc: text('totp_secret_enc'),
+    // Null while the secret is not confirmed with a code.
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    // Last 30-second step accepted, so a code never works twice.
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     status: text('status').notNull().default('active'),
     ...timestamps,
   },
@@ -102,6 +108,8 @@ export const sessions = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
     // Null for public users. Staff sessions expire after this many idle seconds (D-029).
     idleTimeoutSeconds: integer('idle_timeout_seconds'),
+    // Set when the session passed two-factor; staff sessions without it stay out of the panel (D-037).
+    mfaVerifiedAt: timestamp('mfa_verified_at', { withTimezone: true }),
     ip: inet('ip'),
     userAgent: text('user_agent'),
     ...timestamps,

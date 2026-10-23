@@ -15,7 +15,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:migrate": "pnpm --filter @andavibe/db migrate",
-    "db:seed": "pnpm --filter @andavibe/db seed"
+    "db:seed": "pnpm --filter @andavibe/db seed",
+    "db:reset-2fa": "pnpm --filter @andavibe/db reset-2fa"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

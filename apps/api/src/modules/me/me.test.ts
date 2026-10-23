@@ -119,13 +119,14 @@ describe('GET /v1/me', () => {
 
     expect(res.status).toBe(200);
     expect(Object.keys(body.data).sort()).toEqual(
-      ['cities', 'email', 'emailVerified', 'id', 'isSuperadmin', 'locale', 'name'].sort(),
+      ['cities', 'email', 'emailVerified', 'id', 'isSuperadmin', 'locale', 'mfa', 'name'].sort(),
     );
     expect(body.data).toMatchObject({
       email: EMAILS.visitor,
       locale: 'en',
       isSuperadmin: false,
       emailVerified: false,
+      mfa: 'not_required',
       cities: [],
     });
   });

@@ -55,6 +55,8 @@ Los scripts de `packages/db/docker` crean los roles, las extensiones y las bases
 
 El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarrollo y cinco lugares con medios de prueba). **Es solo para desarrollo y nunca se carga en producción.**
 
+El superadmin de desarrollo entra con doble factor (D-037). Agrega a tu app autenticadora la clave `SEED_SUPERADMIN_TOTP_SECRET` de `packages/db/.env` y usa el código que te muestre. Ese valor solo sirve contra `localhost`.
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -66,6 +68,7 @@ El seed carga datos de prueba (Cali, categorías, zonas, un superadmin de desarr
 | `pnpm format` | Corrige el formato con Prettier |
 | `pnpm db:migrate` | Aplica migraciones con el rol de migraciones |
 | `pnpm db:seed` | Carga los datos de desarrollo |
+| `pnpm db:reset-2fa <correo>` | Reinicia el doble factor de una cuenta, con el rol de migraciones; queda en la bitácora global (D-037) |
 | `pnpm --filter @andavibe/db generate` | Genera una migración desde el esquema; luego se revisa a mano |
 | `pnpm --filter @andavibe/ui tokens` | Regenera `tokens.css` desde `VERDE_PACIFICO` |
 

@@ -67,7 +67,7 @@ Decisión:
 - Sin códigos de recuperación en el piloto. El script `pnpm db:reset-2fa <correo>` de `packages/db`, que corre con `DATABASE_MIGRATOR_URL`, borra el secreto, cierra las sesiones de esa cuenta y deja una fila en `admin_audit_log` con `actor_id` nulo y la acción `user.reset_2fa`.
 - `packages/db/.env.example` lleva `SEED_SUPERADMIN_TOTP_SECRET` y la misma `TOTP_ENCRYPTION_KEY` de desarrollo de la API. El seed deja al superadmin con el doble factor activo, para el uso local y Playwright. Esos valores solo sirven contra `localhost` (D-016).
 Motivo: `03-api.md` listaba los endpoints sin definir el flujo, el estado de la sesión ni cómo se evita reutilizar un código. Cambiar el token al validar evita que una sesión robada antes del segundo paso gane acceso al panel.
-Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `07-seguridad.md`. Migración nueva para `sessions` y `users`. Código de error nuevo `mfa_required` en `packages/shared`.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `07-seguridad.md`. Migración `0005` para `sessions` y `users`. Código de error nuevo `mfa_required` en `packages/shared`. El TOTP y el cifrado viven en `packages/shared` como `@andavibe/shared/totp` y `@andavibe/shared/secret-box`: solo para Node, fuera de la raíz del paquete para que no lleguen a los paquetes del navegador, y así los usan la API, el seed y luego Playwright. Los topes con espera creciente del inicio de sesión y del doble factor comparten `lib/blocking-limit.ts` en la API.
 
 ## D-036. Borradores incompletos y regla de publicación de lugares
 Fecha: 2026-10-22

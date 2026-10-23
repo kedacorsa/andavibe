@@ -1,3 +1,4 @@
+import { parseSecretKey } from '@andavibe/shared/secret-box';
 import { z } from 'zod';
 
 const originList = z
@@ -5,6 +6,15 @@ const originList = z
   .min(1)
   .transform((value) => value.split(',').map((origin) => origin.trim()))
   .pipe(z.array(z.url()).min(1));
+
+function isSecretKey(value: string): boolean {
+  try {
+    parseSecretKey(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Every value is required: a missing variable stops the process, it never falls back (D-016).
 const configSchema = z
@@ -22,6 +32,8 @@ const configSchema = z
     // Empty means a host-only cookie, as on localhost.
     SESSION_COOKIE_DOMAIN: z.string().optional(),
     CSRF_SECRET: z.string().min(32),
+    // Encrypts two-factor secrets in the database: 32 bytes in base64 (D-037).
+    TOTP_ENCRYPTION_KEY: z.string().refine(isSecretKey),
     // Where links in emails point to (D-027).
     WEB_URL: z.url(),
     MAIL_TRANSPORT: z.enum(['resend', 'file', 'memory']),
@@ -52,6 +64,7 @@ export interface Config {
     domain: string | undefined;
   };
   csrfSecret: string;
+  totpKey: Buffer;
   webUrl: string;
   mail: {
     transport: 'resend' | 'file' | 'memory';
@@ -82,6 +95,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       domain: vars.SESSION_COOKIE_DOMAIN || undefined,
     },
     csrfSecret: vars.CSRF_SECRET,
+    totpKey: parseSecretKey(vars.TOTP_ENCRYPTION_KEY),
     webUrl: new URL(vars.WEB_URL).origin,
     mail: {
       transport: vars.MAIL_TRANSPORT,

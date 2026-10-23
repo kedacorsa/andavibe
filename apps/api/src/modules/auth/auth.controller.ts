@@ -3,9 +3,11 @@ import type {
   loginInputSchema,
   resetPasswordInputSchema,
   verifyEmailInputSchema,
+  verifyMfaInputSchema,
 } from '@andavibe/shared';
 import type { RequestHandler } from 'express';
 import type { AppDeps } from '../../app';
+import type { BlockingLimit } from '../../lib/blocking-limit';
 import { clearCookie, setCookie } from '../../lib/cookies';
 import { issueCsrfToken } from '../../lib/csrf';
 import { AppError } from '../../lib/errors';
@@ -13,12 +15,21 @@ import type { LoginLimits } from '../../lib/login-limits';
 import type { Limiter } from '../../lib/rate-limit';
 import { sendData } from '../../lib/respond';
 import { inputOf } from '../../middleware/validate';
-import { login, logout, resetPassword, sendPasswordReset, verifyEmail } from './auth.service';
+import {
+  login,
+  logout,
+  resetPassword,
+  sendPasswordReset,
+  setupMfa,
+  verifyEmail,
+  verifyMfa,
+} from './auth.service';
 
 export function createAuthController(
   deps: AppDeps,
   limits: LoginLimits,
   recoveryEmailsPerAccount: Limiter,
+  mfaLimit: BlockingLimit,
 ) {
   /** GET /v1/auth/csrf: sets the CSRF cookie if needed and returns the token for writes. */
   const csrfToken: RequestHandler = (req, res) => {
@@ -75,5 +86,34 @@ export function createAuthController(
     res.status(204).end();
   };
 
-  return { csrfToken, signIn, signOut, forgotPassword, resetWithToken, confirmEmail };
+  /** POST /v1/auth/2fa/setup */
+  const startMfa: RequestHandler = async (_req, res) => {
+    const current = res.locals.session;
+    if (!current) throw new AppError('unauthenticated');
+    sendData(res, await setupMfa(deps, current.user));
+  };
+
+  /** POST /v1/auth/2fa/verify: a right code replaces the session with a verified one. */
+  const confirmMfa: RequestHandler = async (req, res) => {
+    const current = res.locals.session;
+    if (!current) throw new AppError('unauthenticated');
+    const { code } = inputOf<typeof verifyMfaInputSchema>(res, 'body');
+    const { me, session } = await verifyMfa(deps, mfaLimit, current, code, {
+      ip: req.ip ?? 'unknown',
+      userAgent: req.get('user-agent'),
+    });
+    setCookie(res, deps.config, deps.config.cookies.session, session.token, session.maxAgeSeconds);
+    sendData(res, me);
+  };
+
+  return {
+    csrfToken,
+    signIn,
+    signOut,
+    forgotPassword,
+    resetWithToken,
+    confirmEmail,
+    startMfa,
+    confirmMfa,
+  };
 }

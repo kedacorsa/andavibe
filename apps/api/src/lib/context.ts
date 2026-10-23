@@ -18,6 +18,8 @@ export interface SessionUser {
 
 export interface SessionContext {
   id: string;
+  /** The session passed two-factor (D-037). */
+  mfaVerified: boolean;
   user: SessionUser;
 }
 

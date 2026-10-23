@@ -13,6 +13,8 @@ export const DEFAULT_RATE_LIMITS = {
   loginByIpAndAccount: { points: 5, durationSeconds: 15 * 60 },
   loginByIp: { points: 20, durationSeconds: 15 * 60 },
   loginByAccount: { points: 50, durationSeconds: 60 * 60 },
+  // Wrong two-factor codes per account, with a growing wait (D-037).
+  mfaByAccount: { points: 5, durationSeconds: 15 * 60 },
   recovery: { points: 5, durationSeconds: 60 * 60 },
   recoveryEmailsByAccount: { points: 3, durationSeconds: 60 * 60 },
 } satisfies Record<string, Limit>;
