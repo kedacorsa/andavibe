@@ -9,7 +9,7 @@ import { cors } from './middleware/cors';
 import { csrf } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
-import { rateLimit } from './middleware/rate-limit';
+import { rateLimit, rateLimitPerUser } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
 import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
@@ -55,16 +55,18 @@ export function createApp(deps: AppDeps): express.Express {
   v1.use('/auth', authRoutes(deps));
   v1.use('/tenants', tenantsRoutes(deps));
   v1.use('/me', meRoutes(deps));
+  // One budget per user across the city and platform panels.
+  const adminLimit = rateLimitPerUser(createLimiter(deps.redis, 'admin', deps.rateLimits.admin));
   // Platform panel. Its endpoints arrive in sprint 3; the two-factor guard is here from now.
   const platform = Router();
-  platform.use(session(deps), csrf(deps), requireSession, requireMfa(deps));
+  platform.use(session(deps), csrf(deps), requireSession, adminLimit, requireMfa(deps));
   v1.use('/admin', platform);
 
   // Routes under /v1/{city}. Fixed first segments (RESERVED_CITY_SLUGS) are mounted above this.
   const city = Router({ mergeParams: true });
   // City panel: a session that passed two-factor (D-037). Endpoints are added per module.
   const cityAdmin = Router({ mergeParams: true });
-  cityAdmin.use(requireSession, requireMfa(deps));
+  cityAdmin.use(requireSession, adminLimit, requireMfa(deps));
   city.use('/admin', cityAdmin);
   city.use('/categories', categoriesRoutes(deps));
   city.use('/zones', zonesRoutes(deps));

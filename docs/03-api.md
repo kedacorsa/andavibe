@@ -299,6 +299,6 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
 | Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
-| Admin | 300 por minuto por usuario |
+| Admin | 300 por minuto por usuario, sumando `/v1/{city}/admin` y `/v1/admin`. Se cuenta después de la sesión, porque necesita al usuario; sin sesión responde 401 sin gastar el tope de nadie |
 
 Son valores de partida; se ajustan con la prueba de carga del sprint 7.
