@@ -12,3 +12,4 @@ export * from './schemas/public';
 export * from './schemas/auth';
 export * from './schemas/admin-places';
 export * from './publish-rules';
+export * from './schemas/admin-media';
