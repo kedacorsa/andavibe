@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-043. Invalidación de caché con una versión de contenido por ciudad
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Las claves de Redis de lugares y rutas, en listas y fichas, llevan la versión de contenido de la ciudad: `cali:es:c7:places:{huella}`. La versión vive en `cali:content-version`. Publicar, despublicar, archivar o editar algo publicado le hace `INCR` después de que la transacción guarda el cambio. Editar un borrador no la sube. Si Redis falla al leer la versión, la lectura va a la base sin caché. Si falla el `INCR`, se registra en el log y las entradas vencen por TTL (10 minutos en listas, una hora en fichas). Categorías, zonas y configuración de ciudad no llevan versión: cambian por sus propios endpoints, en el sprint 3.
+Motivo: Las claves de listas llevan una huella de la consulta, así que no se sabe cuáles borrar. Borrar por patrón con `SCAN` recorre todo Redis, tarda más mientras más crece el caché y no es atómico: una lectura que llega en medio puede volver a guardar el dato viejo. Con la versión, invalidar es un solo `INCR` y el costo es un `GET` más por lectura pública. Se usa una sola versión para lugares y rutas porque la ficha de una ruta muestra sus paradas y la de un lugar, sus rutas: con versiones separadas habría que saber qué rutas incluyen cada lugar. Los cambios públicos son de editores, pocos al día, así que vaciar más de lo justo cuesta poco.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. La revalidación de la web sigue en el sprint 4 (D-039).
+
 ## D-042. El panel tiene su propio tope por IP
 Fecha: 2026-10-22
 Estado: Vigente
