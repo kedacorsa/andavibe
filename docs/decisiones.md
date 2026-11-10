@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-044. Las rutas fijas del admin son slugs reservados
+Fecha: 2026-11-10
+Estado: Vigente
+Decisión: `RESERVED_CITY_SLUGS` suma las rutas fijas de primer nivel del admin: `ingresar`, que ya existe, y `plataforma`, que llega en el sprint 3. Una prueba del admin recorre `apps/admin/src/app` y falla si aparece una carpeta de ruta fija que no esté en la lista.
+Motivo: En el admin la ciudad es el primer segmento de la ruta (`/{city}/...`). Una ciudad llamada `ingresar` o `plataforma` quedaría tapada por la ruta fija y nadie podría abrir su panel. Sin la prueba, cada pantalla fija nueva volvería a abrir el mismo hueco sin que nadie lo note.
+Consecuencias: Actualizado `02-modelo-de-datos.md`. Todavía nada crea ciudades fuera del seed; el endpoint del sprint 3 debe rechazar estos slugs. La web tendrá el mismo caso con sus páginas sin ciudad (`/{locale}/cuenta`, `/{locale}/acerca` y las demás de `04-pantallas.md`): se resuelve al construirlas, en los sprints 4 y 5.
+
 ## D-043. Invalidación de caché con una versión de contenido por ciudad
 Fecha: 2026-10-22
 Estado: Vigente
