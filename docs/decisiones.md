@@ -46,7 +46,7 @@ Decisión: Se agregan:
 - `tailwindcss` (con su integración de PostCSS) en `apps/admin`: el estilo que ya pedía `01-arquitectura.md`.
 - `mapbox-gl` en `apps/admin`: el pin que se arrastra en el formulario de lugar, cargado solo en esa pantalla.
 - `@playwright/test`: los recorridos de `06-convenciones.md`, empezando por crear y publicar un lugar.
-- `qrcode` en `apps/admin`: dibuja en el navegador el QR del secreto de doble factor, sin enviarlo a un tercero.
+- `qrcode` en `apps/admin`, con sus tipos `@types/qrcode`: dibuja en el navegador el QR del secreto de doble factor, sin enviarlo a un tercero.
 No se agregan librerías para el TOTP ni para la firma de Cloudinary: se escriben con `node:crypto` y `fetch`, con pruebas (D-037, D-038). El admin no usa librería de i18n: sigue con su `messages.ts` y solo `es.json`, porque en el piloto su interfaz es solo en español (`04-pantallas.md`). Se borra `apps/admin/src/messages/en.json`.
 Motivo: Son las piezas que no conviene escribir a mano. El TOTP y la firma son pocas líneas, fáciles de probar con vectores conocidos.
 Consecuencias: Versiones fijas en cada `package.json`. Queda decidida la librería de i18n del admin; la de la web sigue abierta hasta el sprint 4. La regla 3 de `CLAUDE.md` aclara que el admin es solo en español en el piloto.
