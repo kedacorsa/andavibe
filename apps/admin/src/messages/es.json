@@ -3,8 +3,73 @@
     "title": "Panel de AndaVibe",
     "description": "Administración de lugares, rutas y agenda de AndaVibe."
   },
-  "home": {
-    "title": "Panel de AndaVibe",
-    "status": "El panel de administración está en construcción."
+  "common": {
+    "brand": "AndaVibe",
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "signOut": "Salir"
+  },
+  "login": {
+    "title": "Ingresar al panel",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Ingresar",
+    "submitting": "Ingresando…",
+    "wrongCredentials": "Correo o contraseña incorrectos."
+  },
+  "verify": {
+    "title": "Verificación en dos pasos",
+    "intro": "Escribe el código de 6 dígitos de tu app autenticadora.",
+    "code": "Código",
+    "submit": "Verificar",
+    "submitting": "Verificando…",
+    "invalidCode": "El código no es válido o ya se usó. Espera al siguiente y vuelve a intentar.",
+    "expired": "La sesión venció. Ingresa de nuevo.",
+    "backToLogin": "Volver a ingresar",
+    "setupTitle": "Configura la verificación en dos pasos",
+    "setupIntro": "Tu cuenta necesita un segundo paso para entrar al panel. Escanea este código con tu app autenticadora, o escribe la clave a mano, y luego escribe el código que te muestre.",
+    "setupQrAlt": "Código QR para configurar la app autenticadora",
+    "setupSecret": "Clave para escribir a mano"
+  },
+  "noAccess": {
+    "title": "Tu cuenta no tiene acceso al panel",
+    "body": "Pide a quien administra tu ciudad que te dé un rol de editor o de administrador."
+  },
+  "cities": {
+    "title": "Elige una ciudad",
+    "empty": "Todavía no tienes ciudades asignadas.",
+    "roles": {
+      "editor": "Editor",
+      "admin": "Administrador",
+      "superadmin": "Superadmin"
+    }
+  },
+  "nav": {
+    "label": "Secciones del panel",
+    "places": "Lugares",
+    "changeCity": "Cambiar de ciudad"
+  },
+  "city": {
+    "notFoundTitle": "No tienes acceso a esta ciudad",
+    "notFoundBody": "La ciudad no existe o tu cuenta no tiene un rol en ella.",
+    "backToCities": "Ver mis ciudades"
+  },
+  "places": {
+    "title": "Lugares"
+  },
+  "errors": {
+    "validation_failed": "Revisa los datos e intenta de nuevo.",
+    "unauthenticated": "Tu sesión terminó. Ingresa de nuevo.",
+    "mfa_required": "Falta la verificación en dos pasos.",
+    "forbidden": "Tu rol no permite esta acción.",
+    "csrf_failed": "No pudimos confirmar la petición. Recarga la página e intenta de nuevo.",
+    "not_found": "No encontramos lo que buscas.",
+    "conflict": "Ya existe, o su estado no permite este cambio.",
+    "payload_too_large": "Lo que enviaste es demasiado grande.",
+    "not_publishable": "Todavía falta información para publicar.",
+    "rate_limited": "Demasiados intentos. Espera un momento y vuelve a intentar.",
+    "internal_error": "Algo falló de nuestro lado. Intenta de nuevo en un momento.",
+    "unavailable": "El servicio no está disponible en este momento.",
+    "network": "No pudimos conectar con el servidor. Revisa tu conexión."
   }
 }

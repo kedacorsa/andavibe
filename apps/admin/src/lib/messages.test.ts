@@ -1,15 +1,31 @@
+import { ERROR_STATUS } from '@andavibe/shared';
 import { describe, expect, it } from 'vitest';
+import { errorText } from './errors';
 import { messages } from './messages';
 
-function keysOf(value: unknown, prefix = ''): string[] {
-  if (typeof value !== 'object' || value === null) return [prefix];
-  return Object.entries(value).flatMap(([key, child]) =>
-    keysOf(child, prefix ? `${prefix}.${key}` : key),
-  );
-}
-
 describe('messages', () => {
-  it('has the same keys in Spanish and English', () => {
-    expect(keysOf(messages.en).sort()).toEqual(keysOf(messages.es).sort());
+  it('has a text for every error code of the API, plus the network failure', () => {
+    expect(Object.keys(messages.errors).sort()).toEqual(
+      [...Object.keys(ERROR_STATUS), 'network'].sort(),
+    );
+  });
+
+  it('never leaves a text empty', () => {
+    const empty = JSON.stringify(messages).match(/":\s*""/g);
+
+    expect(empty).toBeNull();
+  });
+});
+
+describe('errorText', () => {
+  it('shows the panel text for the code, never the API message', () => {
+    expect(errorText({ code: 'forbidden', message: 'No tienes permiso para esta acción' })).toBe(
+      messages.errors.forbidden,
+    );
+  });
+
+  it('falls back to the generic text for anything it does not know', () => {
+    expect(errorText({ code: 'something_new' })).toBe(messages.errors.internal_error);
+    expect(errorText(new TypeError('boom'))).toBe(messages.errors.internal_error);
   });
 });
