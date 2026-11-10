@@ -182,4 +182,5 @@ export type UpdatePlaceInput = z.output<typeof updatePlaceInputSchema>;
 export type PlaceMediaInput = z.output<typeof placeMediaInputSchema>;
 export type AdminPlacesQuery = z.output<typeof adminPlacesQuerySchema>;
 export type AdminPlace = z.infer<typeof adminPlaceOutputSchema>;
+export type AdminPlaceSummary = z.infer<typeof adminPlaceSummaryOutputSchema>;
 export type PublishIssue = z.infer<typeof publishIssueSchema>;

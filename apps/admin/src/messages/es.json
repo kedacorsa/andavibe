@@ -55,7 +55,25 @@
     "backToCities": "Ver mis ciudades"
   },
   "places": {
-    "title": "Lugares"
+    "title": "Lugares",
+    "search": "Buscar por nombre",
+    "status": "Estado",
+    "statusAll": "Todos",
+    "statuses": {
+      "draft": "Borrador",
+      "published": "Publicado",
+      "archived": "Archivado"
+    },
+    "columns": {
+      "name": "Nombre",
+      "status": "Estado",
+      "updated": "Último cambio"
+    },
+    "empty": "Todavía no hay lugares en esta ciudad.",
+    "noResults": "Ningún lugar coincide con la búsqueda o el filtro.",
+    "clearFilters": "Quitar filtros",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…"
   },
   "errors": {
     "validation_failed": "Revisa los datos e intenta de nuevo.",
