@@ -26,6 +26,7 @@ export async function listZonesForCity(
     data: items.map((row) => {
       const name = pickTranslation(row.name, row.defaultName);
       return zoneOutputSchema.parse({
+        id: row.id,
         slug: row.slug,
         name: name.value ?? row.slug,
         fallback: name.fallback,

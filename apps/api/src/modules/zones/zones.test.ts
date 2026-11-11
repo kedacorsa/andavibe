@@ -89,9 +89,24 @@ describe('GET /v1/{city}/zones', () => {
     const { body } = await get(`/v1/${ZONE_CITY}/zones?locale=en`);
 
     expect(body.data).toEqual([
-      { slug: 'hills', name: 'Hills', fallback: false },
-      { slug: 'riverside', name: 'Ribera', fallback: true },
-      { slug: 'old-town', name: 'Old town', fallback: false },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'hills',
+        name: 'Hills',
+        fallback: false,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'riverside',
+        name: 'Ribera',
+        fallback: true,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'old-town',
+        name: 'Old town',
+        fallback: false,
+      },
     ]);
   });
 

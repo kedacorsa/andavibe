@@ -30,6 +30,7 @@ export async function listCategoriesForCity(
     data: items.map((row) => {
       const name = pickTranslation(row.name, row.defaultName);
       return categoryOutputSchema.parse({
+        id: row.id,
         slug: row.slug,
         kind: row.kind,
         icon: row.icon,

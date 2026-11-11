@@ -83,8 +83,8 @@ No requieren sesión. Todos se pueden guardar en caché.
 | --- | --- | --- |
 | GET | `/v1/tenants` | Ciudades activas |
 | GET | `/v1/{city}` | Configuración de la ciudad: nombre, idiomas, centro del mapa, tema |
-| GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event` |
-| GET | `/v1/{city}/zones` | Zonas de la ciudad |
+| GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event`. Cada una trae su `id`, que el panel manda como `categoryId` (D-045) |
+| GET | `/v1/{city}/zones` | Zonas de la ciudad, cada una con su `id`, que el panel manda como `zoneId` |
 | GET | `/v1/{city}/places` | Lista de lugares publicados |
 | GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen |
 | GET | `/v1/{city}/routes` | Rutas publicadas |

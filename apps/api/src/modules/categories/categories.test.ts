@@ -46,9 +46,30 @@ describe('GET /v1/{city}/categories', () => {
 
     expect(status).toBe(200);
     expect(body.data).toEqual([
-      { slug: 'viewpoint', kind: 'place', icon: null, name: 'Viewpoints', fallback: false },
-      { slug: 'nature', kind: 'place', icon: null, name: 'Parks & nature', fallback: false },
-      { slug: 'museum', kind: 'place', icon: null, name: 'Museums', fallback: false },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'viewpoint',
+        kind: 'place',
+        icon: null,
+        name: 'Viewpoints',
+        fallback: false,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'nature',
+        kind: 'place',
+        icon: null,
+        name: 'Parks & nature',
+        fallback: false,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'museum',
+        kind: 'place',
+        icon: null,
+        name: 'Museums',
+        fallback: false,
+      },
     ]);
     expect(body.page.nextCursor).not.toBeNull();
   });

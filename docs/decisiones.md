@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-045. Categorías y zonas públicas devuelven su id
+Fecha: 2026-11-10
+Estado: Vigente
+Decisión: `GET /v1/{city}/categories` y `GET /v1/{city}/zones` agregan `id` a cada elemento.
+Motivo: El formulario de lugar del panel manda `categoryId` y `zoneId`, y los únicos listados que existen devolvían solo `slug` y nombre. Se comparó con que el panel usara slugs, lo que obligaba a cambiar los endpoints de lugares ya construidos, y con un endpoint nuevo solo para el panel. Los id no son secretos: no dan acceso a nada, porque cada escritura valida sesión, rol y ciudad.
+Consecuencias: Actualizado `03-api.md`. Cambian `categoryOutputSchema` y `zoneOutputSchema` en `packages/shared`.
+
 ## D-044. Las rutas fijas del admin son slugs reservados
 Fecha: 2026-11-10
 Estado: Vigente
