@@ -14,6 +14,7 @@ export default function PlacesPage() {
 
   return (
     <PlaceList
+      city={city}
       state={state}
       filters={filters}
       onFilters={setFilters}

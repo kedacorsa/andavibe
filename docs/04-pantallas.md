@@ -112,6 +112,10 @@ Un editor que no programa debe poder crear y publicar un lugar completo sin ayud
 - **Confirmación** antes de archivar o despublicar.
 - **Mensajes claros** al guardar y al fallar. Nada de errores técnicos crudos.
 
+### Formulario de lugar
+
+`/{city}/lugares/nuevo` muestra el formulario vacío; el primer "Guardar borrador" crea el lugar con solo el nombre en español y lleva a `/{city}/lugares/{id}`, donde se retoma. Las fotos se agregan después de ese primer guardado: se eligen de la biblioteca de la ciudad o se suben con crédito, licencia y tipo, y la primera queda de portada. La lista "Falta para publicar" se calcula con lo que hay en pantalla, guardado o no, con la misma regla de la API, y cada pendiente enlaza a su campo. "Publicar" guarda primero y luego publica; con pendientes, lleva a la lista en vez de llamar a la API. La vista previa muestra la ficha en los dos idiomas con lo que hay en pantalla. Sin `NEXT_PUBLIC_MAPBOX_TOKEN` no hay mapa y las coordenadas se escriben; sin `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` las fotos se ven como un recuadro con su crédito.
+
 ### Tablero
 
 Muestra lo que pide acción: eventos por revisar, borradores sin terminar, lugares sin foto real y las fichas más vistas de la semana.

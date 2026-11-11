@@ -1,4 +1,5 @@
 import { CONTENT_STATUSES, type ContentStatus } from '@andavibe/shared';
+import Link from 'next/link';
 import { Button } from '../../components/button';
 import { Field } from '../../components/field';
 import { ErrorNotice, Loading } from '../../components/status';
@@ -16,6 +17,7 @@ const STATUS_STYLES: Record<ContentStatus, string> = {
 const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
 
 interface Props {
+  city: string;
   state: PlaceListState;
   filters: PlaceFilters;
   onFilters: (filters: PlaceFilters) => void;
@@ -68,7 +70,7 @@ function Filters({ filters, onFilters }: Pick<Props, 'filters' | 'onFilters'>) {
   );
 }
 
-function Results({ state, filters, onFilters, onRetry, onLoadMore }: Props) {
+function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props) {
   const t = messages.places;
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <ErrorNotice error={state.error} onRetry={onRetry} />;
@@ -112,7 +114,9 @@ function Results({ state, filters, onFilters, onRetry, onLoadMore }: Props) {
           {state.places.map((place) => (
             <tr key={place.id} className="border-b border-dark/5 last:border-0">
               <th scope="row" className="px-4 py-3 font-semibold">
-                {place.name}
+                <Link href={`/${city}/lugares/${place.id}`} className="underline">
+                  {place.name}
+                </Link>
               </th>
               <td className="px-4 py-3">
                 <span className={`rounded-full px-2 py-1 text-sm ${STATUS_STYLES[place.status]}`}>
@@ -148,7 +152,15 @@ function Results({ state, filters, onFilters, onRetry, onLoadMore }: Props) {
 export function PlaceList(props: Props) {
   return (
     <section>
-      <h1 className="mb-4 font-heading text-2xl font-extrabold">{messages.places.title}</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-heading text-2xl font-extrabold">{messages.places.title}</h1>
+        <Link
+          href={`/${props.city}/lugares/nuevo`}
+          className="rounded-md bg-primary px-4 py-2 font-semibold text-white hover:bg-dark"
+        >
+          {messages.places.new}
+        </Link>
+      </div>
       <Filters filters={props.filters} onFilters={props.onFilters} />
       <Results {...props} />
     </section>

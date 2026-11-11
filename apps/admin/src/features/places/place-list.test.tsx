@@ -32,7 +32,14 @@ function ready(places: AdminPlaceSummary[], extra: Partial<PlaceListState> = {})
 
 function render(state: PlaceListState, filters: PlaceFilters = NO_FILTERS) {
   return renderToStaticMarkup(
-    <PlaceList state={state} filters={filters} onFilters={noop} onRetry={noop} onLoadMore={noop} />,
+    <PlaceList
+      city="cali"
+      state={state}
+      filters={filters}
+      onFilters={noop}
+      onRetry={noop}
+      onLoadMore={noop}
+    />,
   );
 }
 
