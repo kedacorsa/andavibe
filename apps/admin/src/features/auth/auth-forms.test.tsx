@@ -14,7 +14,7 @@ describe('LoginForm', () => {
     expect(html).toContain(`<label for="email"`);
     expect(html).toContain(`type="password"`);
     expect(html).toMatch(/autocomplete="current-password"/i);
-    expect(html).toMatch(/<button[^>]*disabled/);
+    expect(html).toMatch(/<button[^>]* disabled=""/);
     expect(html).not.toContain('role="alert"');
   });
 
