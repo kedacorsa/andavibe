@@ -12,12 +12,45 @@ export function Loading() {
   );
 }
 
-/** The error state: a clear text for the error code, and a way to try again. */
-export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** Codes where trying again gives the same answer. */
+const FINAL = new Set(['not_found', 'forbidden', 'validation_failed']);
+/** Codes that need a new sign-in. */
+const SIGNED_OUT = new Set(['unauthenticated', 'mfa_required']);
+
+/**
+ * The error state: a clear text for the error code and the way out that fits it. A lost
+ * session leads to sign-in; an answer that will not change offers `back`, if given; anything
+ * else, such as a network failure, offers to try again.
+ */
+export function ErrorNotice({
+  error,
+  onRetry,
+  back,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  back?: { href: string; label: string };
+}) {
+  const code = (error as { code?: unknown } | null)?.code;
+  const signedOut = typeof code === 'string' && SIGNED_OUT.has(code);
+  const final = typeof code === 'string' && FINAL.has(code);
   return (
     <div role="alert" className="mx-auto max-w-md p-8 text-center">
       <p className="mb-4">{errorText(error)}</p>
-      {onRetry ? <Button onClick={onRetry}>{messages.common.retry}</Button> : null}
+      {signedOut ? (
+        // A full page load, so the session is read again from the API.
+        <a href="/ingresar" className="underline">
+          {messages.common.signInAgain}
+        </a>
+      ) : final ? (
+        back ? (
+          <a href={back.href} className="underline">
+            {back.label}
+          </a>
+        ) : null
+      ) : onRetry ? (
+        <Button onClick={onRetry}>{messages.common.retry}</Button>
+      ) : null}
     </div>
   );
 }

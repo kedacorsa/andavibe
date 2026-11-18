@@ -7,6 +7,7 @@ import { ErrorNotice, Loading } from '../../../../components/status';
 import { PlaceEditor } from '../../../../features/places/place-editor';
 import { useCatalogs } from '../../../../features/places/use-catalogs';
 import { api } from '../../../../lib/client';
+import { messages } from '../../../../lib/messages';
 
 type PlaceState =
   | { status: 'loading' }
@@ -41,7 +42,15 @@ export default function EditPlacePage() {
     setAttempt((count) => count + 1);
   }, []);
 
-  if (state.status === 'error') return <ErrorNotice error={state.error} onRetry={reload} />;
+  if (state.status === 'error') {
+    return (
+      <ErrorNotice
+        error={state.error}
+        onRetry={reload}
+        back={{ href: `/${city}/lugares`, label: messages.placeForm.backToList }}
+      />
+    );
+  }
   if (catalogs.state.status === 'error') {
     return <ErrorNotice error={catalogs.state.error} onRetry={catalogs.reload} />;
   }

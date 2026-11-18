@@ -74,3 +74,33 @@ describe('screen states', () => {
     expect(html).toContain(messages.common.retry);
   });
 });
+
+describe('error exits', () => {
+  const render = (error: unknown, back?: { href: string; label: string }) =>
+    renderToStaticMarkup(<ErrorNotice error={error} onRetry={noop} back={back} />);
+  const BACK = { href: '/cali/lugares', label: 'Volver a lugares' };
+
+  it('sends a lost session to sign in again, with a full page load', () => {
+    for (const code of ['unauthenticated', 'mfa_required']) {
+      const html = render({ code });
+
+      expect(html).toContain(`href="/ingresar"`);
+      expect(html).toContain(messages.common.signInAgain);
+      expect(html).not.toContain(messages.common.retry);
+    }
+  });
+
+  it('offers the way back, not a retry, when the answer will not change', () => {
+    const html = render({ code: 'not_found' }, BACK);
+
+    expect(html).toContain(messages.errors.not_found);
+    expect(html).toContain('href="/cali/lugares"');
+    expect(html).not.toContain(messages.common.retry);
+  });
+
+  it('offers to try again after a failure that may pass', () => {
+    for (const code of ['network', 'internal_error', 'rate_limited']) {
+      expect(render({ code }, BACK)).toContain(messages.common.retry);
+    }
+  });
+});

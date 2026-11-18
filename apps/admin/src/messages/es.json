@@ -7,7 +7,8 @@
     "brand": "AndaVibe",
     "loading": "Cargando…",
     "retry": "Reintentar",
-    "signOut": "Salir"
+    "signOut": "Salir",
+    "signInAgain": "Ingresar de nuevo"
   },
   "login": {
     "title": "Ingresar al panel",

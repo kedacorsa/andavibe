@@ -3,6 +3,7 @@
 import type { Me, MfaSetup } from '@andavibe/shared';
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
+import { Loading } from '../../../components/status';
 import { SessionGate } from '../../../features/auth/session-gate';
 import { type MfaSetupView, VerifyForm } from '../../../features/auth/verify-form';
 import { ApiError } from '../../../lib/api';
@@ -64,6 +65,8 @@ function CodeStep({ me }: { me: Me }) {
       });
   }
 
+  // First time: wait for the secret before asking for a code from an app that lacks it.
+  if (needsSetup && !setup && !error) return <Loading />;
   return (
     <VerifyForm onSubmit={verify} busy={busy} error={error} setup={needsSetup ? setup : null} />
   );

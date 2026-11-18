@@ -96,7 +96,7 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto: s
 | Ciudades | `/plataforma/ciudades` | Superadmin |
 | Categorías | `/plataforma/categorias` | Superadmin |
 
-El panel habla con la API desde el navegador, con la cookie de sesión y el token CSRF (`src/lib/api.ts`). Cada pantalla se muestra solo a quien le toca: sin sesión se va a `/ingresar`; con contraseña pero sin código, a `/ingresar/verificar`, que la primera vez muestra el QR para configurar la app autenticadora; una cuenta sin rol de editor o admin ve "Tu cuenta no tiene acceso al panel". Quien tiene una sola ciudad salta el selector y entra directo a ella. Una ciudad que no existe se ve igual que una en la que no se tiene rol. Esto es comodidad: quien decide es la API.
+El panel habla con la API desde el navegador, con la cookie de sesión y el token CSRF (`src/lib/api.ts`). Cada pantalla se muestra solo a quien le toca: sin sesión se va a `/ingresar`; con contraseña pero sin código, a `/ingresar/verificar`, que la primera vez muestra el QR para configurar la app autenticadora; una cuenta sin rol de editor o admin ve "Tu cuenta no tiene acceso al panel". Quien tiene una sola ciudad salta el selector y entra directo a ella. Una ciudad que no existe se ve igual que una en la que no se tiene rol. Esto es comodidad: quien decide es la API. Cada pantalla del panel tiene estado de carga, de vacío y de error. El error dice qué pasó según el código de la API y ofrece la salida que sirve: volver a ingresar si se perdió la sesión, volver atrás si la respuesta no va a cambiar (por ejemplo, un lugar que no existe) y reintentar en lo demás.
 
 ### Qué debe lograr el admin
 

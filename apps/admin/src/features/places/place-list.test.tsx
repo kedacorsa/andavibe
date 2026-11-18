@@ -79,9 +79,9 @@ describe('PlaceList', () => {
   });
 
   it('has an error state with a retry', () => {
-    const html = render({ status: 'error', error: { code: 'forbidden' } });
+    const html = render({ status: 'error', error: { code: 'network' } });
 
-    expect(html).toContain(messages.errors.forbidden);
+    expect(html).toContain(messages.errors.network);
     expect(html).toContain(messages.common.retry);
   });
 
