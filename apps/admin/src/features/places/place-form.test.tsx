@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { messages } from '../../lib/messages';
 import { LocationField } from './location-field';
+import { PhotoSources } from './photo-sources';
 import { PhotosField } from './photos-field';
 import { BasicFields, TextFields } from './place-fields';
 import { emptyDraft, type PhotoDraft, type PlaceDraft } from './place-form-model';
@@ -203,5 +204,18 @@ describe('PlacePreview', () => {
     // English has no summary yet: the preview says so instead of hiding it.
     expect(html).toContain(t.previewEmpty);
     expect(html).toContain('Foto: Ana');
+  });
+});
+
+describe('PhotoSources', () => {
+  it('asks for credit, license and the alternative text in both languages on upload', () => {
+    const html = renderToStaticMarkup(<PhotoSources city="cali" used={[]} onAdd={noop} />);
+
+    expect(html).toContain(t.credit);
+    expect(html).toContain(t.license);
+    expect(html).toMatch(/<input(?=[^>]*name="photo-alt-es")(?=[^>]*required="")[^>]*>/);
+    expect(html).toMatch(/<input(?=[^>]*name="photo-alt-en")(?=[^>]*required="")[^>]*>/);
+    expect(html).toContain('lang="en"');
+    expect(html).toContain(t.altHint);
   });
 });

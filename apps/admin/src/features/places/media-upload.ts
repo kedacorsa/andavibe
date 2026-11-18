@@ -15,6 +15,8 @@ export interface UploadFields {
   kind: MediaKind;
   credit: string;
   license: MediaLicense;
+  altEs: string;
+  altEn: string;
 }
 
 interface SignedUpload {
@@ -32,12 +34,14 @@ interface SignedUpload {
  */
 export function fileProblem(
   file: { type: string; size: number } | null,
-  credit: string,
+  fields: Pick<UploadFields, 'credit' | 'altEs' | 'altEn'>,
 ): string | null {
   const t = messages.placeForm;
   if (!file || !ACCEPTED_TYPES.includes(file.type)) return t.fileType;
   if (file.size > MAX_MEDIA_BYTES) return t.fileTooLarge;
-  if (credit.trim() === '') return t.creditRequired;
+  if (fields.credit.trim() === '') return t.creditRequired;
+  // Every image carries a description in both languages (D-048).
+  if (fields.altEs.trim() === '' || fields.altEn.trim() === '') return t.altRequired;
   return null;
 }
 
@@ -53,7 +57,8 @@ export function uploadErrorText(error: unknown): string {
 
 /**
  * Uploads a photo in the three steps of docs/03-api.md: the API signs, the browser sends
- * the file straight to Cloudinary, and the API registers it with credit and license.
+ * the file straight to Cloudinary, and the API registers it with credit, license and
+ * alternative text.
  */
 export async function uploadPhoto(
   api: ApiClient,

@@ -194,6 +194,10 @@
     "previewEmpty": "Sin texto todavía",
     "previewCredit": "Foto: {credit}",
     "invalidFields": "Revisa estos campos:",
-    "statusLabel": "Estado"
+    "statusLabel": "Estado",
+    "altEs": "Texto alternativo (Español)",
+    "altEn": "Texto alternativo (Inglés)",
+    "altHint": "Describe la foto para quien no puede verla.",
+    "altRequired": "Escribe el texto alternativo en español y en inglés."
   }
 }

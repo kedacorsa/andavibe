@@ -5,21 +5,29 @@ import { messages } from '../../lib/messages';
 import { fileProblem, uploadErrorText, uploadPhoto } from './media-upload';
 
 const t = messages.placeForm;
-const FIELDS = { kind: 'photo', credit: 'Ana Gómez', license: 'cc-by' } as const;
+const FIELDS = {
+  kind: 'photo',
+  credit: 'Ana Gómez',
+  license: 'cc-by',
+  altEs: 'Vista desde Cristo Rey',
+  altEn: 'View from Cristo Rey',
+} as const;
 
 describe('fileProblem', () => {
   const jpg = { type: 'image/jpeg', size: 1_000 };
 
-  it('accepts JPG, PNG and WebP up to 10 MB with a credit', () => {
-    expect(fileProblem(jpg, 'Ana')).toBeNull();
-    expect(fileProblem({ type: 'image/webp', size: MAX_MEDIA_BYTES }, 'Ana')).toBeNull();
+  it('accepts JPG, PNG and WebP up to 10 MB with credit and both alternative texts', () => {
+    expect(fileProblem(jpg, FIELDS)).toBeNull();
+    expect(fileProblem({ type: 'image/webp', size: MAX_MEDIA_BYTES }, FIELDS)).toBeNull();
   });
 
-  it('says why a file cannot go: type, size or missing credit', () => {
-    expect(fileProblem(null, 'Ana')).toBe(t.fileType);
-    expect(fileProblem({ type: 'application/pdf', size: 10 }, 'Ana')).toBe(t.fileType);
-    expect(fileProblem({ ...jpg, size: MAX_MEDIA_BYTES + 1 }, 'Ana')).toBe(t.fileTooLarge);
-    expect(fileProblem(jpg, '   ')).toBe(t.creditRequired);
+  it('says why a file cannot go: type, size, credit or alternative text', () => {
+    expect(fileProblem(null, FIELDS)).toBe(t.fileType);
+    expect(fileProblem({ type: 'application/pdf', size: 10 }, FIELDS)).toBe(t.fileType);
+    expect(fileProblem({ ...jpg, size: MAX_MEDIA_BYTES + 1 }, FIELDS)).toBe(t.fileTooLarge);
+    expect(fileProblem(jpg, { ...FIELDS, credit: '   ' })).toBe(t.creditRequired);
+    expect(fileProblem(jpg, { ...FIELDS, altEs: '' })).toBe(t.altRequired);
+    expect(fileProblem(jpg, { ...FIELDS, altEn: '  ' })).toBe(t.altRequired);
   });
 });
 

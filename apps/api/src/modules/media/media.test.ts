@@ -107,7 +107,13 @@ function call(method: string, path: string, cookie?: string, body?: unknown) {
 }
 
 const base = (city = CITY) => `/v1/${city}/admin/media`;
-const credits = { kind: 'photo', credit: 'Ana Gómez', license: 'cc-by' };
+const credits = {
+  kind: 'photo',
+  credit: 'Ana Gómez',
+  license: 'cc-by',
+  altEs: 'Vista de la ciudad desde Cristo Rey',
+  altEn: 'View of the city from Cristo Rey',
+};
 
 /** Pretends the browser uploaded this file to Cloudinary, then registers it. */
 function upload(name: string, image: StoredImage, fields: Record<string, unknown> = credits) {
@@ -206,16 +212,26 @@ describe('POST /v1/{city}/admin/media', () => {
     expect(store.destroyed).toContain(`${FOLDER}/too-big`);
   });
 
-  it('never stores an image without credit or without license (criterion)', async () => {
-    const cases: [string, Record<string, unknown>][] = [
-      ['no-credit', { kind: 'photo', license: 'own' }],
-      ['blank-credit', { kind: 'photo', credit: '   ', license: 'own' }],
-      ['no-license', { kind: 'photo', credit: 'Ana' }],
-      ['bad-license', { kind: 'photo', credit: 'Ana', license: 'all-rights-reserved' }],
+  it('never stores an image without credit, license or alternative text (criterion)', async () => {
+    const cases: [string, Record<string, unknown>, string][] = [
+      // Everything else is right, so each case fails only for what it lacks.
+      ['no-credit', { ...credits, credit: undefined }, 'body.credit'],
+      ['blank-credit', { ...credits, credit: '   ' }, 'body.credit'],
+      ['no-license', { ...credits, license: undefined }, 'body.license'],
+      ['bad-license', { ...credits, license: 'all-rights-reserved' }, 'body.license'],
+      // Alternative text in both languages, never blank (D-048).
+      ['no-alt', { ...credits, altEs: undefined, altEn: undefined }, 'body.altEs'],
+      ['no-english-alt', { ...credits, altEn: undefined }, 'body.altEn'],
+      ['blank-alt', { ...credits, altEs: '  ' }, 'body.altEs'],
     ];
-    for (const [name, fields] of cases) {
+    for (const [name, fields, path] of cases) {
       const res = await upload(name, JPG, fields);
+      const body = (await res.json()) as ErrorBody;
       expect(res.status, name).toBe(400);
+      expect(
+        body.error.details.map((detail) => detail.path),
+        name,
+      ).toContain(path);
     }
     const saved = await migrator.withTenant({ tenantId: cityId }, (tx) =>
       tx.select({ publicId: media.publicId }).from(media),

@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-048. Texto alternativo obligatorio al subir una imagen
+Fecha: 2026-11-17
+Estado: Vigente
+Decisión: `POST /v1/{city}/admin/media` exige `altEs` y `altEn`, sin vacíos, además del crédito y la licencia. El formulario de subida del panel los pide en los dos idiomas y no deja subir sin ellos. Las columnas `alt_es` y `alt_en` siguen aceptando nulo, por las filas que ya existen; editarlas llega con `PATCH /media` en el sprint 3.
+Motivo: `04-pantallas.md` pide texto alternativo en toda imagen de la web, y la web los lee de `media` desde el sprint 4. Pedirlo al subir evita fotos publicadas sin él. La regla vive en la API, no solo en el formulario.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Cambia `registerMediaInputSchema` en `packages/shared`.
+
 ## D-047. Aviso alto de picomatch aceptado en desarrollo
 Fecha: 2026-11-17
 Estado: Vigente. Revisión: 2026-12-17

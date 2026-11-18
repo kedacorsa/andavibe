@@ -21,7 +21,7 @@ Cada campo existe en español e inglés, salvo los marcados como comunes. Los ob
 | Ubicación (común) | Sí | Pin en el mapa |
 | Tiempo de visita (común) | No | En minutos |
 | Es icónico (común) | Sí | Define si sale en el primer bloque del inicio |
-| Fotos (común) | Sí: la portada debe ser una foto real | Con crédito y licencia. JPG, PNG o WebP de hasta 10 MB |
+| Fotos (común) | Sí: la portada debe ser una foto real | Con crédito, licencia y texto alternativo en los dos idiomas. JPG, PNG o WebP de hasta 10 MB |
 
 ### Voz
 

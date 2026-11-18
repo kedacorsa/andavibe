@@ -95,8 +95,8 @@ export async function registerMedia(
       credit: input.credit,
       license: input.license,
       sourceUrl: input.sourceUrl ?? null,
-      altEs: input.altEs ?? null,
-      altEn: input.altEn ?? null,
+      altEs: input.altEs,
+      altEn: input.altEn,
       createdBy: actor.userId,
     });
     await recordAudit(tx, tenant.id, actor, {

@@ -237,7 +237,7 @@ Reglas de subida (D-038):
 
 - La firma fija la carpeta `andavibe/{city}` y los formatos permitidos (`allowed_formats=jpg,png,webp`). Responde `uploadUrl`, `apiKey`, `timestamp`, `folder`, `allowedFormats` y `signature`; Cloudinary acepta la firma durante una hora.
 - Al registrar, la API pide a Cloudinary los datos reales de la imagen; formato, tamaño y medidas nunca salen del navegador. Todo error responde 400 `validation_failed` con `details` en `body.publicId`: `outside_city_folder` si el `publicId` no está en la carpeta de la ciudad, `not_uploaded` si Cloudinary no lo tiene, `unsupported_format` si no es una imagen JPG, PNG o WebP y `file_too_large` si pasa de 10 MB. En los dos últimos casos la API también borra la imagen de Cloudinary.
-- Sin crédito o sin licencia, 400 y no se guarda nada. Registrar dos veces la misma imagen responde 409.
+- Sin crédito, sin licencia o sin texto alternativo en español y en inglés (`altEs`, `altEn`), 400 y no se guarda nada (D-048). Registrar dos veces la misma imagen responde 409.
 - Los tres endpoints exigen `media.upload` (`permissions.ts`). `GET /media` lista de la más nueva a la más vieja, con filtro `kind`.
 
 ### Ciudad

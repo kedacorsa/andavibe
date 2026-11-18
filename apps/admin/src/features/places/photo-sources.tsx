@@ -10,6 +10,7 @@ import {
 import { type SyntheticEvent, useEffect, useState } from 'react';
 import { Button } from '../../components/button';
 import { Field, Select } from '../../components/field';
+import { MEDIA_ALT_MAX } from '@andavibe/shared';
 import { ErrorNotice, Loading } from '../../components/status';
 import { api } from '../../lib/client';
 import { messages } from '../../lib/messages';
@@ -99,6 +100,8 @@ function Upload({ city, onAdd }: Omit<Props, 'used'>) {
   const [file, setFile] = useState<File | null>(null);
   const [kind, setKind] = useState<MediaKind>('photo');
   const [credit, setCredit] = useState('');
+  const [altEs, setAltEs] = useState('');
+  const [altEn, setAltEn] = useState('');
   const [license, setLicense] = useState<MediaLicense>('own');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,18 +109,27 @@ function Upload({ city, onAdd }: Omit<Props, 'used'>) {
   function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const problem = fileProblem(file, credit);
+    const fields = {
+      kind,
+      credit: credit.trim(),
+      license,
+      altEs: altEs.trim(),
+      altEn: altEn.trim(),
+    };
+    const problem = fileProblem(file, fields);
     if (problem || !file) {
       setError(problem);
       return;
     }
     setBusy(true);
     setError(null);
-    uploadPhoto(api, city, file, { kind, credit: credit.trim(), license })
+    uploadPhoto(api, city, file, fields)
       .then((item) => {
         onAdd(toPhoto(item));
         setFile(null);
         setCredit('');
+        setAltEs('');
+        setAltEn('');
         form.reset();
       })
       .catch((failure: unknown) => {
@@ -178,6 +190,31 @@ function Upload({ city, onAdd }: Omit<Props, 'used'>) {
             </option>
           ))}
         </Select>
+      </div>
+      <div className="grid gap-x-4 md:grid-cols-2">
+        <Field
+          label={t.altEs}
+          name="photo-alt-es"
+          lang="es"
+          hint={t.altHint}
+          maxLength={MEDIA_ALT_MAX}
+          required
+          value={altEs}
+          onChange={(event) => {
+            setAltEs(event.target.value);
+          }}
+        />
+        <Field
+          label={t.altEn}
+          name="photo-alt-en"
+          lang="en"
+          maxLength={MEDIA_ALT_MAX}
+          required
+          value={altEn}
+          onChange={(event) => {
+            setAltEn(event.target.value);
+          }}
+        />
       </div>
       {error ? (
         <p role="alert" className="mb-3 text-sm text-cta">

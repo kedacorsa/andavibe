@@ -6,19 +6,12 @@ import { paginationSchema } from './common';
 // with a signature from the API, then registers the image here with credit and license.
 
 const CREDIT_MAX = 200;
-const ALT_MAX = 300;
+export const MEDIA_ALT_MAX = 300;
 
-function optionalText(max: number) {
-  return z
-    .string()
-    .trim()
-    .max(max)
-    .transform((value) => (value === '' ? null : value))
-    .nullable()
-    .optional();
-}
-
-/** Without credit and license an image is not stored (docs/10-contenido.md, "Fotos"). */
+/**
+ * Without credit, license and alternative text in both languages an image is not stored
+ * (docs/10-contenido.md, "Fotos", D-048).
+ */
 export const registerMediaInputSchema = z.strictObject({
   // Cloudinary ids: folders with slashes, no `..`. The API also checks the city folder.
   publicId: z
@@ -35,8 +28,8 @@ export const registerMediaInputSchema = z.strictObject({
     .max(500)
     .nullable()
     .optional(),
-  altEs: optionalText(ALT_MAX),
-  altEn: optionalText(ALT_MAX),
+  altEs: z.string().trim().min(1).max(MEDIA_ALT_MAX),
+  altEn: z.string().trim().min(1).max(MEDIA_ALT_MAX),
 });
 
 export const adminMediaQuerySchema = paginationSchema.extend({
