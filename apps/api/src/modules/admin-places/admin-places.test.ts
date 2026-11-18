@@ -33,6 +33,9 @@ const EMAILS = {
   superadmin: 'panel-superadmin@andavibe.test',
 } as const;
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+// Setup writes many rows and, under the parallel packages of `pnpm test`, once ran past
+// Vitest's 10-second hook limit. More room, as a precaution (sprint 2 closing).
+const SETUP_TIMEOUT_MS = 30_000;
 
 interface Issue {
   path: string;
@@ -128,7 +131,7 @@ beforeAll(async () => {
   photos.otherCity = await addMedia(otherId, 'test/panel/other', 'photo');
   server = await startServer(createApp(deps));
   csrf = await getCsrf(server);
-});
+}, SETUP_TIMEOUT_MS);
 
 beforeEach(async () => {
   await resetRedis(deps);
@@ -186,7 +189,7 @@ describe('every endpoint answers 401, 403 and 404 (docs/05-permisos.md)', () => 
 
   beforeAll(async () => {
     placeId = (await createDraft('Lugar de permisos')).id;
-  });
+  }, SETUP_TIMEOUT_MS);
 
   const endpoints = (id: string): [string, string, unknown][] => [
     ['GET', '', undefined],
