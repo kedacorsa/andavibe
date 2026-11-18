@@ -1,4 +1,5 @@
 import {
+  emptyBodySchema,
   forgotPasswordInputSchema,
   loginInputSchema,
   resetPasswordInputSchema,
@@ -31,7 +32,9 @@ export function authRoutes(deps: AppDeps): Router {
   router.use(session(deps), csrf(deps));
   router.get('/csrf', controller.csrfToken);
   router.post('/login', validate({ body: loginInputSchema }), controller.signIn);
-  router.post('/logout', controller.signOut);
+  // Writes without a body still have a schema: an empty, strict one (control 14).
+  const noBody = validate({ body: emptyBodySchema });
+  router.post('/logout', noBody, controller.signOut);
   router.post(
     '/password/forgot',
     recovery,
@@ -50,7 +53,7 @@ export function authRoutes(deps: AppDeps): Router {
     validate({ body: verifyEmailInputSchema }),
     controller.confirmEmail,
   );
-  router.post('/2fa/setup', requireSession, controller.startMfa);
+  router.post('/2fa/setup', requireSession, noBody, controller.startMfa);
   router.post(
     '/2fa/verify',
     requireSession,

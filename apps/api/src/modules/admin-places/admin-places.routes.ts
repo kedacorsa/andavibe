@@ -1,6 +1,7 @@
 import {
   adminPlacesQuerySchema,
   createPlaceInputSchema,
+  emptyBodySchema,
   idParamsSchema,
   placeMediaInputSchema,
   updatePlaceInputSchema,
@@ -45,8 +46,10 @@ export function adminPlacesRoutes(deps: AppDeps): Router {
     validate({ params: idParamsSchema, body: placeMediaInputSchema }),
     controller.setMedia,
   );
-  router.post('/:id/publish', can('content.publish'), id, controller.transition('publish'));
-  router.post('/:id/unpublish', can('content.publish'), id, controller.transition('unpublish'));
-  router.post('/:id/archive', can('content.archive'), id, controller.transition('archive'));
+  // Status changes take no body; a body with fields is refused (control 14).
+  const idOnly = validate({ params: idParamsSchema, body: emptyBodySchema });
+  router.post('/:id/publish', can('content.publish'), idOnly, controller.transition('publish'));
+  router.post('/:id/unpublish', can('content.publish'), idOnly, controller.transition('unpublish'));
+  router.post('/:id/archive', can('content.archive'), idOnly, controller.transition('archive'));
   return router;
 }

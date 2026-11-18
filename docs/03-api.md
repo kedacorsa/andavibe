@@ -73,7 +73,7 @@ El tope por IP corre antes de buscar la sesión: una cookie inventada obliga a c
 
 ### Listas de campos
 
-Cada recurso tiene dos esquemas en `packages/shared`: uno de entrada por rol y uno de salida. La API solo acepta los campos del esquema de entrada y solo devuelve los del de salida. Campos como `tenantId`, `status`, `role`, `isSuperadmin` o `createdBy` nunca se aceptan desde un formulario; cambian solo por su propio endpoint.
+Cada recurso tiene dos esquemas en `packages/shared`: uno de entrada por rol y uno de salida. La API solo acepta los campos del esquema de entrada y solo devuelve los del de salida. Campos como `tenantId`, `status`, `role`, `isSuperadmin` o `createdBy` nunca se aceptan desde un formulario; cambian solo por su propio endpoint. Las escrituras que no llevan cuerpo, como publicar, firmar una subida o cerrar sesión, validan un cuerpo vacío estricto (`emptyBodySchema`): un cuerpo con cualquier campo responde 400 (control 14).
 
 ## Endpoints públicos
 
