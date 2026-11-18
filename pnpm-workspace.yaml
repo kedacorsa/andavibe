@@ -17,3 +17,10 @@ saveExact: true
 allowBuilds:
   esbuild: false
   lefthook: false
+
+# Audit exceptions: one advisory each, never a whole package or severity. Each one has its
+# decision, its reason and its review date in docs/decisiones.md.
+auditConfig:
+  ignoreGhsas:
+    # picomatch ReDoS, no fix yet; only reaches vitest, a dev dependency. D-047, review 2026-12-17.
+    - GHSA-fc5q-39xc-vjpf

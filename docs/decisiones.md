@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-047. Aviso alto de picomatch aceptado en desarrollo
+Fecha: 2026-11-17
+Estado: Vigente. Revisión: 2026-12-17
+Decisión: Se acepta GHSA-fc5q-39xc-vjpf, un ReDoS de severidad alta en `picomatch <=4.0.7`. Se ignora solo ese aviso, en `auditConfig.ignoreGhsas` de `pnpm-workspace.yaml`; nunca toda la severidad ni todo el paquete. Cualquier otro aviso alto o crítico, también de `picomatch`, sigue haciendo fallar el CI.
+Motivo: No hay versión corregida, así que no se arregla actualizando. Llega por un solo camino: `vitest > vite / tinyglobby > fdir > picomatch`, y `vitest` es dependencia de desarrollo en los seis paquetes del workspace. `pnpm why picomatch --prod --recursive` no lo encuentra en ninguno; como control, la misma orden sí encuentra `zod` en la API y no encuentra `vitest`. No llega a lo que se despliega: ni la API, ni la web, ni el admin en producción. El ataque necesita un patrón de glob armado por quien ataca, y los de las pruebas los escribe el proyecto.
+Consecuencias: `pnpm audit` lo muestra como "1 ignored". Dependabot avisa cuando salga el parche; entonces se actualiza y se quita la excepción. Si el 2026-12-17 sigue sin parche, se vuelve a evaluar, y la decisión se renueva o se reemplaza.
+
 ## D-046. Recorridos de Playwright en su propio job de CI
 Fecha: 2026-11-17
 Estado: Vigente
