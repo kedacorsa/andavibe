@@ -117,7 +117,7 @@ scripts/                    write-tokens.ts genera tokens.css
 | --- | --- | --- |
 | Unidad | Vitest | Servicios, validaciones, permisos |
 | Integración | Vitest con base real en Docker | Endpoints, RLS, aislamiento entre ciudades |
-| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento |
+| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y corren con `pnpm e2e`, fuera de `pnpm test` (D-046) |
 
 - Toda regla de negocio y todo endpoint tienen prueba.
 - Las pruebas de integración corren contra PostgreSQL de verdad, nunca contra simulaciones de la base.
@@ -129,6 +129,7 @@ CI corre en cada push y en cada pull request, en `ubuntu-24.04` fijo, con dos jo
 
 - `ci`, en este orden: instalación, lint, tipos, pruebas, pruebas de los scripts del CI y auditoría de dependencias (`pnpm audit`, falla ante vulnerabilidades altas o críticas). La auditoría se reintenta hasta 3 veces, con espera creciente, solo si no pudo llegar al registro; una vulnerabilidad falla de inmediato.
 - `secrets`: escaneo de secretos (gitleaks sobre todo el historial). Corre aparte, así que una falla del otro job nunca lo apaga.
+- `e2e`: los recorridos de Playwright contra la API, la base sembrada y el build de producción del admin (D-046).
 
 Si algo falla, no se integra.
 

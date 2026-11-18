@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-046. Recorridos de Playwright en su propio job de CI
+Fecha: 2026-11-17
+Estado: Vigente
+Decisión: Los recorridos viven en `apps/admin/e2e` y corren con `pnpm e2e`, fuera de `pnpm test`, porque necesitan un navegador y los dos servidores arriba. En local reutilizan `pnpm dev` y la base de desarrollo, con el superadmin del seed y su doble factor; cada recorrido archiva al final lo que publicó. En CI corren en un job `e2e` aparte: levanta PostgreSQL y Redis, migra y siembra la base de desarrollo, instala Chromium y arranca la API y el build de producción del admin. El primer recorrido es el del sprint 2: ingresar con doble factor, crear un lugar, guardarlo como borrador, retomarlo, completarlo y publicarlo.
+Motivo: `06-convenciones.md` pide recorridos con Playwright y el sprint 2 exige el de crear y publicar un lugar. En un job aparte no frenan ni ensucian las pruebas de cada paquete, y el build de producción del admin, que antes no corría en CI, queda probado de paso.
+Consecuencias: Actualizados `06-convenciones.md` y el README. El CI usa los mismos valores de desarrollo de los `.env.example`, que solo sirven contra servicios locales (D-016). Instalar dependencias con `pnpm dev` corriendo puede dejar a Next.js sin sus archivos, porque `@playwright/test` cambia la carpeta de `next` en `node_modules`: después de un `pnpm install` hay que reiniciar `pnpm dev`.
+
 ## D-045. Categorías y zonas públicas devuelven su id
 Fecha: 2026-11-10
 Estado: Vigente

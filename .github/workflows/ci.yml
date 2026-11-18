@@ -81,3 +81,51 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check
           tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks git --redact --no-banner --verbose .
+
+  e2e:
+    # Playwright walkthroughs against a real API, database and production build (D-046).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Local Docker services; development values that only work there (D-016).
+      DATABASE_MIGRATOR_URL: postgres://andavibe_migrator:migrator_dev@localhost:5432/andavibe
+      SEED_SUPERADMIN_PASSWORD: development-only-superadmin
+      SEED_SUPERADMIN_TOTP_SECRET: DEVONLYTOTPSECRETFORLOCALHOST234
+      TOTP_ENCRYPTION_KEY: ZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQ=
+      API_PORT: '4000'
+      DATABASE_URL: postgres://andavibe_app:app_dev@localhost:5432/andavibe
+      DB_POOL_MAX: '5'
+      REDIS_URL: redis://localhost:6379
+      CORS_ORIGINS: http://localhost:3001
+      TRUST_PROXY: '0'
+      SESSION_COOKIE_NAME: av_session
+      CSRF_SECRET: development-only-csrf-secret-for-localhost
+      WEB_URL: http://localhost:3000
+      MAIL_TRANSPORT: memory
+      MAIL_FROM: AndaVibe <no-reply@andavibe.test>
+      MEDIA_TRANSPORT: memory
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Start PostgreSQL with PostGIS and Redis
+        run: docker compose up -d --wait db redis
+
+      - name: Migrate and seed the development database
+        run: pnpm db:migrate && pnpm db:seed
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @andavibe/admin exec playwright install --with-deps chromium
+
+      - name: Walkthroughs
+        run: pnpm e2e
