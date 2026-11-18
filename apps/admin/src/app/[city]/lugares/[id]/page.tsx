@@ -1,7 +1,7 @@
 'use client';
 
 import type { AdminPlace } from '@andavibe/shared';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorNotice, Loading } from '../../../../components/status';
 import { PlaceEditor } from '../../../../features/places/place-editor';
@@ -17,6 +17,7 @@ type PlaceState =
 /** /{city}/lugares/{id}: the form with the place as it was last saved. */
 export default function EditPlacePage() {
   const { city, id } = useParams<{ city: string; id: string }>();
+  const justCreated = useSearchParams().get('guardado') === '1';
   const catalogs = useCatalogs(city);
   const [state, setState] = useState<PlaceState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -61,6 +62,7 @@ export default function EditPlacePage() {
       city={city}
       place={state.place}
       catalogs={catalogs.state.catalogs}
+      initialNotice={justCreated ? messages.placeForm.saved : null}
     />
   );
 }

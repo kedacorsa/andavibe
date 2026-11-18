@@ -44,12 +44,14 @@ interface Props {
   /** Null for a place that does not exist yet. */
   place: AdminPlace | null;
   catalogs: Catalogs;
+  /** A message to show on arrival, such as the confirmation of the first save. */
+  initialNotice?: string | null;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The place form in one flow: data, texts, location, photos, preview and publishing. */
-export function PlaceEditor({ city, place: initial, catalogs }: Props) {
+export function PlaceEditor({ city, place: initial, catalogs, initialNotice = null }: Props) {
   const t = messages.placeForm;
   const router = useRouter();
   const base = `/v1/${encodeURIComponent(city)}/admin/places`;
@@ -57,7 +59,7 @@ export function PlaceEditor({ city, place: initial, catalogs }: Props) {
   const [draft, setDraft] = useState<PlaceDraft>(initial ? draftOf(initial) : emptyDraft());
   const [photos, setPhotos] = useState<PhotoDraft[]>(initial ? photosOf(initial) : []);
   const [busy, setBusy] = useState<PlaceAction | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice);
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState(false);
 
@@ -95,7 +97,8 @@ export function PlaceEditor({ city, place: initial, catalogs }: Props) {
     if (action === 'save' || !place) {
       const saved = await save();
       if (!place) {
-        router.replace(`/${city}/lugares/${saved.id}`);
+        // The confirmation travels with the address, since this screen is about to go.
+        router.replace(`/${city}/lugares/${saved.id}?guardado=1`);
         return t.saved;
       }
       show(saved);
