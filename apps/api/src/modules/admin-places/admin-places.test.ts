@@ -112,6 +112,9 @@ beforeAll(async () => {
   for (const slug of [CITY, OTHER]) await removeCityWithContent(migrator, slug);
   cityId = await createEmptyCity(migrator, CITY, 'active');
   otherId = await createEmptyCity(migrator, OTHER, 'active');
+  // The API caches each city slug's tenant id in Redis for 5 minutes. The city was just
+  // created again with a new id, so an entry from an earlier run must go first.
+  await resetRedis(deps);
   for (const [name, email] of Object.entries(EMAILS) as [keyof typeof EMAILS, string][]) {
     ids[name] = await createUser(migrator, { email, isSuperadmin: name === 'superadmin' });
   }
