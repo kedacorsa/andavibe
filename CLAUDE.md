@@ -105,3 +105,5 @@ El desarrollo es en Windows con PowerShell. Fallas ya conocidas:
 - La versión de Node se fija en `.nvmrc` en el sprint 0 y no se cambia sin anotarlo en `docs/decisiones.md`.
 - Con el repo en una ruta muy larga, los comandos con `pnpm --filter` (`db:migrate`, `db:seed`) fallan con `os error 3`: pnpm 12 supera el límite de 260 caracteres de Windows. Trabaja en una ruta corta.
 - Justo después de `winget install`, una terminal ya abierta no ve el programa nuevo en el `PATH`. Abre otra.
+- Al terminar, apaga siempre los servidores de desarrollo que levantaste (`pnpm dev`, o la API y el admin por separado) y los contenedores con `docker compose stop`. Confirma que los puertos 3000, 3001 y 4000 quedaron libres.
+- Antes de instalar o actualizar dependencias, apaga los servidores de desarrollo. Con `next dev` corriendo, el cambio en `node_modules` lo deja sin sus archivos y responde 500 hasta reiniciarlo (D-046).
