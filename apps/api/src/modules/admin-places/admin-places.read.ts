@@ -6,6 +6,7 @@ import {
   adminPlaceSummaryOutputSchema,
   getPublishMissing,
   type Locale,
+  type PlaceKind,
 } from '@andavibe/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../../app';
@@ -58,7 +59,9 @@ export async function listPanelPlaces(
 async function loadPlace(tx: Tx, id: string): Promise<AdminPlace | null> {
   const place = await findPlace(tx, id);
   if (!place) return null;
-  const [texts, photos] = await Promise.all([textsOf(tx, id), mediaOf(tx, id)]);
+  // One after another: a transaction runs on a single connection.
+  const texts = await textsOf(tx, id);
+  const photos = await mediaOf(tx, id);
   const textsIn = (locale: Locale) => {
     const row = texts.find((text) => text.locale === locale);
     return row
@@ -67,6 +70,7 @@ async function loadPlace(tx: Tx, id: string): Promise<AdminPlace | null> {
           summary: row.summary,
           whyGo: row.whyGo,
           howToGet: row.howToGet,
+          whatToDo: row.whatToDo,
           hoursText: row.hoursText,
           costText: row.costText,
           bestTime: row.bestTime,
@@ -89,6 +93,7 @@ async function loadPlace(tx: Tx, id: string): Promise<AdminPlace | null> {
     isIconic: place.isIconic,
     isFree: place.isFree,
     visitMinutes: place.visitMinutes,
+    travelMinutes: place.travelMinutes,
     websiteUrl: place.websiteUrl,
     publishedAt: place.publishedAt?.toISOString() ?? null,
     createdAt: place.createdAt.toISOString(),
@@ -96,6 +101,8 @@ async function loadPlace(tx: Tx, id: string): Promise<AdminPlace | null> {
     translations,
     media: photos,
     missing: getPublishMissing({
+      kind: place.kind as PlaceKind,
+      travelMinutes: place.travelMinutes,
       categoryId: place.categoryId,
       location,
       translations,

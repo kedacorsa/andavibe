@@ -30,6 +30,7 @@ const placeTextsInputSchema = z.strictObject({
   summary: optionalText(PLACE_SUMMARY_MAX),
   whyGo: optionalText(LONG_TEXT_MAX),
   howToGet: optionalText(LONG_TEXT_MAX),
+  whatToDo: optionalText(LONG_TEXT_MAX),
   hoursText: optionalText(SHORT_TEXT_MAX),
   costText: optionalText(SHORT_TEXT_MAX),
   bestTime: optionalText(SHORT_TEXT_MAX),
@@ -60,10 +61,20 @@ const placeFieldsSchema = {
     .max(500)
     .nullable()
     .optional(),
+  /** Minutes by car from the city. Getaways only (D-052). */
+  travelMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60)
+    .nullable()
+    .optional(),
 };
 
 /** A draft needs only its Spanish name; everything else can come later (D-036). */
 export const createPlaceInputSchema = z.strictObject({
+  /** Fixed at creation (D-053). Stops are created from the route editor. */
+  kind: z.enum(PLACE_KINDS).default('place'),
   translations: z.strictObject({
     es: placeTextsInputSchema.extend({ name: placeNameSchema }),
     en: placeTextsInputSchema.optional(),
@@ -116,6 +127,7 @@ export const adminPlaceTextsOutputSchema = z.object({
   summary: z.string().nullable(),
   whyGo: z.string().nullable(),
   howToGet: z.string().nullable(),
+  whatToDo: z.string().nullable(),
   hoursText: z.string().nullable(),
   costText: z.string().nullable(),
   bestTime: z.string().nullable(),
@@ -124,7 +136,7 @@ export const adminPlaceTextsOutputSchema = z.object({
 
 export const publishIssueSchema = z.object({
   path: z.string(),
-  code: z.enum(['required', 'real_photo_required']),
+  code: z.enum(['required', 'real_photo_required', 'min_stops', 'stop_not_published']),
 });
 
 export const adminPlaceMediaOutputSchema = z.object({
@@ -154,6 +166,7 @@ export const adminPlaceOutputSchema = z.object({
   isIconic: z.boolean(),
   isFree: z.boolean(),
   visitMinutes: z.number().int().nullable(),
+  travelMinutes: z.number().int().nullable(),
   websiteUrl: z.string().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

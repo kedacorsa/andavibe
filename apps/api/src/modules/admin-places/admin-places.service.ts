@@ -19,6 +19,7 @@ import {
   firstPublishedAt,
   insertPlace,
   isPlaceCategory,
+  isStopOfPublishedRoute,
   type PlaceInsert,
   type PlaceTextsValues,
   replacePlaceMedia,
@@ -31,12 +32,19 @@ import {
 } from './admin-places.repo';
 
 type FieldsInput = Omit<UpdatePlaceInput, 'slug' | 'translations'>;
+type Kind = AdminPlace['kind'];
 
 const invalid = (details: ErrorDetail[]) => new AppError('validation_failed', undefined, details);
 
-/** Category and zone must exist in the catalog and in this city; else 400 naming the field. */
-async function assertReferences(tx: Tx, fields: FieldsInput): Promise<void> {
+/**
+ * Category and zone must exist in the catalog and in this city; else 400 naming the field.
+ * The time from the city belongs to getaways only (D-052).
+ */
+async function assertReferences(tx: Tx, kind: Kind, fields: FieldsInput): Promise<void> {
   const details: ErrorDetail[] = [];
+  if (kind !== 'getaway' && fields.travelMinutes !== undefined && fields.travelMinutes !== null) {
+    details.push({ path: 'body.travelMinutes', code: 'not_allowed' });
+  }
   if (fields.categoryId && !(await isPlaceCategory(tx, fields.categoryId))) {
     details.push({ path: 'body.categoryId', code: 'invalid_reference' });
   }
@@ -57,6 +65,7 @@ function placeColumns(fields: FieldsInput): Partial<PlaceInsert> {
   if (fields.isFree !== undefined) columns.isFree = fields.isFree;
   if (fields.visitMinutes !== undefined) columns.visitMinutes = fields.visitMinutes;
   if (fields.websiteUrl !== undefined) columns.websiteUrl = fields.websiteUrl;
+  if (fields.travelMinutes !== undefined) columns.travelMinutes = fields.travelMinutes;
   return columns;
 }
 
@@ -117,7 +126,7 @@ async function insertWithFreeSlug(
   throw new AppError('conflict', 'No se encontró un slug libre');
 }
 
-/** Creates a draft. Only the Spanish name is needed (D-036). */
+/** Creates a draft of a place, getaway or stop. Only the Spanish name is needed (D-036, D-053). */
 export async function createPanelPlace(
   deps: Pick<AppDeps, 'db'>,
   tenant: TenantContext,
@@ -125,11 +134,12 @@ export async function createPanelPlace(
   input: CreatePlaceInput,
 ): Promise<AdminPlace> {
   return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
-    await assertReferences(tx, input);
+    const { kind, ...fields } = input;
+    await assertReferences(tx, kind, fields);
     const placeId = await insertWithFreeSlug(tx, slugify(input.translations.es.name), {
-      ...placeColumns(input),
+      ...placeColumns(fields),
       tenantId: tenant.id,
-      kind: 'place',
+      kind,
       status: 'draft',
       createdBy: actor.userId,
       updatedBy: actor.userId,
@@ -164,7 +174,7 @@ export async function updatePanelPlace(
         }
         if (await slugTaken(tx, slug, id)) throw new AppError('conflict', 'El slug ya existe');
       }
-      await assertReferences(tx, fields);
+      await assertReferences(tx, current.kind, fields);
       await updatePlaceRow(tx, id, {
         ...placeColumns(fields),
         ...(slug === undefined ? {} : { slug }),
@@ -252,6 +262,14 @@ export async function changePanelPlaceStatus(
       const current = await requirePlace(tx, id);
       if (!ALLOWED_FROM[transition].includes(current.status)) {
         throw new AppError('conflict', `No se puede ${transition} desde ${current.status}`);
+      }
+      // A published route keeps every stop published: take it out of the route first (D-052).
+      if (
+        current.status === 'published' &&
+        transition !== 'publish' &&
+        (await isStopOfPublishedRoute(tx, id))
+      ) {
+        throw new AppError('conflict', 'Es parada de una ruta publicada');
       }
       if (transition === 'publish') {
         if (current.missing.length > 0) {

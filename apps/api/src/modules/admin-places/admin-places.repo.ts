@@ -4,6 +4,8 @@ import {
   placeMedia,
   places,
   placeTranslations,
+  routes,
+  routeStops,
   type Tx,
   zones,
 } from '@andavibe/db';
@@ -18,7 +20,15 @@ export type PlaceTextsRow = typeof placeTranslations.$inferSelect;
 export type PlaceTextsValues = Partial<
   Pick<
     PlaceTextsRow,
-    'name' | 'summary' | 'whyGo' | 'howToGet' | 'hoursText' | 'costText' | 'bestTime' | 'safetyTip'
+    | 'name'
+    | 'summary'
+    | 'whyGo'
+    | 'howToGet'
+    | 'whatToDo'
+    | 'hoursText'
+    | 'costText'
+    | 'bestTime'
+    | 'safetyTip'
   >
 >;
 
@@ -215,3 +225,14 @@ export async function setStatus(
 
 /** Keeps the date of the first publication: it orders "newest" and locks the slug. */
 export const firstPublishedAt = sql`coalesce(${places.publishedAt}, now())`;
+
+/** Whether the place is a stop of a published route, which must keep it published (D-052). */
+export async function isStopOfPublishedRoute(tx: Tx, placeId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: routeStops.id })
+    .from(routeStops)
+    .innerJoin(routes, eq(routes.id, routeStops.routeId))
+    .where(and(eq(routeStops.placeId, placeId), eq(routes.status, 'published')))
+    .limit(1);
+  return rows.length > 0;
+}
