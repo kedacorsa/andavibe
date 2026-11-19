@@ -30,6 +30,7 @@ describe('BasicFields', () => {
   it('offers the categories and zones of the city, with the chosen one selected', () => {
     const html = renderToStaticMarkup(
       <BasicFields
+        kind="place"
         draft={draftWith((draft) => {
           draft.categoryId = 'c2';
         })}
@@ -53,6 +54,7 @@ describe('TextFields', () => {
   it('puts Spanish and English side by side, field by field', () => {
     const html = renderToStaticMarkup(
       <TextFields
+        kind="place"
         draft={draftWith((draft) => {
           draft.translations.es.summary = 'Un mirador';
         })}
@@ -103,7 +105,9 @@ describe('LocationField', () => {
 
 describe('PhotosField', () => {
   it('waits for the first save before offering photos', () => {
-    const html = renderToStaticMarkup(<PhotosField photos={[]} onChange={noop} sources={null} />);
+    const html = renderToStaticMarkup(
+      <PhotosField photos={[]} onChange={noop} sources={null} emptyText="Sin fotos" />,
+    );
 
     expect(html).toContain(t.photosAfterSave);
   });
@@ -111,6 +115,7 @@ describe('PhotosField', () => {
   it('shows the photos in order, marks the cover and limits the ends', () => {
     const html = renderToStaticMarkup(
       <PhotosField
+        emptyText="Sin fotos"
         photos={[photo('first', { isCover: true }), photo('second', { kind: 'illustration' })]}
         onChange={noop}
         sources={<p>sources</p>}

@@ -7,6 +7,8 @@ import { messages } from '../../lib/messages';
 /** Sections of a city, each with the permission that shows it (docs/05-permisos.md). */
 const SECTIONS: { path: string; label: string; action: Action }[] = [
   { path: 'lugares', label: messages.nav.places, action: 'content.viewDrafts' },
+  { path: 'escapadas', label: messages.nav.getaways, action: 'content.viewDrafts' },
+  { path: 'rutas', label: messages.nav.routes, action: 'content.viewDrafts' },
 ];
 
 interface Props {

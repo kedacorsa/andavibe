@@ -14,10 +14,15 @@ interface Props {
   busy: PlaceAction | null;
   canSave: boolean;
   onAction: (action: PlaceAction) => void;
+  /** The text of each pending item; places by default, routes give their own. */
+  describe?: (issue: PublishIssue) => string;
 }
 
 /** What publishing still needs, each item linked to its field (docs/04-pantallas.md). */
-export function PendingList({ missing }: Pick<Props, 'missing'>) {
+export function PendingList({
+  missing,
+  describe = issueText,
+}: Pick<Props, 'missing' | 'describe'>) {
   const t = messages.placeForm;
   return (
     <section aria-labelledby="pending-title" id="pending" tabIndex={-1} className="mb-4">
@@ -31,7 +36,7 @@ export function PendingList({ missing }: Pick<Props, 'missing'>) {
           {missing.map((issue) => (
             <li key={issue.path}>
               <a href={`#${fieldId(issue.path)}`} className="underline">
-                {issueText(issue)}
+                {describe(issue)}
               </a>
             </li>
           ))}
@@ -45,7 +50,7 @@ export function PendingList({ missing }: Pick<Props, 'missing'>) {
  * Status, what is missing, and the actions the status allows. Publish stays clickable with
  * things missing: it then points at the list instead of calling the API.
  */
-export function PublishPanel({ status, missing, dirty, busy, canSave, onAction }: Props) {
+export function PublishPanel({ status, missing, dirty, busy, canSave, onAction, describe }: Props) {
   const t = messages.placeForm;
   const working = busy !== null;
   return (
@@ -55,7 +60,9 @@ export function PublishPanel({ status, missing, dirty, busy, canSave, onAction }
         {messages.places.statuses[status ?? 'draft']}
         {dirty ? <span className="ml-2 text-cta">{t.unsaved}</span> : null}
       </p>
-      {status === 'archived' ? null : <PendingList missing={missing} />}
+      {status === 'archived' ? null : (
+        <PendingList missing={missing} {...(describe ? { describe } : {})} />
+      )}
       <div className="flex flex-wrap gap-2">
         {status === 'archived' ? null : (
           <Button

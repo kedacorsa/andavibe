@@ -1,6 +1,6 @@
 'use client';
 
-import type { AdminPlaceSummary } from '@andavibe/shared';
+import type { AdminPlaceSummary, PlaceKind } from '@andavibe/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/client';
 import { type PlaceFilters, placeListPath } from './place-list-query';
@@ -24,8 +24,8 @@ export type PlaceListState =
 
 const SEARCH_DELAY_MS = 300;
 
-/** The places of a city for the current filters, with "load more" paging. */
-export function usePlaceList(city: string, filters: PlaceFilters) {
+/** The places or getaways of a city for the current filters, with "load more" paging. */
+export function usePlaceList(city: string, filters: PlaceFilters, kind: PlaceKind = 'place') {
   const [state, setState] = useState<PlaceListState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const { status, q } = filters;
@@ -36,7 +36,7 @@ export function usePlaceList(city: string, filters: PlaceFilters) {
     // Waits for a pause in typing before asking, so each key is not a request.
     const timer = setTimeout(() => {
       void api
-        .get<Page>(placeListPath(city, { status, q }))
+        .get<Page>(placeListPath(city, { status, q }, undefined, kind))
         .then(({ data, page }): PlaceListState => ({
           status: 'ready',
           places: data,
@@ -53,7 +53,7 @@ export function usePlaceList(city: string, filters: PlaceFilters) {
       current = false;
       clearTimeout(timer);
     };
-  }, [city, status, q, attempt]);
+  }, [city, status, q, kind, attempt]);
 
   const reload = useCallback(() => {
     setAttempt((count) => count + 1);
@@ -64,7 +64,7 @@ export function usePlaceList(city: string, filters: PlaceFilters) {
     const shown = state;
     setState({ ...shown, loadingMore: true, moreError: null });
     void api
-      .get<Page>(placeListPath(city, { status, q }, shown.nextCursor ?? undefined))
+      .get<Page>(placeListPath(city, { status, q }, shown.nextCursor ?? undefined, kind))
       .then(({ data, page }): PlaceListState => ({
         status: 'ready',
         places: [...shown.places, ...data],
@@ -78,7 +78,7 @@ export function usePlaceList(city: string, filters: PlaceFilters) {
         moreError: error,
       }))
       .then(setState);
-  }, [city, status, q, state]);
+  }, [city, status, q, kind, state]);
 
   return { state, reload, loadMore };
 }
