@@ -20,7 +20,7 @@ export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 export const MEDIA_LICENSES = ['own', 'cc0', 'cc-by', 'cc-by-sa', 'permission'] as const;
 export type MediaLicense = (typeof MEDIA_LICENSES)[number];
 
-export const AUTH_TOKEN_KINDS = ['email_verify', 'password_reset'] as const;
+export const AUTH_TOKEN_KINDS = ['email_verify', 'password_reset', 'invite'] as const;
 export type AuthTokenKind = (typeof AUTH_TOKEN_KINDS)[number];
 
 export const OAUTH_PROVIDERS = ['google'] as const;
