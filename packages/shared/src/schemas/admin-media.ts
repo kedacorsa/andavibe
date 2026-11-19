@@ -32,6 +32,22 @@ export const registerMediaInputSchema = z.strictObject({
   altEn: z.string().trim().min(1).max(MEDIA_ALT_MAX),
 });
 
+/** Edits what was said about an image; nothing required can be emptied (D-048). */
+export const updateMediaInputSchema = z
+  .strictObject({
+    kind: z.enum(MEDIA_KINDS).optional(),
+    credit: z.string().trim().min(1).max(CREDIT_MAX).optional(),
+    license: z.enum(MEDIA_LICENSES).optional(),
+    sourceUrl: z
+      .url({ protocol: /^https?$/ })
+      .max(500)
+      .nullable()
+      .optional(),
+    altEs: z.string().trim().min(1).max(MEDIA_ALT_MAX).optional(),
+    altEn: z.string().trim().min(1).max(MEDIA_ALT_MAX).optional(),
+  })
+  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+
 export const adminMediaQuerySchema = paginationSchema.extend({
   kind: z.enum(MEDIA_KINDS).optional(),
 });
@@ -64,5 +80,6 @@ export const mediaLibraryItemSchema = z.object({
 });
 
 export type RegisterMediaInput = z.output<typeof registerMediaInputSchema>;
+export type UpdateMediaInput = z.output<typeof updateMediaInputSchema>;
 export type AdminMediaQuery = z.output<typeof adminMediaQuerySchema>;
 export type MediaLibraryItem = z.infer<typeof mediaLibraryItemSchema>;

@@ -6,6 +6,9 @@ import {
   type MediaLibraryItem,
   mediaLibraryItemSchema,
   type RegisterMediaInput,
+  type StaffRole,
+  type UpdateMediaInput,
+  can,
 } from '@andavibe/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../../app';
@@ -14,7 +17,16 @@ import type { SignedUpload, StoredImage } from '../../lib/cloudinary';
 import type { TenantContext } from '../../lib/context';
 import { decodeCursor, paginate } from '../../lib/cursor';
 import { AppError } from '../../lib/errors';
-import { insertMedia, listMedia, type MediaCursor, type MediaRow } from './media.repo';
+import {
+  deleteMedia,
+  findMedia,
+  insertMedia,
+  listMedia,
+  type MediaCursor,
+  mediaInUse,
+  type MediaRow,
+  updateMedia,
+} from './media.repo';
 
 const cursorSchema = z.object({ createdMs: z.number().min(0), id: z.uuid() });
 
@@ -124,4 +136,63 @@ export async function listMediaLibrary(
     id: last.row.id,
   }));
   return { data: items.map((item) => toItem(item.row)), page: { nextCursor, limit: query.limit } };
+}
+
+/** PATCH /media/{id}: credit, license, source, kind and alternative text (D-048). */
+export async function editMedia(
+  deps: Pick<AppDeps, 'db'>,
+  tenant: TenantContext,
+  actor: AuditActor,
+  id: string,
+  input: UpdateMediaInput,
+): Promise<MediaLibraryItem> {
+  return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
+    if (!(await findMedia(tx, id))) throw new AppError('not_found');
+    const row = await updateMedia(tx, id, input);
+    await recordAudit(tx, tenant.id, actor, {
+      action: 'media.update',
+      entityType: 'media',
+      entityId: id,
+      changes: input,
+    });
+    return toItem(row);
+  });
+}
+
+/**
+ * DELETE /media/{id}: only an image nobody uses. The editor deletes only the images they
+ * uploaded, checked against the session user (rule 4 of 05-permisos.md); admin and
+ * superadmin delete any. The row goes first; Cloudinary after the commit.
+ */
+export async function removeMedia(
+  deps: Pick<AppDeps, 'db' | 'media' | 'logger'>,
+  tenant: TenantContext,
+  actor: AuditActor & { role: StaffRole },
+  id: string,
+): Promise<void> {
+  const publicId = await deps.db.withTenant(
+    { tenantId: tenant.id, userId: actor.userId },
+    async (tx) => {
+      const row = await findMedia(tx, id);
+      if (!row) throw new AppError('not_found');
+      if (!can(actor.role, 'media.deleteAny') && row.createdBy !== actor.userId) {
+        throw new AppError('forbidden');
+      }
+      if (await mediaInUse(tx, id)) throw new AppError('conflict', 'La imagen está en uso');
+      await deleteMedia(tx, id);
+      await recordAudit(tx, tenant.id, actor, {
+        action: 'media.delete',
+        entityType: 'media',
+        entityId: id,
+        changes: { publicId: row.publicId },
+      });
+      return row.publicId;
+    },
+  );
+  await deps.media.destroy(publicId).catch((error: unknown) => {
+    deps.logger.warn(
+      { reason: error instanceof Error ? error.message : 'unknown' },
+      'deleted image was not removed from Cloudinary',
+    );
+  });
 }

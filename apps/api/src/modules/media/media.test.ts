@@ -29,6 +29,8 @@ const OTHER = 'test-media-other';
 const FOLDER = `andavibe/${CITY}`;
 const EMAILS = {
   editor: 'media-editor@andavibe.test',
+  secondEditor: 'media-second-editor@andavibe.test',
+  admin: 'media-admin@andavibe.test',
   otherEditor: 'media-other-editor@andavibe.test',
   visitor: 'media-visitor@andavibe.test',
   guide: 'media-guide@andavibe.test',
@@ -78,6 +80,8 @@ beforeAll(async () => {
     cookies[name] = `av_session=${token}`;
   }
   await addMembership(migrator, cityId, ids.editor, 'editor');
+  await addMembership(migrator, cityId, ids.secondEditor, 'editor');
+  await addMembership(migrator, cityId, ids.admin, 'admin');
   await addMembership(migrator, cityId, ids.guide, 'guide');
   await addMembership(migrator, otherId, ids.otherEditor, 'editor');
   server = await startServer(createApp(deps));
@@ -116,10 +120,15 @@ const credits = {
 };
 
 /** Pretends the browser uploaded this file to Cloudinary, then registers it. */
-function upload(name: string, image: StoredImage, fields: Record<string, unknown> = credits) {
+function upload(
+  name: string,
+  image: StoredImage,
+  fields: Record<string, unknown> = credits,
+  cookie = cookies.editor,
+) {
   const publicId = `${FOLDER}/${name}`;
   store.put(publicId, image);
-  return call('POST', base(), cookies.editor, { publicId, ...fields });
+  return call('POST', base(), cookie, { publicId, ...fields });
 }
 
 async function library(cookie = cookies.editor, city = CITY): Promise<Item[]> {
@@ -283,5 +292,80 @@ describe('GET /v1/{city}/admin/media', () => {
     expect(first.data[0]?.publicId).toBe(`${FOLDER}/page-b`);
     expect(second.data[0]?.publicId).toBe(`${FOLDER}/page-a`);
     expect(await library(cookies.otherEditor, OTHER)).toEqual([]);
+  });
+});
+
+describe('PATCH and DELETE /v1/{city}/admin/media/{id}', () => {
+  async function uploaded(name: string, cookie = cookies.editor): Promise<Item> {
+    const res = await upload(name, JPG, credits, cookie);
+    if (res.status !== 201) throw new Error(`upload failed with ${String(res.status)}`);
+    return ((await res.json()) as { data: Item }).data;
+  }
+
+  it('answers 401, 403 and 404 like every write', async () => {
+    const item = await uploaded('permisos-edicion');
+    const endpoints: [string, unknown][] = [
+      ['PATCH', { credit: 'Otra' }],
+      ['DELETE', undefined],
+    ];
+    for (const [method, body] of endpoints) {
+      expect((await call(method, `${base()}/${item.id}`, undefined, body)).status).toBe(401);
+      for (const who of ['visitor', 'guide', 'otherEditor'] as const) {
+        const res = await call(method, `${base()}/${item.id}`, cookies[who], body);
+        expect(res.status, `${who} ${method}`).toBe(403);
+      }
+      const other = await call(method, `${base(OTHER)}/${item.id}`, cookies.otherEditor, body);
+      expect(other.status, `other city ${method}`).toBe(404);
+    }
+  });
+
+  it('edits credit, license and alternative text, and never empties them', async () => {
+    const item = await uploaded('editable');
+
+    const edited = await call('PATCH', `${base()}/${item.id}`, cookies.secondEditor, {
+      credit: 'Luis Pérez',
+      license: 'cc-by',
+      altEn: 'Christ the King at dusk',
+    });
+    const emptied = await call('PATCH', `${base()}/${item.id}`, cookies.editor, { altEs: ' ' });
+
+    expect(edited.status).toBe(200);
+    expect(((await edited.json()) as { data: Item & { license: string } }).data).toMatchObject({
+      credit: 'Luis Pérez',
+      license: 'cc-by',
+    });
+    expect(emptied.status).toBe(400);
+  });
+
+  it('lets an editor delete only their own images; the admin deletes any', async () => {
+    const mine = await uploaded('propia');
+    const theirs = await uploaded('ajena', cookies.secondEditor);
+
+    const forbidden = await call('DELETE', `${base()}/${theirs.id}`, cookies.editor);
+    const own = await call('DELETE', `${base()}/${mine.id}`, cookies.editor);
+    const byAdmin = await call('DELETE', `${base()}/${theirs.id}`, cookies.admin);
+
+    expect(forbidden.status).toBe(403);
+    expect(own.status).toBe(204);
+    expect(byAdmin.status).toBe(204);
+    expect(store.destroyed).toEqual(expect.arrayContaining([mine.publicId, theirs.publicId]));
+    const left = (await library()).map((item) => item.id);
+    expect(left).not.toContain(mine.id);
+    expect(left).not.toContain(theirs.id);
+  });
+
+  it('refuses to delete an image in use', async () => {
+    const item = await uploaded('en-uso');
+    const place = await call('POST', `/v1/${CITY}/admin/places`, cookies.editor, {
+      translations: { es: { name: 'Con foto' } },
+    });
+    const { data } = (await place.json()) as { data: { id: string } };
+    await call('PUT', `/v1/${CITY}/admin/places/${data.id}/media`, cookies.editor, {
+      items: [{ mediaId: item.id, isCover: true }],
+    });
+
+    const res = await call('DELETE', `${base()}/${item.id}`, cookies.admin);
+
+    expect(res.status).toBe(409);
   });
 });
