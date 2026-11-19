@@ -110,6 +110,8 @@ export async function createReadCity(migrator: DbClient): Promise<ReadCity> {
         tenantId,
         publicId: 'test/read-city',
         width: 800,
+        format: 'jpg',
+        bytes: 1_000,
         height: 600,
         kind: 'photo',
         credit: 'Prueba',

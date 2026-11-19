@@ -7,6 +7,8 @@ import type { SessionContext } from './context';
 export const PUBLIC_SESSION_SECONDS = 30 * 24 * 60 * 60;
 export const STAFF_SESSION_SECONDS = 12 * 60 * 60;
 export const STAFF_IDLE_SECONDS = 2 * 60 * 60;
+/** A session waiting for its two-factor code lives this long (D-037). */
+export const PENDING_MFA_SECONDS = 10 * 60;
 // Writes are throttled: last_seen_at moves at most once a minute, a public renewal once a day.
 const TOUCH_EVERY_MS = 60 * 1000;
 const RENEW_WHEN_LEFT_MS = (PUBLIC_SESSION_SECONDS - 24 * 60 * 60) * 1000;
@@ -22,19 +24,35 @@ export interface NewSession {
   maxAgeSeconds: number;
 }
 
+/**
+ * Opens a session. `mfa` is 'pending' for staff who still owe their two-factor code, and
+ * 'verified' once they gave it; only a verified session reaches the panel (D-037).
+ */
 export async function createSession(
   db: Database,
-  input: { userId: string; staff: boolean; ip?: string; userAgent?: string },
+  input: {
+    userId: string;
+    staff: boolean;
+    mfa?: 'pending' | 'verified';
+    ip?: string;
+    userAgent?: string;
+  },
   now = new Date(),
 ): Promise<NewSession> {
   const token = randomBytes(32).toString('base64url');
-  const maxAgeSeconds = input.staff ? STAFF_SESSION_SECONDS : PUBLIC_SESSION_SECONDS;
+  const maxAgeSeconds =
+    input.mfa === 'pending'
+      ? PENDING_MFA_SECONDS
+      : input.staff
+        ? STAFF_SESSION_SECONDS
+        : PUBLIC_SESSION_SECONDS;
   await db.insert(sessions).values({
     userId: input.userId,
     tokenHash: hashToken(token),
     expiresAt: new Date(now.getTime() + maxAgeSeconds * 1000),
     lastSeenAt: now,
     idleTimeoutSeconds: input.staff ? STAFF_IDLE_SECONDS : null,
+    mfaVerifiedAt: input.mfa === 'verified' ? now : null,
     ip: input.ip ?? null,
     userAgent: input.userAgent?.slice(0, MAX_USER_AGENT) ?? null,
   });
@@ -62,6 +80,7 @@ export async function findSession(
       expiresAt: sessions.expiresAt,
       lastSeenAt: sessions.lastSeenAt,
       idleTimeoutSeconds: sessions.idleTimeoutSeconds,
+      mfaVerifiedAt: sessions.mfaVerifiedAt,
       userId: users.id,
       userStatus: users.status,
       isSuperadmin: users.isSuperadmin,
@@ -99,6 +118,7 @@ export async function findSession(
   return {
     session: {
       id: row.id,
+      mfaVerified: row.mfaVerifiedAt !== null,
       user: { id: row.userId, isSuperadmin: row.isSuperadmin, locale: row.locale },
     },
     renewedMaxAgeSeconds,

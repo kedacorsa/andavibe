@@ -84,7 +84,7 @@ export async function getRoute(
             slug: stop.placeSlug,
             kind: stop.placeKind,
             name: pickTranslation(stop.placeName, stop.defaultPlaceName).value ?? stop.placeSlug,
-            location: { lat: stop.location.lat, lng: stop.location.lng },
+            location: stop.location,
           },
           note: pickTranslation(stop.note, stop.defaultNote).value,
         })),

@@ -69,14 +69,14 @@ Cargando, vacío, error y sin resultados. Ninguna pantalla se da por terminada s
 
 ## Panel de administración: `apps/admin`
 
-Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. No se indexa en buscadores.
+Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto: sus textos viven en `src/messages/es.json`, sin archivo en inglés (D-040). No se indexa en buscadores.
 
 | Pantalla | Ruta | Quién entra |
 | --- | --- | --- |
 | Ingresar | `/ingresar` | Cualquiera con cuenta |
 | Doble factor | `/ingresar/verificar` | Admin, editor y superadmin |
 | Elegir ciudad | `/` | Quien tenga más de una ciudad |
-| Tablero | `/{city}` | Editor en adelante |
+| Tablero | `/{city}` | Editor en adelante. Llega en el sprint 3; hasta entonces `/{city}` lleva a `/{city}/lugares` (D-039) |
 | Lugares | `/{city}/lugares` | Editor en adelante |
 | Nuevo lugar | `/{city}/lugares/nuevo` | Editor en adelante |
 | Editar lugar | `/{city}/lugares/{id}` | Editor en adelante |
@@ -87,7 +87,7 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. N
 | Cola de revisión | `/{city}/agenda/revision` | Editor en adelante |
 | Pegar para extraer | `/{city}/agenda/extraer` | Editor en adelante |
 | Fuentes de agenda | `/{city}/agenda/fuentes` | Admin |
-| Medios | `/{city}/medios` | Editor en adelante |
+| Medios | `/{city}/medios` | Editor en adelante. Sprint 3; en el sprint 2 la biblioteca se usa desde el formulario de lugar |
 | Zonas | `/{city}/zonas` | Admin |
 | Equipo | `/{city}/equipo` | Admin |
 | Estadísticas | `/{city}/estadisticas` | Admin |
@@ -96,12 +96,14 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto. N
 | Ciudades | `/plataforma/ciudades` | Superadmin |
 | Categorías | `/plataforma/categorias` | Superadmin |
 
+El panel habla con la API desde el navegador, con la cookie de sesión y el token CSRF (`src/lib/api.ts`). Cada pantalla se muestra solo a quien le toca: sin sesión se va a `/ingresar`; con contraseña pero sin código, a `/ingresar/verificar`, que la primera vez muestra el QR para configurar la app autenticadora; una cuenta sin rol de editor o admin ve "Tu cuenta no tiene acceso al panel". Quien tiene una sola ciudad salta el selector y entra directo a ella. Una ciudad que no existe se ve igual que una en la que no se tiene rol. Esto es comodidad: quien decide es la API. Cada pantalla del panel tiene estado de carga, de vacío y de error. El error dice qué pasó según el código de la API y ofrece la salida que sirve: volver a ingresar si se perdió la sesión, volver atrás si la respuesta no va a cambiar (por ejemplo, un lugar que no existe) y reintentar en lo demás.
+
 ### Qué debe lograr el admin
 
 Un editor que no programa debe poder crear y publicar un lugar completo sin ayuda. Para eso:
 
-- **Formulario de lugar en un solo flujo:** datos básicos, textos en español e inglés lado a lado, ubicación con un pin que se arrastra en el mapa, fotos con crédito y licencia.
-- **Traducción asistida:** un botón propone el texto en inglés a partir del español; el editor lo revisa y lo guarda. Nunca se publica una traducción sin que alguien la vea.
+- **Formulario de lugar en un solo flujo:** datos básicos, textos en español e inglés lado a lado, ubicación con un pin que se arrastra en el mapa (o latitud y longitud escritas, si el mapa no carga), fotos con crédito y licencia.
+- **Traducción asistida (sprint 6):** un botón propone el texto en inglés a partir del español; el editor lo revisa y lo guarda. Nunca se publica una traducción sin que alguien la vea. Depende del proveedor de IA (D-039).
 - **Guardado como borrador** en cualquier momento, aunque falten campos.
 - **Lista de pendientes para publicar:** el botón "Publicar" muestra qué falta, con enlace a cada campo.
 - **Vista previa** de la ficha tal como se verá en la web, en ambos idiomas.
@@ -109,6 +111,10 @@ Un editor que no programa debe poder crear y publicar un lugar completo sin ayud
 - **Cola de revisión de eventos:** aprobar, corregir o rechazar con un clic, viendo la fuente original al lado.
 - **Confirmación** antes de archivar o despublicar.
 - **Mensajes claros** al guardar y al fallar. Nada de errores técnicos crudos.
+
+### Formulario de lugar
+
+`/{city}/lugares/nuevo` muestra el formulario vacío; el primer "Guardar borrador" crea el lugar con solo el nombre en español y lleva a `/{city}/lugares/{id}`, donde se retoma. Las fotos se agregan después de ese primer guardado: se eligen de la biblioteca de la ciudad o se suben con crédito, licencia y tipo, y la primera queda de portada. La lista "Falta para publicar" se calcula con lo que hay en pantalla, guardado o no, con la misma regla de la API, y cada pendiente enlaza a su campo. "Publicar" guarda primero y luego publica; con pendientes, lleva a la lista en vez de llamar a la API. La vista previa muestra la ficha en los dos idiomas con lo que hay en pantalla. Sin `NEXT_PUBLIC_MAPBOX_TOKEN` no hay mapa y las coordenadas se escriben; sin `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` las fotos se ven como un recuadro con su crédito.
 
 ### Tablero
 

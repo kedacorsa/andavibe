@@ -24,7 +24,7 @@ import {
 } from '../../../tests/helpers';
 import { type AppDeps, createApp } from '../../app';
 import type { MemoryMailer } from '../../lib/mailer';
-import { hashToken, PUBLIC_SESSION_SECONDS, STAFF_SESSION_SECONDS } from '../../lib/sessions';
+import { hashToken, PENDING_MFA_SECONDS, PUBLIC_SESSION_SECONDS } from '../../lib/sessions';
 
 const PASSWORD = 'a-good-test-password';
 const EMAILS = {
@@ -110,6 +110,7 @@ describe('POST /v1/auth/login', () => {
         locale: 'es',
         isSuperadmin: false,
         emailVerified: false,
+        mfa: 'not_required',
         cities: [],
       },
     });
@@ -119,23 +120,26 @@ describe('POST /v1/auth/login', () => {
     expect(cookie).toMatch(/SameSite=Lax/);
   });
 
-  it('gives a member a 12-hour session and lists their cities', async () => {
+  it('gives an editor a 10-minute session that still owes two-factor, and lists their cities', async () => {
     const res = await post('/v1/auth/login', { email: EMAILS.editor, password: PASSWORD });
-    const body = (await res.json()) as { data: { cities: unknown } };
+    const body = (await res.json()) as { data: { cities: unknown; mfa: string } };
 
-    expect(res.headers.get('set-cookie')).toContain(`Max-Age=${String(STAFF_SESSION_SECONDS)}`);
+    expect(res.headers.get('set-cookie')).toContain(`Max-Age=${String(PENDING_MFA_SECONDS)}`);
+    expect(body.data.mfa).toBe('setup_required');
     expect(body.data.cities).toEqual([{ slug: 'cali', name: 'Cali', role: 'editor' }]);
   });
 
-  it('lets the dev superadmin in with the seed password, on a staff session', async () => {
+  it('lets the dev superadmin in with the seed password, pending its two-factor code', async () => {
     const res = await post('/v1/auth/login', {
       email: 'superadmin@andavibe.test',
       password: TEST_SUPERADMIN_PASSWORD,
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ data: { isSuperadmin: true } });
-    expect(res.headers.get('set-cookie')).toContain(`Max-Age=${String(STAFF_SESSION_SECONDS)}`);
+    expect(await res.json()).toMatchObject({
+      data: { isSuperadmin: true, mfa: 'verify_required' },
+    });
+    expect(res.headers.get('set-cookie')).toContain(`Max-Age=${String(PENDING_MFA_SECONDS)}`);
   });
 
   it.each([

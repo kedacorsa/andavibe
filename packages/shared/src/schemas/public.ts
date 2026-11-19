@@ -88,6 +88,8 @@ export const cityConfigOutputSchema = tenantSummaryOutputSchema.extend({
 });
 
 export const categoryOutputSchema = z.object({
+  // The panel sends it as categoryId (D-045).
+  id: z.uuid(),
   slug: z.string(),
   kind: z.enum(CATEGORY_KINDS),
   icon: z.string().nullable(),
@@ -96,6 +98,7 @@ export const categoryOutputSchema = z.object({
 });
 
 export const zoneOutputSchema = z.object({
+  id: z.uuid(),
   slug: z.string(),
   name: z.string(),
   fallback: z.boolean(),

@@ -209,7 +209,8 @@ describe('GET /v1/{city}/places', () => {
       expect(first.cache).toBe('MISS');
       expect(second.cache).toBe('HIT');
       expect(second.body).toEqual(first.body);
-      expect(await deps.redis.keys('cali:en:places:*')).toHaveLength(1);
+      // Under the city's content version (D-043).
+      expect(await deps.redis.keys('cali:en:c*:places:*')).toHaveLength(1);
     } finally {
       await migrator.withTenant({ tenantId: await caliId() }, (tx) =>
         tx.execute(
@@ -268,10 +269,11 @@ describe('GET /v1/{city}/places/{slug}', () => {
     expect(res.body).toMatchObject({ error: { code: 'not_found' } });
   });
 
-  it('keeps the page 1 hour in Redis under city:locale:place:slug', async () => {
+  it('keeps the page 1 hour in Redis under city:locale:version:place:slug', async () => {
     await get('/v1/cali/places/cristo-rey?locale=en');
+    const [key] = await deps.redis.keys('cali:en:c*:place:cristo-rey');
 
-    expect(await deps.redis.ttl('cali:en:place:cristo-rey')).toBeGreaterThan(3500);
+    expect(await deps.redis.ttl(key ?? 'missing')).toBeGreaterThan(3500);
   });
 });
 

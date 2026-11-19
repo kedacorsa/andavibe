@@ -15,6 +15,116 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-048. Texto alternativo obligatorio al subir una imagen
+Fecha: 2026-11-17
+Estado: Vigente
+Decisión: `POST /v1/{city}/admin/media` exige `altEs` y `altEn`, sin vacíos, además del crédito y la licencia. El formulario de subida del panel los pide en los dos idiomas y no deja subir sin ellos. Las columnas `alt_es` y `alt_en` siguen aceptando nulo, por las filas que ya existen; editarlas llega con `PATCH /media` en el sprint 3.
+Motivo: `04-pantallas.md` pide texto alternativo en toda imagen de la web, y la web los lee de `media` desde el sprint 4. Pedirlo al subir evita fotos publicadas sin él. La regla vive en la API, no solo en el formulario.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Cambia `registerMediaInputSchema` en `packages/shared`.
+
+## D-047. Aviso alto de picomatch aceptado en desarrollo
+Fecha: 2026-11-17
+Estado: Vigente. Revisión: 2026-12-17
+Decisión: Se acepta GHSA-fc5q-39xc-vjpf, un ReDoS de severidad alta en `picomatch <=4.0.7`. Se ignora solo ese aviso, en `auditConfig.ignoreGhsas` de `pnpm-workspace.yaml`; nunca toda la severidad ni todo el paquete. Cualquier otro aviso alto o crítico, también de `picomatch`, sigue haciendo fallar el CI.
+Motivo: No hay versión corregida, así que no se arregla actualizando. Llega por un solo camino: `vitest > vite / tinyglobby > fdir > picomatch`, y `vitest` es dependencia de desarrollo en los seis paquetes del workspace. `pnpm why picomatch --prod --recursive` no lo encuentra en ninguno; como control, la misma orden sí encuentra `zod` en la API y no encuentra `vitest`. No llega a lo que se despliega: ni la API, ni la web, ni el admin en producción. El ataque necesita un patrón de glob armado por quien ataca, y los de las pruebas los escribe el proyecto.
+Consecuencias: `pnpm audit` lo muestra como "1 ignored". Dependabot avisa cuando salga el parche; entonces se actualiza y se quita la excepción. Si el 2026-12-17 sigue sin parche, se vuelve a evaluar, y la decisión se renueva o se reemplaza.
+
+## D-046. Recorridos de Playwright en su propio job de CI
+Fecha: 2026-11-17
+Estado: Vigente
+Decisión: Los recorridos viven en `apps/admin/e2e` y corren con `pnpm e2e`, fuera de `pnpm test`, porque necesitan un navegador y los dos servidores arriba. En local reutilizan `pnpm dev` y la base de desarrollo, con el superadmin del seed y su doble factor; cada recorrido archiva al final lo que publicó. En CI corren en un job `e2e` aparte: levanta PostgreSQL y Redis, migra y siembra la base de desarrollo, instala Chromium y arranca la API y el build de producción del admin. Si un recorrido falla, el job guarda el reporte y las trazas de Playwright como artefacto por 7 días, con `actions/upload-artifact` fijado por SHA. El primer recorrido es el del sprint 2: ingresar con doble factor, crear un lugar, guardarlo como borrador, retomarlo, completarlo y publicarlo.
+Motivo: `06-convenciones.md` pide recorridos con Playwright y el sprint 2 exige el de crear y publicar un lugar. En un job aparte no frenan ni ensucian las pruebas de cada paquete, y el build de producción del admin, que antes no corría en CI, queda probado de paso.
+Consecuencias: Actualizados `06-convenciones.md` y el README. El CI usa los mismos valores de desarrollo de los `.env.example`, que solo sirven contra servicios locales (D-016). Instalar dependencias con `pnpm dev` corriendo puede dejar a Next.js sin sus archivos, porque `@playwright/test` cambia la carpeta de `next` en `node_modules`: después de un `pnpm install` hay que reiniciar `pnpm dev`.
+
+## D-045. Categorías y zonas públicas devuelven su id
+Fecha: 2026-11-10
+Estado: Vigente
+Decisión: `GET /v1/{city}/categories` y `GET /v1/{city}/zones` agregan `id` a cada elemento.
+Motivo: El formulario de lugar del panel manda `categoryId` y `zoneId`, y los únicos listados que existen devolvían solo `slug` y nombre. Se comparó con que el panel usara slugs, lo que obligaba a cambiar los endpoints de lugares ya construidos, y con un endpoint nuevo solo para el panel. Los id no son secretos: no dan acceso a nada, porque cada escritura valida sesión, rol y ciudad.
+Consecuencias: Actualizado `03-api.md`. Cambian `categoryOutputSchema` y `zoneOutputSchema` en `packages/shared`.
+
+## D-044. Las rutas fijas del admin son slugs reservados
+Fecha: 2026-11-10
+Estado: Vigente
+Decisión: `RESERVED_CITY_SLUGS` suma las rutas fijas de primer nivel del admin: `ingresar`, que ya existe, y `plataforma`, que llega en el sprint 3. Una prueba del admin recorre `apps/admin/src/app` y falla si aparece una carpeta de ruta fija que no esté en la lista.
+Motivo: En el admin la ciudad es el primer segmento de la ruta (`/{city}/...`). Una ciudad llamada `ingresar` o `plataforma` quedaría tapada por la ruta fija y nadie podría abrir su panel. Sin la prueba, cada pantalla fija nueva volvería a abrir el mismo hueco sin que nadie lo note.
+Consecuencias: Actualizado `02-modelo-de-datos.md`. Todavía nada crea ciudades fuera del seed; el endpoint del sprint 3 debe rechazar estos slugs. La web tendrá el mismo caso con sus páginas sin ciudad (`/{locale}/cuenta`, `/{locale}/acerca` y las demás de `04-pantallas.md`): se resuelve al construirlas, en los sprints 4 y 5.
+
+## D-043. Invalidación de caché con una versión de contenido por ciudad
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Las claves de Redis de lugares y rutas, en listas y fichas, llevan la versión de contenido de la ciudad: `cali:es:c7:places:{huella}`. La versión vive en `cali:content-version`. Publicar, despublicar, archivar o editar algo publicado le hace `INCR` después de que la transacción guarda el cambio. Editar un borrador no la sube. Si Redis falla al leer la versión, la lectura va a la base sin caché. Si falla el `INCR`, se registra en el log y las entradas vencen por TTL (10 minutos en listas, una hora en fichas). Categorías, zonas y configuración de ciudad no llevan versión: cambian por sus propios endpoints, en el sprint 3.
+Motivo: Las claves de listas llevan una huella de la consulta, así que no se sabe cuáles borrar. Borrar por patrón con `SCAN` recorre todo Redis, tarda más mientras más crece el caché y no es atómico: una lectura que llega en medio puede volver a guardar el dato viejo. Con la versión, invalidar es un solo `INCR` y el costo es un `GET` más por lectura pública. Se usa una sola versión para lugares y rutas porque la ficha de una ruta muestra sus paradas y la de un lugar, sus rutas: con versiones separadas habría que saber qué rutas incluyen cada lugar. Los cambios públicos son de editores, pocos al día, así que vaciar más de lo justo cuesta poco.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. La revalidación de la web sigue en el sprint 4 (D-039).
+
+## D-042. El panel tiene su propio tope por IP
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: `/v1/{city}/admin` y `/v1/admin` salen del tope público de 120 por minuto por IP. En su lugar llevan un tope por IP de 1.200 por minuto, que corre antes de buscar la sesión, y después el de 300 por minuto por usuario. El resto de `/v1` sigue con el tope público.
+Motivo: Con el tope público delante, un editor llegaba a 120 y nunca a sus 300, y un equipo detrás de una sola IP de oficina compartía esas 120. Quitar el tope por IP del todo tampoco sirve: cada cookie, aunque sea inventada, obliga a buscar la sesión en la base, y sin tope por IP alguien podría cargar la base con cookies falsas.
+Consecuencias: Actualizado `03-api.md` (orden de middlewares y tabla de topes). Una prueba manda muchas peticiones con cookies inventadas desde una IP y confirma que terminan en 429 sin seguir consultando la base. El valor se ajusta con la prueba de carga del sprint 7.
+
+## D-041. CI resistente a fallas de red y con runner fijo
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- La auditoría de dependencias corre con `.github/scripts/audit-with-retry.sh`: hasta 3 intentos, con 15 y 30 segundos de espera, solo si la salida muestra un error de red (`ERR_PNPM_AUDIT_BAD_RESPONSE`, que pnpm da cuando no pudo consultar el registro, o códigos como `ECONNRESET` y `ETIMEDOUT`). Si la salida dice que encontró vulnerabilidades, o el error es de otro tipo, falla en el primer intento. Una prueba del script, con una auditoría falsa, corre en el CI antes de la auditoría.
+- El escaneo de secretos pasa a su propio job, `secrets`, que no depende del otro: una falla de red en la auditoría, o cualquier otra falla, ya no lo salta. La descarga de gitleaks también se reintenta (`curl --retry 3`), y su suma SHA-256 se sigue verificando.
+- Los dos jobs corren en `ubuntu-24.04` en lugar de `ubuntu-latest`.
+Motivo: Una falla momentánea del registro de npm ponía el CI en rojo sin que hubiera un problema real, y como el escaneo era el último paso del mismo job, esa falla lo dejaba sin correr. Con `ubuntu-latest`, el paso de GitHub a Ubuntu 26 cambiaría la imagen del CI sin aviso; con la versión fija, ese cambio se hace a propósito, en su propia rama.
+Consecuencias: Actualizados `.github/workflows/ci.yml` y `06-convenciones.md`. El cierre del sprint revisa que los dos jobs estén en verde. Cuando GitHub anuncie que retira `ubuntu-24.04`, se abre una tarea para pasar a la versión siguiente.
+
+## D-040. Dependencias del admin del sprint 2 y admin solo en español
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Se agregan:
+- `tailwindcss` (con su integración de PostCSS) en `apps/admin`: el estilo que ya pedía `01-arquitectura.md`.
+- `mapbox-gl` en `apps/admin`: el pin que se arrastra en el formulario de lugar, cargado solo en esa pantalla.
+- `@playwright/test`: los recorridos de `06-convenciones.md`, empezando por crear y publicar un lugar.
+- `qrcode` en `apps/admin`, con sus tipos `@types/qrcode`: dibuja en el navegador el QR del secreto de doble factor, sin enviarlo a un tercero.
+No se agregan librerías para el TOTP ni para la firma de Cloudinary: se escriben con `node:crypto` y `fetch`, con pruebas (D-037, D-038). El admin no usa librería de i18n: sigue con su `messages.ts` y solo `es.json`, porque en el piloto su interfaz es solo en español (`04-pantallas.md`). Se borra `apps/admin/src/messages/en.json`.
+Motivo: Son las piezas que no conviene escribir a mano. El TOTP y la firma son pocas líneas, fáciles de probar con vectores conocidos.
+Consecuencias: Versiones fijas en cada `package.json`. Queda decidida la librería de i18n del admin; la de la web sigue abierta hasta el sprint 4. La regla 3 de `CLAUDE.md` aclara que el admin es solo en español en el piloto.
+
+## D-039. Alcance movido fuera del sprint 2
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- El tablero (`/{city}`) pasa al sprint 3. Hasta entonces `/{city}` lleva a `/{city}/lugares`.
+- La pantalla de medios y los endpoints `PATCH /media/{id}` y `DELETE /media/{id}` pasan al sprint 3. En el sprint 2 la biblioteca se usa desde el formulario de lugar.
+- La traducción asistida pasa al sprint 6, porque depende del proveedor de IA que se elige ahí.
+- La llamada de la API a la revalidación de la web pasa al sprint 4, cuando exista ese endpoint. En el sprint 2 la invalidación es solo en Redis.
+Motivo: Ninguna de estas piezas está en las tareas del sprint 2, y dos dependen de cosas que aún no existen (el proveedor de IA y la web).
+Consecuencias: Actualizados `09-backlog.md` (sprints 2, 3, 4 y 6), `04-pantallas.md` y `03-api.md`.
+
+## D-038. Subida de imágenes: formatos, tope y verificación
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Solo JPG, PNG y WebP, de hasta 10 MB. `POST /media/sign` firma la subida con la carpeta `andavibe/{city}` y los formatos permitidos. `POST /media` no confía en lo que diga el navegador: pide a Cloudinary el formato, el tamaño y las medidas reales, rechaza con 400 lo que no cumpla y borra esa imagen de Cloudinary, y rechaza un `publicId` fuera de la carpeta de la ciudad. `media` guarda `format` y `bytes`, con `CHECK`. La firma y las llamadas a Cloudinary se escriben a mano con `node:crypto` y `fetch`, detrás de una interfaz con una versión falsa para las pruebas, como el `mailer`.
+Motivo: El plano pedía un tope de tamaño sin fijarlo. Con subida directa, la API no ve el archivo; la única forma segura de hacer cumplir el control 16 es verificar contra Cloudinary al registrar. La carpeta por ciudad impide registrar en Cali una imagen subida para otra ciudad.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md`, `07-seguridad.md` y `10-contenido.md`. Variables nuevas en `apps/api`: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y `MEDIA_TRANSPORT` (`cloudinary`, o `memory` para pruebas y para trabajar en local sin cuenta; producción exige `cloudinary`). Migración `0007` para las columnas de `media`: las filas que ya existían, como los medios de prueba del seed, quedan con `jpg` y 0 bytes.
+
+## D-037. Doble factor: flujo, almacenamiento y reinicio
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión:
+- Obligatorio para admin, editor y superadmin. TOTP de RFC 6238 escrito a mano con `node:crypto`: SHA-1, seis dígitos, pasos de 30 segundos, ventana de ±1 paso y comparación en tiempo constante. Se prueba con los vectores del RFC.
+- La sesión gana `mfa_verified_at`. El inicio de sesión con contraseña deja una sesión sin verificar que vence a los 10 minutos; todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required` hasta validar el código. Al validarlo, la sesión toma la duración de D-029 y cambia de token.
+- `users` gana `totp_enabled_at` y `totp_last_step`: el secreto sin confirmar se puede regenerar, y un código ya aceptado no sirve otra vez.
+- El secreto se guarda cifrado con AES-256-GCM y la llave `TOTP_ENCRYPTION_KEY` de `apps/api`.
+- Tope de 5 códigos errados por 15 minutos por cuenta, con espera creciente.
+- Sin códigos de recuperación en el piloto. El script `pnpm db:reset-2fa <correo>` de `packages/db`, que corre con `DATABASE_MIGRATOR_URL`, borra el secreto, cierra las sesiones de esa cuenta y deja una fila en `admin_audit_log` con `actor_id` nulo y la acción `user.reset_2fa`.
+- `packages/db/.env.example` lleva `SEED_SUPERADMIN_TOTP_SECRET` y la misma `TOTP_ENCRYPTION_KEY` de desarrollo de la API. El seed deja al superadmin con el doble factor activo, para el uso local y Playwright. Esos valores solo sirven contra `localhost` (D-016).
+Motivo: `03-api.md` listaba los endpoints sin definir el flujo, el estado de la sesión ni cómo se evita reutilizar un código. Cambiar el token al validar evita que una sesión robada antes del segundo paso gane acceso al panel.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `07-seguridad.md`. Migración `0005` para `sessions` y `users`. Código de error nuevo `mfa_required` en `packages/shared`. El TOTP y el cifrado viven en `packages/shared` como `@andavibe/shared/totp` y `@andavibe/shared/secret-box`: solo para Node, fuera de la raíz del paquete para que no lleguen a los paquetes del navegador, y así los usan la API, el seed y luego Playwright. Los topes con espera creciente del inicio de sesión y del doble factor comparten `lib/blocking-limit.ts` en la API.
+
+## D-036. Borradores incompletos y regla de publicación de lugares
+Fecha: 2026-10-22
+Estado: Vigente
+Decisión: Un lugar se crea con solo el nombre en español; el slug sale de ese nombre y solo se puede cambiar mientras el lugar nunca se ha publicado. `places.category_id` y `places.location` aceptan nulo, con un `CHECK` que los exige fuera de `draft`. Para publicar se exigen los obligatorios de la ficha de `10-contenido.md`, en español y en inglés: nombre, resumen, "por qué ir" y "cómo llegar"; además categoría, ubicación y una portada que sea foto real. Lo verifica `getPublishMissing` en `packages/shared`, que usan la API (422 con `details`) y el admin (lista de pendientes y `missing` en el detalle).
+Motivo: La base exigía categoría y ubicación desde la creación, lo que contradecía "guardado como borrador en cualquier momento". `02-modelo-de-datos.md` y `10-contenido.md` daban dos reglas de publicación distintas.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`. Migración `0006` para `places`. Las escapadas suman sus campos propios en el sprint 3.
+
 ## D-035. Una rama por tarea y un PR por sprint
 Fecha: 2026-10-21
 Estado: Vigente
@@ -301,7 +411,7 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Librería de i18n para `admin` y `web` | Sprints 2 y 4 | |
+| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |

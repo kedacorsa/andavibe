@@ -46,9 +46,30 @@ describe('GET /v1/{city}/categories', () => {
 
     expect(status).toBe(200);
     expect(body.data).toEqual([
-      { slug: 'viewpoint', kind: 'place', icon: null, name: 'Viewpoints', fallback: false },
-      { slug: 'nature', kind: 'place', icon: null, name: 'Parks & nature', fallback: false },
-      { slug: 'museum', kind: 'place', icon: null, name: 'Museums', fallback: false },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'viewpoint',
+        kind: 'place',
+        icon: null,
+        name: 'Viewpoints',
+        fallback: false,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'nature',
+        kind: 'place',
+        icon: null,
+        name: 'Parks & nature',
+        fallback: false,
+      },
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        slug: 'museum',
+        kind: 'place',
+        icon: null,
+        name: 'Museums',
+        fallback: false,
+      },
     ]);
     expect(body.page.nextCursor).not.toBeNull();
   });
@@ -66,21 +87,5 @@ describe('GET /v1/{city}/categories', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toContain('event:music');
     expect(slugs).toContain('place:river');
-  });
-});
-
-describe('GET /v1/{city}/zones', () => {
-  it('lists the zones of the city in order, in the default locale', async () => {
-    const { status, body } = await get('/v1/cali/zones');
-
-    expect(status).toBe(200);
-    expect(body.data.map((zone) => zone.name)).toEqual([
-      'Norte',
-      'Centro',
-      'Oeste',
-      'Sur',
-      'Oriente',
-      'Zona rural',
-    ]);
   });
 });

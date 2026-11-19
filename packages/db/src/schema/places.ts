@@ -15,6 +15,8 @@ import {
 import {
   CONTENT_STATUSES,
   LOCALES,
+  MAX_MEDIA_BYTES,
+  MEDIA_FORMATS,
   MEDIA_KINDS,
   MEDIA_LICENSES,
   PLACE_KINDS,
@@ -73,11 +75,10 @@ export const places = pgTable(
       .references(() => tenants.id),
     slug: text('slug').notNull(),
     kind: text('kind').notNull().default('place'),
-    categoryId: uuid('category_id')
-      .notNull()
-      .references(() => categories.id),
+    // Category and location may be missing while the place is a draft (D-036).
+    categoryId: uuid('category_id').references(() => categories.id),
     zoneId: uuid('zone_id'),
-    location: geographyPoint('location').notNull(),
+    location: geographyPoint('location'),
     address: text('address'),
     isIconic: boolean('is_iconic').notNull().default(false),
     isFree: boolean('is_free').notNull().default(false),
@@ -101,6 +102,10 @@ export const places = pgTable(
     check('places_kind_check', oneOf(t.kind, PLACE_KINDS)),
     check('places_status_check', oneOf(t.status, CONTENT_STATUSES)),
     check('places_travel_minutes_check', sql`${t.travelMinutes} IS NULL OR ${t.kind} = 'getaway'`),
+    check(
+      'places_complete_unless_draft_check',
+      sql`${t.status} = 'draft' OR (${t.categoryId} IS NOT NULL AND ${t.location} IS NOT NULL)`,
+    ),
     index('places_tenant_status_kind_idx').on(t.tenantId, t.status, t.kind),
     index('places_location_idx').using('gist', t.location),
     tenantIsolation(t.tenantId),
@@ -152,6 +157,9 @@ export const media = pgTable(
     publicId: text('public_id').notNull(),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
+    // Confirmed with Cloudinary when the image is registered, never taken from the browser (D-038).
+    format: text('format').notNull(),
+    bytes: integer('bytes').notNull(),
     kind: text('kind').notNull(),
     // Without credit and license an image is not stored.
     credit: text('credit').notNull(),
@@ -166,6 +174,8 @@ export const media = pgTable(
     unique('media_tenant_public_id_unique').on(t.tenantId, t.publicId),
     unique('media_tenant_id_unique').on(t.tenantId, t.id),
     check('media_kind_check', oneOf(t.kind, MEDIA_KINDS)),
+    check('media_format_check', oneOf(t.format, MEDIA_FORMATS)),
+    check('media_bytes_check', sql`${t.bytes} BETWEEN 0 AND ${sql.raw(String(MAX_MEDIA_BYTES))}`),
     check('media_license_check', oneOf(t.license, MEDIA_LICENSES)),
     check('media_credit_check', sql`btrim(${t.credit}) <> ''`),
     tenantIsolation(t.tenantId),

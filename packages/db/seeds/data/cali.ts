@@ -169,6 +169,8 @@ export function testMediaFor(placeSlug: string) {
     publicId: `andavibe-dev/test/${placeSlug}`,
     width: 1600,
     height: 1067,
+    format: 'jpg',
+    bytes: 250_000,
     kind: 'photo' as const,
     credit: 'MEDIO DE PRUEBA. Solo desarrollo, reemplazar por una foto real',
     license: 'own' as const,

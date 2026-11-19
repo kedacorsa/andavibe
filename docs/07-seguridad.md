@@ -12,7 +12,7 @@ Dos puntos de la lista original vienen pensados para apps donde el navegador hab
 | 2 | Eliminar secretos de git | `.env` ignorado desde el primer commit; escaneo de secretos con gitleaks en CI y antes de cada commit con lefthook. Los valores de `.env.example` solo valen contra `localhost` (D-016) | 0 | El escaneo corre sobre todo el historial sin hallazgos |
 | 3 | Clave pública de base de datos | No hay clave de base en el navegador. La API usa `andavibe_app`, con permisos mínimos y distinto del rol de migraciones | 0 | `andavibe_app` no puede crear tablas ni saltarse RLS |
 | 4 | Activar RLS | RLS forzado con política por `tenant_id` en toda tabla de ciudad | 0 | Prueba de aislamiento y prueba que falla si una tabla con `tenant_id` no tiene RLS |
-| 5 | Cifrar datos sensibles | Se guarda lo mínimo: nombre y correo. Tráfico por HTTPS, disco y respaldos cifrados, secreto de doble factor cifrado en la aplicación | 1 y 7 | Revisión de columnas; confirmar cifrado en el proveedor |
+| 5 | Cifrar datos sensibles | Se guarda lo mínimo: nombre y correo. Tráfico por HTTPS, disco y respaldos cifrados, secreto de doble factor cifrado en la aplicación con AES-256-GCM y la llave `TOTP_ENCRYPTION_KEY` (D-037) | 1, 2 y 7 | Revisión de columnas; confirmar cifrado en el proveedor |
 | 6 | Autenticación en el servidor | Cada ruta de admin y cada escritura valida la sesión en la API | 1 | Prueba 401 sin sesión en cada endpoint protegido |
 | 7 | Restringir acceso a registros | Se verifican rol, ciudad y dueño en cada consulta. Favoritos y visitas tienen además política por usuario | 1 | Pruebas 403 y 404 de `05-permisos.md` |
 | 8 | Bloquear manipulación de campos | Esquema de entrada por rol; `tenantId`, `status`, `role` e `isSuperadmin` nunca se aceptan desde un formulario | 1 | Prueba que envía esos campos y confirma que se ignoran o rechazan |
@@ -23,7 +23,7 @@ Dos puntos de la lista original vienen pensados para apps donde el navegador hab
 | 13 | Monitorear consultas | Registro de consultas lentas y alertas de error | 7 | Una consulta lenta provocada aparece en el registro |
 | 14 | Validar entradas | Un esquema Zod por endpoint, compartido entre web y API; consultas siempre parametrizadas | 1 | Ningún endpoint sin esquema; prueba con entradas inválidas |
 | 15 | Escapar contenido de usuarios | Nada de HTML crudo de usuarios u organizadores. Texto plano o formato limitado, limpiado antes de guardar | 1 y 6 | Enviar una etiqueta `script` en un evento y confirmar que no se ejecuta |
-| 16 | Restringir subida de archivos | Solo roles con permiso; solo JPG, PNG y WebP; tope de tamaño; subida firmada a Cloudinary | 2 | Subir otro tipo o un archivo grande es rechazado |
+| 16 | Restringir subida de archivos | Solo roles con permiso; solo JPG, PNG y WebP; tope de 10 MB; subida firmada a Cloudinary en la carpeta de la ciudad; la API confirma formato y tamaño con Cloudinary antes de registrar (D-038) | 2 | Subir otro tipo o un archivo grande es rechazado |
 | 17 | Limitar respuestas de la API | Paginación con máximo 50, solo campos del esquema de salida, tope de peticiones | 1 | Pedir `limit=1000` devuelve 50 |
 | 18 | Cabeceras de seguridad | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` y `frame-ancestors`, en web, admin y API | 1, 2 y 4 | Revisión de cabeceras en cada app |
 | 19 | Forzar HTTPS | Redirección y HSTS; el proveedor entrega el certificado | 7 | Una petición HTTP redirige a HTTPS |
@@ -33,7 +33,7 @@ Dos puntos de la lista original vienen pensados para apps donde el navegador hab
 
 | Control | Cómo | Sprint |
 | --- | --- | --- |
-| Doble factor para admin, editor y superadmin | Código temporal de aplicación autenticadora | 2 |
+| Doble factor para admin, editor y superadmin | Código temporal de aplicación autenticadora (TOTP, RFC 6238), con ventana de ±1 paso, comparación en tiempo constante, sin reutilizar códigos y con tope de intentos. Sin códigos de recuperación; el reinicio es un script con el rol de migraciones que queda en la bitácora global (D-037) | 2 |
 | Bitácora de cambios | Quién cambió qué en el panel | 2 |
 | Respaldos probados | Respaldo automático diario y una restauración de prueba completa | 7 |
 | Contenido para IA tratado como dato | Lo que la IA lee para la agenda nunca se ejecuta como instrucción; nada se publica sin revisión humana | 6 |

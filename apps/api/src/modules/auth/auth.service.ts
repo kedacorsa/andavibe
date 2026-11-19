@@ -1,6 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import type { Locale, LoginInput, Me } from '@andavibe/shared';
+import type { Locale, LoginInput, Me, MfaSetup } from '@andavibe/shared';
+import { openSecret, sealSecret } from '@andavibe/shared/secret-box';
+import { base32Encode, otpauthUri, verifyTotp } from '@andavibe/shared/totp';
 import type { AppDeps } from '../../app';
+import { type BlockingLimit, throwIfWaiting } from '../../lib/blocking-limit';
+import type { SessionContext, SessionUser } from '../../lib/context';
 import { AppError } from '../../lib/errors';
 import type { Logger } from '../../lib/logger';
 import type { LoginLimits } from '../../lib/login-limits';
@@ -15,17 +19,24 @@ import {
   hashToken,
   type NewSession,
 } from '../../lib/sessions';
-import { getMe, isStaff } from '../me/me.service';
+import { accessOf, getMe } from '../me/me.service';
 import {
+  acceptTotpStep,
   consumeAuthToken,
+  findMfaState,
   findUserByEmail,
   markEmailVerified,
   replaceAuthToken,
+  saveTotpSecret,
   setPasswordHash,
 } from './auth.repo';
 
 // Token lifetimes from D-029.
 export const RESET_TOKEN_MINUTES = 60;
+/** Shown by the authenticator app next to the code. */
+const TOTP_ISSUER = 'AndaVibe';
+/** 160 bits, the size RFC 4226 recommends for SHA-1. */
+const TOTP_SECRET_BYTES = 20;
 
 const INVALID_TOKEN = () =>
   new AppError('validation_failed', 'El enlace no es válido o ya venció', [
@@ -42,6 +53,8 @@ export interface LoginContext {
 /**
  * Checks the password and opens a session. Wrong email, wrong password and disabled
  * account all answer the same 401, after the same amount of work (control 11).
+ * Admin, editor and superadmin get a 10-minute session that stays out of the panel until
+ * it passes two-factor (D-037).
  */
 export async function login(
   deps: Pick<AppDeps, 'db'>,
@@ -59,13 +72,80 @@ export async function login(
   await limits.recordSuccess(context.ip, input.email);
 
   if (context.previousSessionId) await deleteSession(deps.db.db, context.previousSessionId);
+  const access = await accessOf(deps, user);
   const session = await createSession(deps.db.db, {
     userId: user.id,
-    staff: await isStaff(deps, user),
+    staff: access.staff,
+    mfa: access.mfa ? 'pending' : undefined,
     ip: context.ip,
     userAgent: context.userAgent,
   });
-  return { me: await getMe(deps, user.id), session };
+  return { me: await getMe(deps, user.id, false), session };
+}
+
+/** Two-factor is only for accounts that need it; anyone else gets 403. */
+async function assertNeedsMfa(deps: Pick<AppDeps, 'db'>, user: SessionUser): Promise<void> {
+  if (!(await accessOf(deps, user)).mfa) throw new AppError('forbidden');
+}
+
+/** Creates a new, unconfirmed secret for an account without two-factor active (D-037). */
+export async function setupMfa(
+  deps: Pick<AppDeps, 'db' | 'config'>,
+  user: SessionUser,
+): Promise<MfaSetup> {
+  await assertNeedsMfa(deps, user);
+  const state = await findMfaState(deps.db.db, user.id);
+  if (!state) throw new AppError('unauthenticated');
+  const secret = randomBytes(TOTP_SECRET_BYTES);
+  const saved = await saveTotpSecret(
+    deps.db.db,
+    user.id,
+    sealSecret(secret, deps.config.totpKey, user.id),
+  );
+  if (!saved) throw new AppError('conflict', 'El doble factor ya está activo');
+  const encoded = base32Encode(secret);
+  return {
+    secret: encoded,
+    otpauthUri: otpauthUri({ issuer: TOTP_ISSUER, account: state.email, secret: encoded }),
+  };
+}
+
+/**
+ * Checks a code and, if it is right, turns two-factor on and replaces the session with a
+ * verified one under a new token, so a token taken before this step never reaches the panel.
+ */
+export async function verifyMfa(
+  deps: Pick<AppDeps, 'db' | 'config'>,
+  limit: BlockingLimit,
+  current: SessionContext,
+  code: string,
+  context: Omit<LoginContext, 'previousSessionId'>,
+): Promise<{ me: Me; session: NewSession }> {
+  const user = current.user;
+  await assertNeedsMfa(deps, user);
+  throwIfWaiting(await limit.wait(user.id));
+  const state = await findMfaState(deps.db.db, user.id);
+  if (!state?.totpSecretEnc) {
+    throw new AppError('conflict', 'Primero hay que configurar el doble factor');
+  }
+  const secret = openSecret(state.totpSecretEnc, deps.config.totpKey, user.id);
+  const step = verifyTotp(secret, code, { lastStep: state.totpLastStep });
+  if (step === null || !(await acceptTotpStep(deps.db.db, user.id, step))) {
+    await limit.fail(user.id);
+    throw new AppError('validation_failed', 'El código no es válido', [
+      { path: 'body.code', code: 'invalid_code' },
+    ]);
+  }
+  await limit.clear(user.id);
+  await deleteSession(deps.db.db, current.id);
+  const session = await createSession(deps.db.db, {
+    userId: user.id,
+    staff: true,
+    mfa: 'verified',
+    ip: context.ip,
+    userAgent: context.userAgent,
+  });
+  return { me: await getMe(deps, user.id, true), session };
 }
 
 export async function logout(deps: Pick<AppDeps, 'db'>, sessionId: string): Promise<void> {

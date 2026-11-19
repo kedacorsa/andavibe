@@ -3,8 +3,201 @@
     "title": "Panel de AndaVibe",
     "description": "Administración de lugares, rutas y agenda de AndaVibe."
   },
-  "home": {
-    "title": "Panel de AndaVibe",
-    "status": "El panel de administración está en construcción."
+  "common": {
+    "brand": "AndaVibe",
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "signOut": "Salir",
+    "signInAgain": "Ingresar de nuevo"
+  },
+  "login": {
+    "title": "Ingresar al panel",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Ingresar",
+    "submitting": "Ingresando…",
+    "wrongCredentials": "Correo o contraseña incorrectos."
+  },
+  "verify": {
+    "title": "Verificación en dos pasos",
+    "intro": "Escribe el código de 6 dígitos de tu app autenticadora.",
+    "code": "Código",
+    "submit": "Verificar",
+    "submitting": "Verificando…",
+    "invalidCode": "El código no es válido o ya se usó. Espera al siguiente y vuelve a intentar.",
+    "expired": "La sesión venció. Ingresa de nuevo.",
+    "backToLogin": "Volver a ingresar",
+    "setupTitle": "Configura la verificación en dos pasos",
+    "setupIntro": "Tu cuenta necesita un segundo paso para entrar al panel. Escanea este código con tu app autenticadora, o escribe la clave a mano, y luego escribe el código que te muestre.",
+    "setupQrAlt": "Código QR para configurar la app autenticadora",
+    "setupSecret": "Clave para escribir a mano"
+  },
+  "noAccess": {
+    "title": "Tu cuenta no tiene acceso al panel",
+    "body": "Pide a quien administra tu ciudad que te dé un rol de editor o de administrador."
+  },
+  "cities": {
+    "title": "Elige una ciudad",
+    "empty": "Todavía no tienes ciudades asignadas.",
+    "roles": {
+      "editor": "Editor",
+      "admin": "Administrador",
+      "superadmin": "Superadmin"
+    }
+  },
+  "nav": {
+    "label": "Secciones del panel",
+    "places": "Lugares",
+    "changeCity": "Cambiar de ciudad"
+  },
+  "city": {
+    "notFoundTitle": "No tienes acceso a esta ciudad",
+    "notFoundBody": "La ciudad no existe o tu cuenta no tiene un rol en ella.",
+    "backToCities": "Ver mis ciudades"
+  },
+  "places": {
+    "title": "Lugares",
+    "search": "Buscar por nombre",
+    "status": "Estado",
+    "statusAll": "Todos",
+    "statuses": {
+      "draft": "Borrador",
+      "published": "Publicado",
+      "archived": "Archivado"
+    },
+    "columns": {
+      "name": "Nombre",
+      "status": "Estado",
+      "updated": "Último cambio"
+    },
+    "empty": "Todavía no hay lugares en esta ciudad.",
+    "noResults": "Ningún lugar coincide con la búsqueda o el filtro.",
+    "clearFilters": "Quitar filtros",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…",
+    "new": "Nuevo lugar"
+  },
+  "errors": {
+    "validation_failed": "Revisa los datos e intenta de nuevo.",
+    "unauthenticated": "Tu sesión terminó. Ingresa de nuevo.",
+    "mfa_required": "Falta la verificación en dos pasos.",
+    "forbidden": "Tu rol no permite esta acción.",
+    "csrf_failed": "No pudimos confirmar la petición. Recarga la página e intenta de nuevo.",
+    "not_found": "No encontramos lo que buscas.",
+    "conflict": "Ya existe, o su estado no permite este cambio.",
+    "payload_too_large": "Lo que enviaste es demasiado grande.",
+    "not_publishable": "Todavía falta información para publicar.",
+    "rate_limited": "Demasiados intentos. Espera un momento y vuelve a intentar.",
+    "internal_error": "Algo falló de nuestro lado. Intenta de nuevo en un momento.",
+    "unavailable": "El servicio no está disponible en este momento.",
+    "network": "No pudimos conectar con el servidor. Revisa tu conexión."
+  },
+  "placeForm": {
+    "newTitle": "Nuevo lugar",
+    "backToList": "Volver a lugares",
+    "basics": "Datos básicos",
+    "category": "Categoría",
+    "zone": "Zona",
+    "none": "Sin elegir",
+    "address": "Dirección",
+    "visitMinutes": "Tiempo de visita (minutos)",
+    "websiteUrl": "Sitio web",
+    "isIconic": "Es icónico: sale en el primer bloque del inicio",
+    "isFree": "Es gratis",
+    "texts": "Textos",
+    "spanish": "Español",
+    "english": "Inglés",
+    "fields": {
+      "name": "Nombre",
+      "summary": "Resumen",
+      "whyGo": "Por qué ir",
+      "howToGet": "Cómo llegar",
+      "hoursText": "Horario",
+      "costText": "Costo",
+      "bestTime": "Mejor momento",
+      "safetyTip": "Tip de seguridad"
+    },
+    "summaryHint": "Máximo 160 caracteres. Sirve de descripción en Google.",
+    "location": "Ubicación",
+    "locationHint": "Arrastra el pin o haz clic en el mapa. También puedes escribir las coordenadas.",
+    "noMap": "El mapa no está disponible. Escribe la latitud y la longitud.",
+    "lat": "Latitud",
+    "lng": "Longitud",
+    "locationInvalid": "Escribe latitud y longitud válidas, o deja las dos vacías.",
+    "photos": "Fotos",
+    "photosAfterSave": "Guarda el borrador para poder agregar fotos.",
+    "noPhotos": "Este lugar todavía no tiene fotos.",
+    "cover": "Portada",
+    "makeCover": "Usar como portada",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "remove": "Quitar",
+    "credit": "Crédito",
+    "license": "Licencia",
+    "kind": "Tipo",
+    "kinds": {
+      "photo": "Foto real",
+      "illustration": "Ilustración"
+    },
+    "licenses": {
+      "own": "Propia",
+      "cc0": "CC0",
+      "cc-by": "CC BY",
+      "cc-by-sa": "CC BY-SA",
+      "permission": "Con permiso"
+    },
+    "addFromLibrary": "Elegir de la biblioteca",
+    "closeLibrary": "Cerrar biblioteca",
+    "libraryEmpty": "La biblioteca de esta ciudad está vacía.",
+    "add": "Agregar",
+    "added": "Ya está en el lugar",
+    "upload": "Subir una foto",
+    "file": "Archivo (JPG, PNG o WebP, hasta 10 MB)",
+    "uploadSubmit": "Subir y agregar",
+    "uploading": "Subiendo…",
+    "fileType": "El archivo debe ser JPG, PNG o WebP.",
+    "fileTooLarge": "El archivo pasa de 10 MB.",
+    "creditRequired": "Escribe el crédito de la foto.",
+    "uploadFailed": "No pudimos subir la foto. Intenta de nuevo.",
+    "mediaErrors": {
+      "unsupported_format": "El archivo no es una imagen JPG, PNG o WebP.",
+      "file_too_large": "La imagen pasa de 10 MB.",
+      "not_uploaded": "La imagen no llegó a subirse. Intenta de nuevo.",
+      "outside_city_folder": "La imagen no pertenece a esta ciudad."
+    },
+    "saveDraft": "Guardar borrador",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Guardado.",
+    "unsaved": "Hay cambios sin guardar.",
+    "publish": "Publicar",
+    "publishing": "Publicando…",
+    "published": "El lugar quedó publicado.",
+    "unpublish": "Despublicar",
+    "archive": "Archivar",
+    "restore": "Volver a borrador",
+    "confirmUnpublish": "¿Despublicar este lugar? Dejará de verse en el sitio.",
+    "confirmArchive": "¿Archivar este lugar? Dejará de verse en el sitio y en las listas.",
+    "pendingTitle": "Falta para publicar",
+    "pendingNone": "Listo para publicar.",
+    "pending": {
+      "required": "Falta: {field}",
+      "real_photo_required": "Falta una foto real como portada"
+    },
+    "pendingFields": {
+      "categoryId": "Categoría",
+      "location": "Ubicación"
+    },
+    "preview": "Vista previa",
+    "hidePreview": "Ocultar vista previa",
+    "previewNote": "Así se verá la ficha en el sitio.",
+    "previewEmpty": "Sin texto todavía",
+    "previewCredit": "Foto: {credit}",
+    "invalidFields": "Revisa estos campos:",
+    "statusLabel": "Estado",
+    "altEs": "Texto alternativo (Español)",
+    "altEn": "Texto alternativo (Inglés)",
+    "altHint": "Describe la foto para quien no puede verla.",
+    "altRequired": "Escribe el texto alternativo en español y en inglés."
   }
 }

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { ARGON2_OPTIONS, LOCALES } from '@andavibe/shared';
+import { sealSecret } from '@andavibe/shared/secret-box';
+import { base32Decode } from '@andavibe/shared/totp';
 import { hash } from '@node-rs/argon2';
 import type { DbClient, Tx } from '../src/client';
 import {
@@ -36,17 +38,23 @@ export type SeedResult = 'created' | 'skipped';
 export interface SeedOptions {
   /** Hashed with Argon2id; comes from SEED_SUPERADMIN_PASSWORD (D-033). */
   superadminPassword: string;
+  /**
+   * Two-factor for the dev superadmin, from SEED_SUPERADMIN_TOTP_SECRET (base32) and
+   * TOTP_ENCRYPTION_KEY, the same key as the API (D-037).
+   */
+  superadminTotp: { secret: string; encryptionKey: Buffer };
 }
 
 export async function seedDevelopment(client: DbClient, options: SeedOptions): Promise<SeedResult> {
   const passwordHash = await hash(options.superadminPassword, ARGON2_OPTIONS);
+  const superadmin = { passwordHash, totp: options.superadminTotp };
   const existing = await client.db
     .select({ id: tenants.id })
     .from(tenants)
     .where(eq(tenants.slug, CALI.slug));
   if (existing.length > 0) {
-    // The city is there, but the superadmin password is set on every run.
-    await client.db.transaction((tx) => seedSuperadmin(tx, passwordHash));
+    // The city is there, but the superadmin password and two-factor are set on every run.
+    await client.db.transaction((tx) => seedSuperadmin(tx, superadmin));
     return 'skipped';
   }
 
@@ -54,7 +62,7 @@ export async function seedDevelopment(client: DbClient, options: SeedOptions): P
   const tenantId = randomUUID();
   await client.withTenant({ tenantId }, async (tx) => {
     const categoryIds = await seedCategories(tx);
-    const superadminId = await seedSuperadmin(tx, passwordHash);
+    const superadminId = await seedSuperadmin(tx, superadmin);
     await tx.insert(tenants).values({ ...CALI, id: tenantId, locales: [...CALI.locales] });
     const zoneIds = await seedZones(tx, tenantId);
     await seedPlaces(tx, tenantId, { categoryIds, zoneIds, superadminId });
@@ -85,8 +93,15 @@ async function seedCategories(tx: Tx): Promise<Map<string, string>> {
   return ids;
 }
 
-/** The dev superadmin, with its password reset to SEED_SUPERADMIN_PASSWORD (D-033). */
-async function seedSuperadmin(tx: Tx, passwordHash: string): Promise<string> {
+/**
+ * The dev superadmin, with its password reset to SEED_SUPERADMIN_PASSWORD (D-033) and
+ * two-factor active with the dev secret, so it can sign in locally and in Playwright (D-037).
+ */
+async function seedSuperadmin(
+  tx: Tx,
+  input: { passwordHash: string; totp: SeedOptions['superadminTotp'] },
+): Promise<string> {
+  const { passwordHash } = input;
   const [row] = await tx
     .insert(users)
     .values({
@@ -99,6 +114,14 @@ async function seedSuperadmin(tx: Tx, passwordHash: string): Promise<string> {
     .onConflictDoUpdate({ target: users.email, set: { name: DEV_SUPERADMIN.name, passwordHash } })
     .returning({ id: users.id });
   if (!row) throw new Error('Superadmin was not saved');
+  await tx
+    .update(users)
+    .set({
+      totpSecretEnc: sealSecret(base32Decode(input.totp.secret), input.totp.encryptionKey, row.id),
+      totpEnabledAt: new Date(),
+      totpLastStep: null,
+    })
+    .where(eq(users.id, row.id));
   return row.id;
 }
 

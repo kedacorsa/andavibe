@@ -10,7 +10,13 @@ import {
   removeUser,
   tenantIdOf,
 } from '../../tests/fixtures';
-import { closeDeps, createTestDeps, type RunningServer, startServer } from '../../tests/helpers';
+import {
+  closeDeps,
+  createTestDeps,
+  resetRedis,
+  type RunningServer,
+  startServer,
+} from '../../tests/helpers';
 import type { AppDeps } from '../app';
 import { createSession } from '../lib/sessions';
 import { authorize } from './authorize';
@@ -39,6 +45,9 @@ beforeAll(async () => {
   migrator = createMigrator();
   const cali = await tenantIdOf(migrator, 'cali');
   const other = await createEmptyCity(migrator, OTHER_CITY, 'active');
+  // The API caches each city slug's tenant id in Redis for 5 minutes. The city was just
+  // created again with a new id, so an entry from an earlier run must go first.
+  await resetRedis(deps);
 
   const ids = {} as Record<Who, string>;
   for (const [who, email] of Object.entries(USERS) as [Who, string][]) {

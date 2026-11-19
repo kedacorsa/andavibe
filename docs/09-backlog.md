@@ -97,14 +97,15 @@ Reglas:
 
 **Objetivo.** Un editor que no programa crea y publica un lugar completo, en dos idiomas y con fotos.
 
-**Lee antes:** `04-pantallas.md` (panel), `05-permisos.md`, `10-contenido.md` (ficha de lugar).
+**Lee antes:** `02-modelo-de-datos.md` (acceso, lugares y medios), `03-api.md` (autenticación y administración), `04-pantallas.md` (panel), `05-permisos.md`, `07-seguridad.md`, `08-escalabilidad.md` (caché), `10-contenido.md` (ficha de lugar).
 
 **Tareas**
 
-1. Estructura del admin, navegación y selector de ciudad.
-2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin: la API no da acceso al panel hasta validar el código, aunque la contraseña sea correcta.
-3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar.
-4. Endpoints de medios: firma de subida, registro con crédito y licencia, biblioteca.
+0. CI más resistente a fallas de red, en su propia rama y anotado en `decisiones.md`: el paso de auditoría de dependencias se reintenta hasta 3 veces, con espera entre intentos, solo ante errores de red (una vulnerabilidad real sigue fallando de inmediato); y el escaneo de secretos corre siempre, como job o paso independiente, para que una falla de red nunca lo apague. Los jobs corren en `ubuntu-24.04`, no en `ubuntu-latest`, para que un cambio de imagen de GitHub no rompa el CI sin aviso.
+1. Estructura del admin, navegación y selector de ciudad. Mientras no exista el tablero (sprint 3), `/{city}` lleva a `/{city}/lugares` (D-039).
+2. Inicio de sesión con doble factor obligatorio para admin, editor y superadmin: la API no da acceso al panel hasta validar el código, aunque la contraseña sea correcta. Sin códigos de recuperación: el script `pnpm db:reset-2fa <correo>` lo reinicia con el rol de migraciones y queda en la bitácora global (D-037).
+3. Endpoints de administración de lugares: listar, crear, editar, publicar, despublicar, archivar. Un borrador se crea con solo el nombre en español (D-036).
+4. Endpoints de medios: firma de subida, registro con crédito y licencia, biblioteca. Solo JPG, PNG y WebP de hasta 10 MB (D-038).
 5. Bitácora: toda escritura del admin queda registrada.
 6. Pantalla de lista de lugares con filtros por estado y búsqueda.
 7. Formulario de lugar: datos básicos, textos en español e inglés lado a lado, pin en el mapa, fotos con orden y portada.
@@ -112,8 +113,14 @@ Reglas:
 9. Regla de publicación aplicada en la API.
 10. Estados de cargando, vacío y error en cada pantalla.
 11. Pruebas 401, 403 y 404 por endpoint, y un recorrido de Playwright: crear y publicar un lugar.
-12. Invalidación de caché al publicar (`03-api.md`). Las claves de listas llevan una huella de la consulta: antes de implementarla, evaluar una versión por ciudad dentro de la clave en lugar de borrar por patrón, y anotar la decisión en `decisiones.md`.
+12. Invalidación de caché en Redis al publicar (`03-api.md`); la llamada a la revalidación de la web llega en el sprint 4 (D-039). Las claves de listas llevan una huella de la consulta: antes de implementarla, evaluar una versión por ciudad dentro de la clave en lugar de borrar por patrón, y anotar la decisión en `decisiones.md`.
 13. Pruebas propias `me.test.ts` y `zones.test.ts`, y el `controller` del módulo `me` (pendientes del cierre del sprint 1).
+
+**Pendiente para el cierre**
+
+- Falla intermitente en `admin-places.test.ts`: una vez, en `pnpm test` completo, el grupo "every endpoint answers 401, 403 and 404" saltó sus 6 pruebas, como cuando su `beforeAll` falla o se pasa del tiempo. No se repitió en 6 corridas más y no se guardó la salida. En el cierre, correr la suite completa al menos 5 veces seguidas y guardar la salida completa de cualquier falla. Si aparece, se investiga antes del PR. Si no aparece, se sube el tiempo de ese `beforeAll` como precaución y se anota aquí.
+  - Resultado del cierre (2026-11-17): la suite completa pasó 5 de 5 veces seguidas, 434 de 434 cada vez, sin pruebas saltadas, y se subió a 30 segundos el tiempo de los dos `beforeAll` de `admin-places.test.ts`, como precaución. Después, al escribir otra prueba con el mismo patrón, apareció la causa real y se reprodujo a voluntad: corriendo `admin-places.test.ts` dos veces seguidas, la segunda falla con "13 passed | 6 skipped". La API guarda en Redis, por 5 minutos, el `tenant_id` de cada slug de ciudad; la prueba borra y crea de nuevo su ciudad con otro id, y el `beforeAll` anidado llama a la API antes del primer `beforeEach` que limpia Redis. Con el id viejo, la membresía del editor no aparece y la API responde 403. Se arregló limpiando Redis justo después de crear las ciudades, también en `authorize.test.ts` y `empty-bodies.test.ts`; los tres archivos pasan 3 de 3 veces seguidas.
+- PRs de Dependabot abiertos, sin integrar: #4 (`next` 16.4.2 a 16.4.3), #5 (`typescript-eslint` 8.72.0 a 8.72.1) y #6 (`eslint` 10.13.0 a 10.14.0). En el cierre se revisa cada uno, incluido si el #6 corrige el aviso moderado de `minimatch` que llega por `eslint`, y se integran después del PR del sprint 2.
 
 **Criterios de aceptación**
 
@@ -143,11 +150,12 @@ Reglas:
 4. Paradas que solo existen en una ruta (`kind = 'stop'`), creadas desde el editor de ruta.
 5. Zonas, equipo (invitar, cambiar rol, quitar) y ajustes de ciudad.
 6. Pantalla de bitácora.
-7. Tablero con pendientes: borradores, lugares sin foto real.
+7. Tablero con pendientes: borradores, lugares sin foto real. Reemplaza la redirección de `/{city}` a lugares del sprint 2.
 8. Pantallas de plataforma para el superadmin: ciudades y categorías.
 9. Prueba de que la matriz de `05-permisos.md` y `permissions.ts` coinciden.
 10. Crear ciudades solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`. Decidir el mecanismo y anotarlo en `decisiones.md` antes de construirlo. Ver `02-modelo-de-datos.md`.
 11. Migración que vuelve `UNIQUE (tenant_id, route_id, position)` de `route_stops` `DEFERRABLE INITIALLY DEFERRED`, para reordenar paradas en una sola transacción.
+12. Pantalla de medios y endpoints `PATCH /media/{id}` y `DELETE /media/{id}`, con la regla "propio" para el editor (D-039).
 
 **Criterios de aceptación**
 
@@ -176,7 +184,7 @@ Reglas:
 5. Lista de lugares con filtros y ficha de lugar completa.
 6. Mapa con Mapbox cargado bajo demanda y "cerca de mí".
 7. Búsqueda.
-8. Generación en servidor con caché, y el endpoint de revalidación que llama la API al publicar.
+8. Generación en servidor con caché, el endpoint de revalidación de la web y la llamada a ese endpoint desde la API al publicar (D-039).
 9. Base de SEO: títulos, descripciones, `hreflang`, datos estructurados, Open Graph y sitemap por ciudad e idioma.
 10. Cabeceras de seguridad de la web, con CSP.
 11. Estados de cargando, vacío, error y sin resultados.
@@ -246,7 +254,7 @@ Reglas:
 6. Fuentes de agenda.
 7. Elegir proveedor y modelo de IA, y anotarlo en `decisiones.md`.
 8. Extracción: el editor pega texto o sube un flyer, un trabajo en cola extrae título, fecha, hora, lugar, precio y categoría, y lo deja listo para convertir en evento pendiente.
-9. Botón de traducción asistida en los formularios del admin, siempre con revisión humana.
+9. Botón de traducción asistida en los formularios del admin, siempre con revisión humana. Depende del proveedor de IA de la tarea 7 (D-039).
 10. Aviso diario de eventos pendientes.
 11. Limpieza de todo texto que llega de fuera antes de guardarlo.
 12. Limpieza diaria de sesiones y tokens vencidos, como trabajo de la cola (`08-escalabilidad.md`). Hoy una sesión vencida solo se borra cuando alguien la presenta.

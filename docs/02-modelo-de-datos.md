@@ -105,14 +105,14 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `tenants` | `slug` único (nunca `tenants`, `auth`, `me` ni `admin`, que son rutas de `/v1`; ver `RESERVED_CITY_SLUGS` en `packages/shared`), `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
-| `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades |
+| `tenants` | `slug` único (nunca `tenants`, `auth`, `me` ni `admin`, que son rutas de `/v1`, ni `ingresar` ni `plataforma`, que son rutas fijas del admin; ver `RESERVED_CITY_SLUGS` en `packages/shared` y D-044), `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Desde el sprint 3 las ciudades se crean solo desde el endpoint de superadmin, sin dar a la API escritura general sobre `tenants`; el mecanismo se decide y se anota en `decisiones.md` al iniciar ese sprint |
+| `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `totp_enabled_at`, `totp_last_step`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades. `totp_secret_enc` va cifrado con AES-256-GCM; `totp_enabled_at` es nulo mientras el secreto no se confirma con un código; `totp_last_step` es el último paso de 30 segundos aceptado, para que un código no sirva dos veces (D-037) |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
-| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `idle_timeout_seconds` (nulo para usuarios públicos), `ip`, `user_agent` | Nunca se guarda el token, solo su hash. Duraciones en D-029 |
+| `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `idle_timeout_seconds` (nulo para usuarios públicos), `mfa_verified_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash. Duraciones en D-029. Una sesión de admin, editor o superadmin con `mfa_verified_at` nulo no entra al panel (D-037) |
 | `auth_tokens` | `user_id`, `kind` (`email_verify`, `password_reset`), `token_hash`, `expires_at`, `used_at` | De un solo uso |
 | `categories` | `kind` (`place`, `event`), `slug`, `icon`, `position`; único (`kind`, `slug`) | Catálogo común a todas las ciudades |
 | `category_translations` | `category_id`, `locale`, `name`; único (`category_id`, `locale`) | |
-| `admin_audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Acciones globales del superadmin. Solo inserción |
+| `admin_audit_log` | `actor_id`, `action`, `entity_type`, `entity_id`, `changes jsonb`, `ip`, `created_at` | Acciones globales del superadmin, y los scripts que se corren directo en la base, como `db:reset-2fa` (con `actor_id` nulo). Solo inserción |
 
 ## Tablas de ciudad
 
@@ -146,12 +146,14 @@ Las escapadas son lugares con `kind = 'getaway'`. Las paradas que solo existen d
 | --- | --- | --- |
 | `zones` | `slug`, `position` | Zonas de la ciudad: centro, oeste, sur |
 | `zone_translations` | `zone_id`, `locale`, `name`; único (`tenant_id`, `zone_id`, `locale`) | |
-| `places` | `slug`, `kind` (`place`, `getaway`, `stop`), `category_id`, `zone_id` nulo, `location` obligatorio, `address`, `is_iconic`, `is_free`, `visit_minutes`, `travel_minutes` (solo escapadas), `website_url`, `status` (`draft`, `published`, `archived`), `published_at`, `created_by`, `updated_by` | |
-| `place_translations` | `place_id`, `locale`, `name`, `summary` (máximo 160 caracteres), `why_go`, `how_to_get`, `what_to_do`, `hours_text`, `cost_text`, `best_time`, `safety_tip`; único (`tenant_id`, `place_id`, `locale`) | Horarios como texto en el piloto |
-| `media` | `public_id` de Cloudinary, `width`, `height`, `kind` (`photo`, `illustration`), `credit` obligatorio, `license` (`own`, `cc0`, `cc-by`, `cc-by-sa`, `permission`), `source_url`, `alt_es`, `alt_en`, `created_by` | Sin crédito y licencia no se guarda |
+| `places` | `slug`, `kind` (`place`, `getaway`, `stop`), `category_id` nulo en borrador, `zone_id` nulo, `location` nulo en borrador, `address`, `is_iconic`, `is_free`, `visit_minutes`, `travel_minutes` (solo escapadas), `website_url`, `status` (`draft`, `published`, `archived`), `published_at`, `created_by`, `updated_by` | Un borrador puede no tener categoría ni ubicación; un `CHECK` las exige fuera de `draft` (D-036) |
+| `place_translations` | `place_id`, `locale`, `name`, `summary` (máximo 160 caracteres), `why_go`, `how_to_get`, `what_to_do`, `hours_text`, `cost_text`, `best_time`, `safety_tip`; único (`tenant_id`, `place_id`, `locale`) | Horarios como texto en el piloto. La fila de un idioma existe solo cuando ese idioma tiene nombre |
+| `media` | `public_id` de Cloudinary, `width`, `height`, `format` (`jpg`, `png`, `webp`), `bytes` (hasta 10 MB), `kind` (`photo`, `illustration`), `credit` obligatorio, `license` (`own`, `cc0`, `cc-by`, `cc-by-sa`, `permission`), `source_url`, `alt_es`, `alt_en`, `created_by` | Sin crédito y licencia no se guarda. Formato y tamaño los confirma la API con Cloudinary al registrar (D-038). Toda imagen nueva se registra con texto alternativo en español y en inglés (D-048); las columnas aceptan nulo por las filas anteriores |
 | `place_media` | `place_id`, `media_id`, `position`, `is_cover` | Una sola portada por lugar |
 
-**Regla de publicación:** un lugar no pasa a `published` sin nombre y resumen en ambos idiomas, coordenadas, categoría y al menos una foto real (`kind = 'photo'`) como portada. La API lo valida al publicar.
+**Regla de publicación:** un lugar no pasa a `published` sin los campos obligatorios de la ficha de `10-contenido.md`: nombre, resumen, "por qué ir" y "cómo llegar" en español y en inglés; categoría y ubicación; y una portada que sea foto real (`kind = 'photo'`). "Es icónico" siempre tiene valor. La API lo valida al publicar con la función `getPublishMissing` de `packages/shared`, la misma que usa el admin para la lista de pendientes (D-036). Las escapadas suman sus campos propios en el sprint 3.
+
+**Borradores:** para crear un lugar basta el nombre en español; el slug se genera de ese nombre. El resto puede faltar mientras el lugar está en `draft`. El slug se puede cambiar solo mientras el lugar nunca se ha publicado (`published_at` nulo), para no romper enlaces.
 
 ### Rutas
 
@@ -209,9 +211,9 @@ Además de las llaves de cada tabla, la base hace cumplir:
 
 - **Valores permitidos** con `CHECK`, tomados de las constantes de `packages/shared`: estados, tipos, roles, licencias, proveedores y locales.
 - **`tenants`:** `locales` solo contiene `es` y `en`, y `default_locale` está en `locales`.
-- **`places`:** `travel_minutes` solo con `kind = 'getaway'`.
+- **`places`:** `travel_minutes` solo con `kind = 'getaway'`; `category_id` y `location` no nulos salvo en `status = 'draft'`.
 - **`place_translations`:** `summary` de máximo 160 caracteres.
-- **`media`:** `credit` no vacío; único (`tenant_id`, `public_id`).
+- **`media`:** `credit` no vacío; `format` en `jpg`, `png` o `webp`; `bytes` hasta 10 MB; único (`tenant_id`, `public_id`).
 - **`place_media`:** único (`tenant_id`, `place_id`, `media_id`) y una sola portada por lugar (índice único parcial donde `is_cover`).
 - **Llaves compuestas:** `zones`, `places`, `media`, `routes` y `route_stops` llevan único (`tenant_id`, `id`) para recibirlas.
 

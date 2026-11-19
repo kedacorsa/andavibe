@@ -3,6 +3,7 @@ import { type ErrorCode, ERROR_STATUS } from '@andavibe/shared';
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   validation_failed: 'Datos inválidos',
   unauthenticated: 'Debes iniciar sesión',
+  mfa_required: 'Falta validar el doble factor',
   forbidden: 'No tienes permiso para esta acción',
   csrf_failed: 'La petición no pasó la verificación de seguridad',
   not_found: 'No encontrado',

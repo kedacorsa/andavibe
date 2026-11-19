@@ -4,7 +4,7 @@ El contenido es el producto. Este documento define qué lleva cada ficha y qué 
 
 ## Ficha de lugar
 
-Cada campo existe en español e inglés, salvo los marcados como comunes.
+Cada campo existe en español e inglés, salvo los marcados como comunes. Los obligatorios lo son en los dos idiomas: esta tabla es la regla de publicación que aplica la API (D-036).
 
 | Campo | Obligatorio para publicar | Guía |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Cada campo existe en español e inglés, salvo los marcados como comunes.
 | Ubicación (común) | Sí | Pin en el mapa |
 | Tiempo de visita (común) | No | En minutos |
 | Es icónico (común) | Sí | Define si sale en el primer bloque del inicio |
-| Fotos (común) | Sí, al menos una real | Con crédito y licencia |
+| Fotos (común) | Sí: la portada debe ser una foto real | Con crédito, licencia y texto alternativo en los dos idiomas. JPG, PNG o WebP de hasta 10 MB |
 
 ### Voz
 

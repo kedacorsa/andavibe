@@ -12,6 +12,12 @@ export const slugSchema = z
   .max(100)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
+/**
+ * The body of a write that takes none, such as publishing or signing out. Strict, so a body
+ * with any field is a 400 and every endpoint has its schema (control 14).
+ */
+export const emptyBodySchema = z.strictObject({});
+
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;
 

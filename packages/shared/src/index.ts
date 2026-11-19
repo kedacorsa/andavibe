@@ -10,3 +10,6 @@ export * from './schemas/theme';
 export * from './permissions';
 export * from './schemas/public';
 export * from './schemas/auth';
+export * from './schemas/admin-places';
+export * from './publish-rules';
+export * from './schemas/admin-media';

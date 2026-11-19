@@ -34,6 +34,8 @@ AndaVibe es casi todo lectura. No se cae si la mayoría de las visitas se respon
 
 Toda clave de caché empieza por la ciudad y el idioma: `cali:es:place:cristo-rey`. Así dos ciudades nunca comparten una entrada.
 
+Lugares y rutas, en listas y fichas, llevan además la versión de contenido de la ciudad: `cali:es:c7:place:cristo-rey`. Publicar, despublicar, archivar o editar algo publicado sube `cali:content-version` con un `INCR`, y las claves con la versión anterior dejan de leerse y vencen por su TTL. Si Redis no responde al leer la versión, la petición va a la base sin caché: nunca se sirve una entrada que podría estar vieja (D-043).
+
 ## Reglas de la API
 
 - **Sin estado.** Sesiones en la base, contadores y caché en Redis. Reiniciar o duplicar una instancia no rompe nada.

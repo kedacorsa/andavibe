@@ -1,6 +1,6 @@
 import { authTokens, type Database, users } from '@andavibe/db';
 import type { AuthTokenKind } from '@andavibe/shared';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 
 // users and auth_tokens are global tables: no city scope.
 
@@ -75,4 +75,41 @@ export async function markEmailVerified(db: Database, userId: string): Promise<v
     .update(users)
     .set({ emailVerifiedAt: sql`now()` })
     .where(eq(users.id, userId));
+}
+
+/** What two-factor needs to know about an account. */
+export async function findMfaState(db: Database, userId: string) {
+  const [row] = await db
+    .select({
+      email: users.email,
+      totpSecretEnc: users.totpSecretEnc,
+      totpEnabledAt: users.totpEnabledAt,
+      totpLastStep: users.totpLastStep,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row ?? null;
+}
+
+/** Stores a new, unconfirmed secret. Only for accounts without two-factor active. */
+export async function saveTotpSecret(db: Database, userId: string, box: string): Promise<boolean> {
+  const rows = await db
+    .update(users)
+    .set({ totpSecretEnc: box, totpEnabledAt: null, totpLastStep: null })
+    .where(and(eq(users.id, userId), isNull(users.totpEnabledAt)))
+    .returning({ id: users.id });
+  return rows.length === 1;
+}
+
+/**
+ * Records an accepted step and turns two-factor on, in one statement: two requests with
+ * the same code can never both succeed.
+ */
+export async function acceptTotpStep(db: Database, userId: string, step: number): Promise<boolean> {
+  const rows = await db
+    .update(users)
+    .set({ totpLastStep: step, totpEnabledAt: sql`coalesce(${users.totpEnabledAt}, now())` })
+    .where(and(eq(users.id, userId), or(isNull(users.totpLastStep), lt(users.totpLastStep, step))))
+    .returning({ id: users.id });
+  return rows.length === 1;
 }

@@ -1,6 +1,7 @@
 import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
+import type { MediaStore } from './lib/cloudinary';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
 import { createLimiter, type RateLimits } from './lib/rate-limit';
@@ -9,13 +10,15 @@ import { cors } from './middleware/cors';
 import { csrf } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
-import { rateLimit } from './middleware/rate-limit';
+import { rateLimit, rateLimitPerUser } from './middleware/rate-limit';
 import { requestLog } from './middleware/request-log';
-import { session } from './middleware/session';
+import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
+import { adminPlacesRoutes } from './modules/admin-places/admin-places.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoriesRoutes } from './modules/categories/categories.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { mediaRoutes } from './modules/media/media.routes';
 import { meRoutes } from './modules/me/me.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
@@ -33,6 +36,7 @@ export interface AppDeps {
   logger: Logger;
   rateLimits: RateLimits;
   mailer: Mailer;
+  media: MediaStore;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -50,8 +54,31 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(healthRoutes(deps, publicLimit));
 
   const v1 = Router();
-  v1.use(publicLimit);
 
+  // The panels go first, outside the public limit, with their own (D-042): per IP before
+  // the session lookup, so made-up cookies never reach the database in bulk, then per user
+  // and two-factor (D-037). Each ends in its own 404, so it never spends the public budget.
+  const panelIpLimit = rateLimit(createLimiter(deps.redis, 'admin-ip', deps.rateLimits.adminByIp));
+  const panelUserLimit = rateLimitPerUser(
+    createLimiter(deps.redis, 'admin', deps.rateLimits.admin),
+  );
+  const panelGuards = [requireSession, panelUserLimit, requireMfa(deps)];
+
+  // Platform panel. Its endpoints arrive in sprint 3.
+  const platform = Router();
+  platform.use(panelIpLimit, session(deps), csrf(deps), ...panelGuards);
+  platform.use(notFoundHandler);
+  v1.use('/admin', platform);
+
+  // City panel. Endpoints are added per module.
+  const cityAdmin = Router({ mergeParams: true });
+  cityAdmin.use(panelIpLimit, tenant(deps), session(deps), csrf(deps), ...panelGuards);
+  cityAdmin.use('/places', adminPlacesRoutes(deps));
+  cityAdmin.use('/media', mediaRoutes(deps));
+  cityAdmin.use(notFoundHandler);
+  v1.use('/:city/admin', cityAdmin);
+
+  v1.use(publicLimit);
   v1.use('/auth', authRoutes(deps));
   v1.use('/tenants', tenantsRoutes(deps));
   v1.use('/me', meRoutes(deps));

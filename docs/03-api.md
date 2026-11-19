@@ -40,12 +40,13 @@ Error, siempre con la misma forma:
 | --- | --- | --- |
 | 400 | `validation_failed` | La entrada no cumple el esquema |
 | 401 | `unauthenticated` | No hay sesión válida |
+| 401 | `mfa_required` | La sesión es de admin, editor o superadmin y todavía no validó el doble factor (D-037) |
 | 403 | `forbidden` | Hay sesión pero no permiso |
 | 403 | `csrf_failed` | Escritura sin token CSRF válido o con `Origin` no permitido (D-030) |
 | 404 | `not_found` | No existe, o existe en otra ciudad |
-| 409 | `conflict` | Slug repetido o estado inválido |
+| 409 | `conflict` | Slug repetido o estado inválido. Toda violación de una restricción única de la base (`23505`) que ningún módulo maneje antes responde así, nunca 500, y sin nombrar la restricción |
 | 413 | `payload_too_large` | El cuerpo pasa de 16 KB |
-| 422 | `not_publishable` | Falta algo para publicar; `details` dice qué |
+| 422 | `not_publishable` | Falta algo para publicar; `details` dice qué, por ejemplo `{ "path": "translations.en.summary", "code": "required" }` o `{ "path": "media.cover", "code": "real_photo_required" }` |
 | 429 | `rate_limited` | Superó el tope de peticiones |
 | 500 | `internal_error` | Error inesperado. Nunca expone detalles internos |
 | 503 | `unavailable` | `/readyz`: la base o Redis no responden |
@@ -58,18 +59,21 @@ Un recurso de otra ciudad responde 404, no 403, para no revelar que existe.
 
 1. Cabeceras de seguridad y CORS
 2. Identificador de petición y log
-3. Tope de peticiones
+3. Tope de peticiones por IP: el del panel en `/v1/{city}/admin` y `/v1/admin`, el público en el resto de `/v1` (D-042)
 4. Resolución de ciudad (`{city}` a `tenant_id`)
 5. Sesión
 6. CSRF, en escrituras
-7. Permiso de rol sobre el recurso
-8. Validación con Zod
-9. Controlador, dentro de `withTenant`
-10. Manejo de errores
+7. En el panel: tope por usuario y doble factor (D-037)
+8. Permiso de rol sobre el recurso
+9. Validación con Zod
+10. Controlador, dentro de `withTenant`
+11. Manejo de errores
+
+El tope por IP corre antes de buscar la sesión: una cookie inventada obliga a consultar la base, y así una IP que manda muchas recibe 429 sin llegar a ella.
 
 ### Listas de campos
 
-Cada recurso tiene dos esquemas en `packages/shared`: uno de entrada por rol y uno de salida. La API solo acepta los campos del esquema de entrada y solo devuelve los del de salida. Campos como `tenantId`, `status`, `role`, `isSuperadmin` o `createdBy` nunca se aceptan desde un formulario; cambian solo por su propio endpoint.
+Cada recurso tiene dos esquemas en `packages/shared`: uno de entrada por rol y uno de salida. La API solo acepta los campos del esquema de entrada y solo devuelve los del de salida. Campos como `tenantId`, `status`, `role`, `isSuperadmin` o `createdBy` nunca se aceptan desde un formulario; cambian solo por su propio endpoint. Las escrituras que no llevan cuerpo, como publicar, firmar una subida o cerrar sesión, validan un cuerpo vacío estricto (`emptyBodySchema`): un cuerpo con cualquier campo responde 400 (control 14).
 
 ## Endpoints públicos
 
@@ -79,8 +83,8 @@ No requieren sesión. Todos se pueden guardar en caché.
 | --- | --- | --- |
 | GET | `/v1/tenants` | Ciudades activas |
 | GET | `/v1/{city}` | Configuración de la ciudad: nombre, idiomas, centro del mapa, tema |
-| GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event` |
-| GET | `/v1/{city}/zones` | Zonas de la ciudad |
+| GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event`. Cada una trae su `id`, que el panel manda como `categoryId` (D-045) |
+| GET | `/v1/{city}/zones` | Zonas de la ciudad, cada una con su `id`, que el panel manda como `zoneId` |
 | GET | `/v1/{city}/places` | Lista de lugares publicados |
 | GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen |
 | GET | `/v1/{city}/routes` | Rutas publicadas |
@@ -121,10 +125,10 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | POST | `/v1/auth/email/verify` | Confirma el correo con un token |
 | POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
 | POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
-| POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor |
-| POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor |
+| POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
+| POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor con un código |
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
-| GET | `/v1/me` | Datos del usuario y las ciudades que administra |
+| GET | `/v1/me` | Datos del usuario, las ciudades que administra y su estado de doble factor (`mfa`) |
 | PATCH | `/v1/me` | Cambia nombre e idioma |
 | DELETE | `/v1/me` | Elimina la cuenta y sus datos |
 | GET | `/v1/{city}/me/favorites` | Favoritos del usuario en la ciudad |
@@ -155,22 +159,37 @@ Respuestas de autenticación:
 
 Ver D-029 y D-030.
 
+### Doble factor
+
+Obligatorio para quien tiene membresía de admin o editor en alguna ciudad, y para el superadmin (D-037). Código temporal de seis dígitos (TOTP, RFC 6238, SHA-1, pasos de 30 segundos).
+
+1. `POST /v1/auth/login` con la contraseña correcta crea la sesión con `mfa_verified_at` nulo. Esa sesión vence a los 10 minutos si no se valida. La respuesta, igual que `GET /v1/me`, trae `mfa`: `not_required`, `setup_required` (la cuenta no tiene doble factor activo), `verify_required` o `verified`.
+2. Si es `setup_required`, `POST /v1/auth/2fa/setup` genera un secreto nuevo, lo guarda cifrado y devuelve `otpauthUri` y `secret` para la app autenticadora. Repetirlo reemplaza el secreto sin confirmar. Si la cuenta ya tiene el doble factor activo responde 409 `conflict`; si la cuenta no lo necesita, 403 `forbidden`.
+3. `POST /v1/auth/2fa/verify` con `{ "code": "123456" }` valida el código contra el paso actual, el anterior y el siguiente, con comparación en tiempo constante, y rechaza un paso igual o anterior a `totp_last_step`. Si es válido, activa el doble factor si hacía falta, marca la sesión como verificada, le da la duración de D-029, **cambia el token de la sesión** y responde como `GET /v1/me`. Un código errado o ya usado responde 400 con `details: [{ "path": "body.code", "code": "invalid_code" }]`. Sin secreto configurado responde 409 `conflict`; si la cuenta no necesita doble factor, 403 `forbidden`.
+4. Mientras la sesión no esté verificada, todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required`. Lo público, `GET /v1/me`, `/v1/auth/2fa/*` y `/v1/auth/logout` siguen funcionando.
+
+No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide al dueño correr `pnpm db:reset-2fa <correo>` (ver `packages/db`).
+
 ## Administración de ciudad
 
-Prefijo `/v1/{city}/admin`. Exigen sesión y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+
+Toda escritura deja una fila en `audit_log` dentro de la misma transacción del cambio, con `recordAudit` de `apps/api/src/lib/audit.ts`: si una de las dos falla, no se guarda ninguna. El autor sale siempre de la sesión. La acción se escribe `{entidad}.{verbo}`, por ejemplo `place.create`, `place.update`, `place.publish`, `place.unpublish`, `place.archive` o `media.create`, y `changes` lleva los campos que llegaron en la petición. Las acciones de superadmin fuera de una ciudad van a `admin_audit_log` con `recordPlatformAudit`.
 
 ### Lugares y escapadas
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/places` | Lista con todos los estados; filtros `status`, `kind`, `q` |
-| POST | `/places` | Crea en borrador |
-| GET | `/places/{id}` | Detalle con ambas traducciones |
-| PATCH | `/places/{id}` | Edita datos y traducciones |
-| POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación |
-| POST | `/places/{id}/unpublish` | Vuelve a borrador |
-| POST | `/places/{id}/archive` | Archiva |
-| PUT | `/places/{id}/media` | Define fotos, orden y portada |
+| GET | `/places` | Lista con todos los estados, del cambio más reciente al más viejo; filtros `status`, `kind` y `q` (busca en el nombre en ambos idiomas) |
+| POST | `/places` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036). Si otro editor toma el mismo slug al mismo tiempo, se prueba el sufijo siguiente, hasta 10 veces: los dos reciben 201 con slugs distintos |
+| GET | `/places/{id}` | Detalle con ambas traducciones, sus fotos y `missing`: lo que falta para publicar |
+| PATCH | `/places/{id}` | Edita datos y traducciones; un texto vacío borra el campo. El slug solo cambia si el lugar nunca se publicó; si no, 409. Textos en inglés sin nombre en inglés, 400. En un lugar publicado, un cambio que rompa la regla de publicación responde 422 y no guarda nada |
+| POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |
+| POST | `/places/{id}/unpublish` | Vuelve a borrador, desde publicado o archivado |
+| POST | `/places/{id}/archive` | Archiva, desde borrador o publicado |
+| PUT | `/places/{id}/media` | Reemplaza las fotos: `{ "items": [{ "mediaId", "isCover" }] }` en orden, hasta 20, una portada como máximo y solo medios de la ciudad. En un lugar publicado, 422 si deja de cumplir la regla |
+
+Publicar solo se puede desde borrador; las otras transiciones, desde los estados que dice la tabla. Desde otro estado responde 409 `conflict`. `published_at` guarda la primera publicación. Categoría o zona que no existen en el catálogo o en la ciudad responden 400 con `invalid_reference` en el campo. Los permisos son `content.viewDrafts` para leer, `content.edit` para crear, editar y definir fotos, `content.publish` para publicar y despublicar, y `content.archive` para archivar (`permissions.ts`).
 
 ### Rutas
 
@@ -208,11 +227,18 @@ Prefijo `/v1/{city}/admin`. Exigen sesión y membresía en esa ciudad. Los permi
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary |
-| POST | `/media` | Registra la imagen ya subida, con crédito y licencia |
+| POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary, en la carpeta de la ciudad y solo para JPG, PNG y WebP |
+| POST | `/media` | Registra la imagen ya subida, con crédito, licencia y tipo (`photo` o `illustration`) |
 | GET | `/media` | Biblioteca de la ciudad |
-| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo |
-| DELETE | `/media/{id}` | Borra, solo si nadie la usa |
+| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo. Sprint 3 |
+| DELETE | `/media/{id}` | Borra, solo si nadie la usa. Sprint 3 |
+
+Reglas de subida (D-038):
+
+- La firma fija la carpeta `andavibe/{city}` y los formatos permitidos (`allowed_formats=jpg,png,webp`). Responde `uploadUrl`, `apiKey`, `timestamp`, `folder`, `allowedFormats` y `signature`; Cloudinary acepta la firma durante una hora.
+- Al registrar, la API pide a Cloudinary los datos reales de la imagen; formato, tamaño y medidas nunca salen del navegador. Todo error responde 400 `validation_failed` con `details` en `body.publicId`: `outside_city_folder` si el `publicId` no está en la carpeta de la ciudad, `not_uploaded` si Cloudinary no lo tiene, `unsupported_format` si no es una imagen JPG, PNG o WebP y `file_too_large` si pasa de 10 MB. En los dos últimos casos la API también borra la imagen de Cloudinary.
+- Sin crédito, sin licencia o sin texto alternativo en español y en inglés (`altEs`, `altEn`), 400 y no se guarda nada (D-048). Registrar dos veces la misma imagen responde 409.
+- Los tres endpoints exigen `media.upload` (`permissions.ts`). `GET /media` lista de la más nueva a la más vieja, con filtro `kind`.
 
 ### Ciudad
 
@@ -262,14 +288,14 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
-1. Borra las claves de Redis de ese recurso y de sus listas.
-2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`.
+1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
+2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
 
 ## Topes de peticiones
 
 | Grupo | Tope inicial |
 | --- | --- |
-| Lectura pública | 120 por minuto por IP |
+| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
 | Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |
@@ -277,7 +303,9 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
+| Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
-| Admin | 300 por minuto por usuario |
+| Admin, por IP | 1.200 por minuto por IP, sumando `/v1/{city}/admin` y `/v1/admin`. Corre antes de buscar la sesión y alcanza para una oficina con varios editores (D-042) |
+| Admin, por usuario | 300 por minuto por usuario, sumando `/v1/{city}/admin` y `/v1/admin`. Se cuenta después de la sesión, porque necesita al usuario; sin sesión responde 401 sin gastar el tope de nadie |
 
 Son valores de partida; se ajustan con la prueba de carga del sprint 7.

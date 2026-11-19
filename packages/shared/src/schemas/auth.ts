@@ -46,6 +46,23 @@ export const resetPasswordInputSchema = z.strictObject({
 
 export const verifyEmailInputSchema = z.strictObject({ token: tokenSchema });
 
+/** Where the session stands on two-factor (D-037). */
+export const MFA_STATUSES = [
+  'not_required',
+  'setup_required',
+  'verify_required',
+  'verified',
+] as const;
+export type MfaStatus = (typeof MFA_STATUSES)[number];
+
+/** Six digits from the authenticator app. */
+export const verifyMfaInputSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+
+export const mfaSetupOutputSchema = z.object({
+  otpauthUri: z.string().startsWith('otpauth://totp/'),
+  secret: z.string(),
+});
+
 export const meOutputSchema = z.object({
   id: z.uuid(),
   email: z.string(),
@@ -53,6 +70,7 @@ export const meOutputSchema = z.object({
   locale: localeSchema,
   isSuperadmin: z.boolean(),
   emailVerified: z.boolean(),
+  mfa: z.enum(MFA_STATUSES),
   cities: z.array(
     z.object({
       slug: z.string(),
@@ -63,4 +81,5 @@ export const meOutputSchema = z.object({
 });
 
 export type LoginInput = z.output<typeof loginInputSchema>;
+export type MfaSetup = z.infer<typeof mfaSetupOutputSchema>;
 export type Me = z.infer<typeof meOutputSchema>;

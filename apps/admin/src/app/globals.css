@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import '@andavibe/ui/tokens.css';
+
+/* Tailwind colors and fonts come from the design tokens of packages/ui (D-024). */
+@theme inline {
+  --color-primary: var(--av-color-primary);
+  --color-accent: var(--av-color-accent);
+  --color-dark: var(--av-color-dark);
+  --color-surface: var(--av-color-background);
+  --color-cta: var(--av-color-cta);
+  --font-heading: var(--av-font-heading);
+  --font-body: var(--av-font-body);
+}
+
+body {
+  background: var(--av-color-background);
+  color: var(--av-color-dark);
+  font-family: var(--av-font-body);
+}

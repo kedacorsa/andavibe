@@ -12,9 +12,11 @@ const VALID = {
   SESSION_COOKIE_NAME: 'av_session',
   SESSION_COOKIE_DOMAIN: '',
   CSRF_SECRET: 'x'.repeat(32),
+  TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   WEB_URL: 'http://localhost:3000/',
   MAIL_TRANSPORT: 'file',
   MAIL_FROM: 'AndaVibe <no-reply@andavibe.test>',
+  MEDIA_TRANSPORT: 'memory',
 };
 
 describe('loadConfig', () => {
@@ -29,12 +31,14 @@ describe('loadConfig', () => {
       trustProxy: 1,
       cookies: { session: 'av_session', csrf: 'av_session_csrf', domain: undefined },
       csrfSecret: VALID.CSRF_SECRET,
+      totpKey: Buffer.alloc(32, 7),
       webUrl: 'http://localhost:3000',
       mail: {
         transport: 'file',
         from: 'AndaVibe <no-reply@andavibe.test>',
         resendApiKey: undefined,
       },
+      media: { transport: 'memory' },
     });
   });
 
@@ -46,12 +50,15 @@ describe('loadConfig', () => {
 
   it('names every missing variable', () => {
     expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow(
-      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, WEB_URL, MAIL_TRANSPORT, MAIL_FROM/,
+      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, TOTP_ENCRYPTION_KEY, WEB_URL, MAIL_TRANSPORT, MAIL_FROM, MEDIA_TRANSPORT/,
     );
   });
 
   it('rejects a short CSRF secret and a bad origin list', () => {
     expect(() => loadConfig({ ...VALID, CSRF_SECRET: 'short' })).toThrow(/CSRF_SECRET/);
+    expect(() =>
+      loadConfig({ ...VALID, TOTP_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') }),
+    ).toThrow(/TOTP_ENCRYPTION_KEY/);
     expect(() => loadConfig({ ...VALID, CORS_ORIGINS: '*' })).toThrow(/CORS_ORIGINS/);
   });
 
@@ -64,6 +71,10 @@ describe('loadConfig', () => {
         NODE_ENV: 'production',
         MAIL_TRANSPORT: 'resend',
         RESEND_API_KEY: 'k',
+        MEDIA_TRANSPORT: 'cloudinary',
+        CLOUDINARY_CLOUD_NAME: 'demo',
+        CLOUDINARY_API_KEY: 'key',
+        CLOUDINARY_API_SECRET: 'secret',
       }).mail.transport,
     ).toBe('resend');
   });
@@ -76,5 +87,33 @@ describe('loadConfig', () => {
       expect(String(error)).toMatch(/API_PORT, CSRF_SECRET/);
       expect(String(error)).not.toMatch(/secret-value|not-a-port|tiny-secret/);
     }
+  });
+});
+
+describe('media transport (D-038)', () => {
+  it('needs the three Cloudinary variables to use Cloudinary', () => {
+    expect(() => loadConfig({ ...VALID, MEDIA_TRANSPORT: 'cloudinary' })).toThrow(
+      /CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET/,
+    );
+    expect(
+      loadConfig({
+        ...VALID,
+        MEDIA_TRANSPORT: 'cloudinary',
+        CLOUDINARY_CLOUD_NAME: 'demo',
+        CLOUDINARY_API_KEY: 'key',
+        CLOUDINARY_API_SECRET: 'secret',
+      }).media,
+    ).toEqual({ transport: 'cloudinary', cloudName: 'demo', apiKey: 'key', apiSecret: 'secret' });
+  });
+
+  it('refuses the memory store in production', () => {
+    expect(() =>
+      loadConfig({
+        ...VALID,
+        NODE_ENV: 'production',
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 'k',
+      }),
+    ).toThrow(/MEDIA_TRANSPORT/);
   });
 });

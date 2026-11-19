@@ -5,6 +5,7 @@ import type { Express } from 'express';
 import type { AppDeps } from '../src/app';
 import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
+import { MemoryMediaStore } from '../src/lib/cloudinary';
 import { MemoryMailer } from '../src/lib/mailer';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from '../src/lib/rate-limit';
 import { createRedis } from '../src/lib/redis';
@@ -13,6 +14,11 @@ export const WEB_ORIGIN = 'http://localhost:3000';
 export const ADMIN_ORIGIN = 'http://localhost:3001';
 /** Password the global setup gives the dev superadmin in the API test database. */
 export const TEST_SUPERADMIN_PASSWORD = 'test-superadmin-password';
+
+/** Two-factor encryption key of the API tests; the global setup seeds with the same one. */
+export const TEST_TOTP_KEY = Buffer.alloc(32, 1);
+/** Base32 two-factor secret the global setup gives the dev superadmin. */
+export const TEST_SUPERADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
 export function requireTestEnv(name: string): string {
   const value = process.env[name];
@@ -31,12 +37,14 @@ export function testConfig(): Config {
     trustProxy: 0,
     cookies: { session: 'av_session', csrf: 'av_session_csrf', domain: undefined },
     csrfSecret: 'test-only-csrf-secret-0123456789abcdef',
+    totpKey: TEST_TOTP_KEY,
     webUrl: WEB_ORIGIN,
     mail: {
       transport: 'memory',
       from: 'AndaVibe <no-reply@andavibe.test>',
       resendApiKey: undefined,
     },
+    media: { transport: 'memory' },
   };
 }
 
@@ -50,6 +58,7 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     logger: createLogger({ level: 'silent' }),
     rateLimits: GENEROUS_LIMITS,
     mailer: new MemoryMailer(),
+    media: new MemoryMediaStore(),
     ...overrides,
   };
 }

@@ -10,6 +10,7 @@ export async function findUserProfile(db: Database, userId: string) {
       locale: users.locale,
       isSuperadmin: users.isSuperadmin,
       emailVerifiedAt: users.emailVerifiedAt,
+      totpEnabledAt: users.totpEnabledAt,
     })
     .from(users)
     .where(eq(users.id, userId));
