@@ -39,3 +39,6 @@ dumps/
 
 # Correos de desarrollo de la API (D-027)
 apps/api/.mail/
+
+# Nota de pausa local de /pausa (D-049)
+.claude/estado.md
