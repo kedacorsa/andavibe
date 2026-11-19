@@ -12,5 +12,7 @@ export * from './schemas/public';
 export * from './schemas/auth';
 export * from './schemas/admin-places';
 export * from './schemas/admin-routes';
+export * from './schemas/admin-city';
+export * from './schemas/admin-platform';
 export * from './publish-rules';
 export * from './schemas/admin-media';

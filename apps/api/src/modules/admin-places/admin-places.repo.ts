@@ -13,6 +13,8 @@ import type { AdminPlacesQuery, ContentStatus, Locale } from '@andavibe/shared';
 import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm';
 
 // Every query here runs inside withTenant: RLS scopes it to the city, drafts included.
+// Correlated subqueries name the outer table in plain text: in a select without joins,
+// Drizzle writes ${table.id} as a bare "id", which would point to the inner table.
 
 export type PlaceRow = typeof places.$inferSelect;
 export type PlaceInsert = typeof places.$inferInsert;
@@ -50,14 +52,14 @@ export function listPlacesForPanel(
 ) {
   const { query, after } = input;
   const es = sql`(SELECT name FROM place_translations t
-    WHERE t.place_id = ${places.id} AND t.locale = 'es')`;
+    WHERE t.place_id = places.id AND t.locale = 'es')`;
   const en = sql`(SELECT name FROM place_translations t
-    WHERE t.place_id = ${places.id} AND t.locale = 'en')`;
+    WHERE t.place_id = places.id AND t.locale = 'en')`;
   let search: SQL | undefined;
   if (query.q) {
     const pattern = containsPattern(query.q);
     search = sql`EXISTS (SELECT 1 FROM place_translations t
-      WHERE t.place_id = ${places.id} AND t.name ILIKE ${pattern})`;
+      WHERE t.place_id = places.id AND t.name ILIKE ${pattern})`;
   }
   return tx
     .select({

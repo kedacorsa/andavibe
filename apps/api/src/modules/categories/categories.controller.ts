@@ -1,11 +1,24 @@
-import type { categoriesQuerySchema } from '@andavibe/shared';
+import type {
+  categoriesQuerySchema,
+  createCategoryInputSchema,
+  idParamsSchema,
+  platformCategoriesQuerySchema,
+  updateCategoryInputSchema,
+} from '@andavibe/shared';
 import type { RequestHandler } from 'express';
 import type { AppDeps } from '../../app';
+import { auditActorOf } from '../../lib/audit';
 import { cacheKey } from '../../lib/cache';
 import { tenantOf } from '../../lib/context';
 import { CACHE_TTL, queryFingerprint, sendCached } from '../../lib/public-cache';
+import { sendData, sendList } from '../../lib/respond';
 import { inputOf } from '../../middleware/validate';
-import { listCategoriesForCity } from './categories.service';
+import {
+  createCategory,
+  listCatalog,
+  listCategoriesForCity,
+  updateCategory,
+} from './categories.service';
 
 export function createCategoriesController(deps: AppDeps) {
   /** GET /v1/{city}/categories */
@@ -19,5 +32,25 @@ export function createCategoriesController(deps: AppDeps) {
     );
   };
 
-  return { list };
+  /** GET /v1/admin/categories */
+  const platformList: RequestHandler = async (_req, res) => {
+    const query = inputOf<typeof platformCategoriesQuerySchema>(res, 'query');
+    const { data, page } = await listCatalog(deps, query);
+    sendList(res, data, page);
+  };
+
+  /** POST /v1/admin/categories */
+  const platformCreate: RequestHandler = async (req, res) => {
+    const input = inputOf<typeof createCategoryInputSchema>(res, 'body');
+    sendData(res, await createCategory(deps, auditActorOf(req, res), input), 201);
+  };
+
+  /** PATCH /v1/admin/categories/{id} */
+  const platformUpdate: RequestHandler = async (req, res) => {
+    const { id } = inputOf<typeof idParamsSchema>(res, 'params');
+    const input = inputOf<typeof updateCategoryInputSchema>(res, 'body');
+    sendData(res, await updateCategory(deps, auditActorOf(req, res), id, input));
+  };
+
+  return { list, platformList, platformCreate, platformUpdate };
 }

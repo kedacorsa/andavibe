@@ -14,6 +14,7 @@ const VALID = {
   CSRF_SECRET: 'x'.repeat(32),
   TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   WEB_URL: 'http://localhost:3000/',
+  ADMIN_URL: 'http://localhost:3001/',
   MAIL_TRANSPORT: 'file',
   MAIL_FROM: 'AndaVibe <no-reply@andavibe.test>',
   MEDIA_TRANSPORT: 'memory',
@@ -33,6 +34,7 @@ describe('loadConfig', () => {
       csrfSecret: VALID.CSRF_SECRET,
       totpKey: Buffer.alloc(32, 7),
       webUrl: 'http://localhost:3000',
+      adminUrl: 'http://localhost:3001',
       mail: {
         transport: 'file',
         from: 'AndaVibe <no-reply@andavibe.test>',
@@ -50,7 +52,7 @@ describe('loadConfig', () => {
 
   it('names every missing variable', () => {
     expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow(
-      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, TOTP_ENCRYPTION_KEY, WEB_URL, MAIL_TRANSPORT, MAIL_FROM, MEDIA_TRANSPORT/,
+      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, TOTP_ENCRYPTION_KEY, WEB_URL, ADMIN_URL, MAIL_TRANSPORT, MAIL_FROM, MEDIA_TRANSPORT/,
     );
   });
 

@@ -1,4 +1,5 @@
 import {
+  acceptInviteInputSchema,
   emptyBodySchema,
   forgotPasswordInputSchema,
   loginInputSchema,
@@ -46,6 +47,12 @@ export function authRoutes(deps: AppDeps): Router {
     recovery,
     validate({ body: resetPasswordInputSchema }),
     controller.resetWithToken,
+  );
+  router.post(
+    '/invite/accept',
+    recovery,
+    validate({ body: acceptInviteInputSchema }),
+    controller.acceptInvitation,
   );
   router.post(
     '/email/verify',

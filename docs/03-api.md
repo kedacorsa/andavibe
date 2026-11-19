@@ -174,7 +174,7 @@ No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide
 
 ## Administración de ciudad
 
-Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Abren la ciudad en cualquier estado, también en `draft` o `paused`, para poder prepararla antes de activarla (D-050). Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
 
 Toda escritura deja una fila en `audit_log` dentro de la misma transacción del cambio, con `recordAudit` de `apps/api/src/lib/audit.ts`: si una de las dos falla, no se guarda ninguna. El autor sale siempre de la sesión. La acción se escribe `{entidad}.{verbo}`, por ejemplo `place.create`, `place.update`, `place.publish`, `place.unpublish`, `place.archive` o `media.create`, y `changes` lleva los campos que llegaron en la petición. Las acciones de superadmin fuera de una ciudad van a `admin_audit_log` con `recordPlatformAudit`.
 
@@ -261,7 +261,7 @@ Reglas de subida (D-038):
 | GET | `/settings` | Ajustes actuales, también de una ciudad en `draft` |
 | PATCH | `/settings` | Tema, centro del mapa, zoom e idiomas, por `update_tenant_settings` (D-050) |
 
-Zonas usan `zones.manage`, miembros `members.manage`, bitácora `audit.view` y ajustes `settings.manage`. Cambiar el rol o quitar una membresía cierra todas las sesiones de esa persona en la misma transacción (D-054).
+Zonas usan `zones.manage`, miembros `members.manage`, bitácora `audit.view` y ajustes `settings.manage`. Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona en la misma transacción (D-054).
 
 ## Superadmin
 

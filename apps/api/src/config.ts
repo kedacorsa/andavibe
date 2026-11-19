@@ -36,6 +36,8 @@ const configSchema = z
     TOTP_ENCRYPTION_KEY: z.string().refine(isSecretKey),
     // Where links in emails point to (D-027).
     WEB_URL: z.url(),
+    // Where invitation links to the panel point to (D-054).
+    ADMIN_URL: z.url(),
     MAIL_TRANSPORT: z.enum(['resend', 'file', 'memory']),
     MAIL_FROM: z.string().min(3).max(200),
     RESEND_API_KEY: z.string().optional(),
@@ -83,6 +85,7 @@ export interface Config {
   csrfSecret: string;
   totpKey: Buffer;
   webUrl: string;
+  adminUrl: string;
   mail: {
     transport: 'resend' | 'file' | 'memory';
     from: string;
@@ -117,6 +120,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     csrfSecret: vars.CSRF_SECRET,
     totpKey: parseSecretKey(vars.TOTP_ENCRYPTION_KEY),
     webUrl: new URL(vars.WEB_URL).origin,
+    adminUrl: new URL(vars.ADMIN_URL).origin,
     mail: {
       transport: vars.MAIL_TRANSPORT,
       from: vars.MAIL_FROM,

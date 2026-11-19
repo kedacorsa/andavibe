@@ -1,4 +1,5 @@
 import type {
+  acceptInviteInputSchema,
   forgotPasswordInputSchema,
   loginInputSchema,
   resetPasswordInputSchema,
@@ -18,6 +19,7 @@ import { inputOf } from '../../middleware/validate';
 import {
   login,
   logout,
+  acceptInvite,
   resetPassword,
   sendPasswordReset,
   setupMfa,
@@ -79,6 +81,12 @@ export function createAuthController(
     res.status(204).end();
   };
 
+  /** POST /v1/auth/invite/accept */
+  const acceptInvitation: RequestHandler = async (_req, res) => {
+    await acceptInvite(deps, inputOf<typeof acceptInviteInputSchema>(res, 'body'));
+    res.status(204).end();
+  };
+
   /** POST /v1/auth/email/verify */
   const confirmEmail: RequestHandler = async (_req, res) => {
     const { token } = inputOf<typeof verifyEmailInputSchema>(res, 'body');
@@ -112,6 +120,7 @@ export function createAuthController(
     signOut,
     forgotPassword,
     resetWithToken,
+    acceptInvitation,
     confirmEmail,
     startMfa,
     confirmMfa,

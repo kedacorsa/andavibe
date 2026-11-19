@@ -26,14 +26,12 @@ beforeAll(async () => {
   if (!place) throw new Error('Second place missing');
   secondPlaceId = place.id;
   await app.withTenant({ tenantId: city.tenantId }, (tx) =>
-    tx
-      .insert(routeStops)
-      .values({
-        tenantId: city.tenantId,
-        routeId: city.routeId,
-        placeId: secondPlaceId,
-        position: 2,
-      }),
+    tx.insert(routeStops).values({
+      tenantId: city.tenantId,
+      routeId: city.routeId,
+      placeId: secondPlaceId,
+      position: 2,
+    }),
   );
 });
 
@@ -76,14 +74,12 @@ describe('route_stops order', () => {
   it('refuses the same place twice in a route', async () => {
     await expectPgError(
       app.withTenant({ tenantId: city.tenantId }, (tx) =>
-        tx
-          .insert(routeStops)
-          .values({
-            tenantId: city.tenantId,
-            routeId: city.routeId,
-            placeId: city.placeId,
-            position: 3,
-          }),
+        tx.insert(routeStops).values({
+          tenantId: city.tenantId,
+          routeId: city.routeId,
+          placeId: city.placeId,
+          position: 3,
+        }),
       ),
       UNIQUE_VIOLATION,
     );

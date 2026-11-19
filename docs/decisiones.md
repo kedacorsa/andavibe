@@ -43,9 +43,9 @@ Decisión:
 - `POST /members` con `{ email, role }`, donde el rol es `admin` o `editor`. Si la cuenta existe y tiene contraseña, recibe la membresía y un correo de aviso. Si no existe, se crea sin contraseña, y si existe sin contraseña, se conserva; en los dos casos recibe un enlace de invitación. El enlace es un token de `auth_tokens` con `kind = 'invite'`, de un solo uso, que vence a las 72 horas y del que solo se guarda el hash. Ya tener rol en la ciudad responde 409.
 - `POST /v1/auth/invite/accept` con `{ token, name, password }` fija nombre y contraseña, marca el correo como verificado y responde 204. Un token inválido, usado o vencido responde 400 `invalid_token`. El panel lo abre en `/ingresar/invitacion`. En el primer ingreso se configura el doble factor, como en cualquier cuenta de equipo (D-037).
 - Un admin no puede cambiar su propio rol: 403. No se puede bajar de rol ni quitar al último admin de la ciudad: 409. Quitarse a sí mismo sí se puede si queda otro admin. Nadie da la marca de superadmin por la API.
-- Cambiar el rol o quitar una membresía cierra todas las sesiones de esa persona, en la misma transacción, para que su nueva duración aplique (D-029).
+- Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona, en la misma transacción, para que su nueva duración aplique (D-029).
 Motivo: `03-api.md` decía "invita por correo" sin decir qué pasa con quien no tiene cuenta.
-Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `04-pantallas.md`. Migración que suma `invite` a `auth_tokens.kind`.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `04-pantallas.md`. Migración que suma `invite` a `auth_tokens.kind`. Variable nueva `ADMIN_URL` en `apps/api`, para los enlaces al panel.
 
 ## D-053. Cómo se crean escapadas y paradas
 Fecha: 2026-11-18
@@ -81,6 +81,7 @@ Decisión: `andavibe_app` sigue con solo `SELECT` sobre `tenants`. Escribe por t
 - `update_tenant(id, name, status, timezone)`: lo que edita el superadmin.
 - `update_tenant_settings(id, theme, center, default_zoom, locales, default_locale)`: los ajustes de la ciudad que cambia su admin.
 Cada una toca solo sus columnas y valida sus entradas; un parámetro nulo deja la columna igual. Quién puede llamarlas lo decide la API. Crear y editar ciudades queda en `admin_audit_log`; los ajustes, en el `audit_log` de la ciudad.
+- `/v1/{city}/admin/*` abre la ciudad en cualquier estado, para poder llenar una ciudad nueva en `draft`; lo público sigue respondiendo 404 a una ciudad que no está activa. Al cambiar una ciudad, la API borra sus entradas de caché.
 Motivo: El backlog pide crear ciudades sin dar a la API escritura general sobre `tenants`. `PATCH /settings` también escribe en `tenants`, y el plano no lo había visto. Una función solo deja pasar sus columnas, aunque haya una inyección SQL en la API.
 Consecuencias: Migración `0009`. Una prueba confirma que `andavibe_app` no puede hacer `INSERT` ni `UPDATE` directo, que solo él puede ejecutar las funciones y que la lista de slugs reservados de la función coincide con `RESERVED_CITY_SLUGS`. Actualizados `02-modelo-de-datos.md` y `03-api.md`.
 

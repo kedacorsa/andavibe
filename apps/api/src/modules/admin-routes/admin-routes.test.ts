@@ -253,10 +253,13 @@ describe('drafts', () => {
 
     expect(route).toMatchObject({ slug: 'ruta-del-pandebono', status: 'draft', mode: 'walk' });
     expect(route.missing).toContainEqual({ path: 'stops', code: 'min_stops' });
-    const list = await json<{ data: { id: string; stopCount: number }[] }>(
+    const list = await json<{ data: { id: string; name: string; stopCount: number }[] }>(
       await call('GET', `${base()}?q=pandebono`, cookies.editor),
     );
-    expect(list.data.map((item) => item.id)).toContain(route.id);
+    expect(list.data.find((item) => item.id === route.id)).toMatchObject({
+      name: 'Ruta del Pandebono',
+      stopCount: 0,
+    });
   });
 
   it('edits data, texts and an illustration as cover', async () => {

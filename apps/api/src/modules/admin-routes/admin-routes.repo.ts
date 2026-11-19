@@ -11,6 +11,8 @@ import type { AdminRoutesQuery, ContentStatus, Locale } from '@andavibe/shared';
 import { and, asc, desc, eq, inArray, like, notInArray, or, type SQL, sql } from 'drizzle-orm';
 
 // Every query here runs inside withTenant: RLS scopes it to the city, drafts included.
+// Correlated subqueries name the outer table in plain text: in a select without joins,
+// Drizzle writes ${table.id} as a bare "id", which would point to the inner table.
 
 export type RouteRow = typeof routes.$inferSelect;
 export type RouteInsert = typeof routes.$inferInsert;
@@ -39,11 +41,11 @@ export function listRoutesForPanel(
 ) {
   const { query, after } = input;
   const nameIn = (locale: Locale) => sql<string | null>`(SELECT name FROM route_translations t
-    WHERE t.route_id = ${routes.id} AND t.locale = ${locale})`;
+    WHERE t.route_id = routes.id AND t.locale = ${locale})`;
   let search: SQL | undefined;
   if (query.q) {
     search = sql`EXISTS (SELECT 1 FROM route_translations t
-      WHERE t.route_id = ${routes.id} AND t.name ILIKE ${containsPattern(query.q)})`;
+      WHERE t.route_id = routes.id AND t.name ILIKE ${containsPattern(query.q)})`;
   }
   return tx
     .select({
@@ -57,7 +59,7 @@ export function listRoutesForPanel(
       nameEs: nameIn('es'),
       nameEn: nameIn('en'),
       stopCount: sql<number>`(SELECT count(*)::int FROM route_stops s
-        WHERE s.route_id = ${routes.id})`,
+        WHERE s.route_id = routes.id)`,
     })
     .from(routes)
     .where(
@@ -110,7 +112,7 @@ export async function stopsOf(tx: Tx, routeId: string) {
       status: places.status,
       location: places.location,
       nameEs: sql<string | null>`(SELECT name FROM place_translations t
-        WHERE t.place_id = ${places.id} AND t.locale = 'es')`,
+        WHERE t.place_id = places.id AND t.locale = 'es')`,
     })
     .from(routeStops)
     .innerJoin(

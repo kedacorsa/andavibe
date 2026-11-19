@@ -600,14 +600,15 @@ describe('getaways and stops (D-052, D-053)', () => {
   it('lists getaways apart from places', async () => {
     const getaway = await createDraft('Escapada listada', { kind: 'getaway' });
 
-    const getaways = await json<{ data: { id: string }[] }>(
+    const getaways = await json<{ data: { id: string; name: string }[] }>(
       await call('GET', `${base()}?kind=getaway`, cookies.editor),
     );
     const placesOnly = await json<{ data: { id: string }[] }>(
       await call('GET', `${base()}?kind=place`, cookies.editor),
     );
 
-    expect(getaways.data.map((item) => item.id)).toContain(getaway.id);
+    // The list shows the Spanish name, not the slug.
+    expect(getaways.data.find((item) => item.id === getaway.id)?.name).toBe('Escapada listada');
     expect(placesOnly.data.map((item) => item.id)).not.toContain(getaway.id);
   });
 });

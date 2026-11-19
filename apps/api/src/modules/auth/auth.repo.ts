@@ -70,6 +70,18 @@ export async function setPasswordHash(
   await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
 }
 
+/** Completes an invited account: its name, its first password and a verified email (D-054). */
+export async function completeInvitedAccount(
+  db: Database,
+  userId: string,
+  values: { name: string; passwordHash: string },
+): Promise<void> {
+  await db
+    .update(users)
+    .set({ ...values, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+    .where(eq(users.id, userId));
+}
+
 export async function markEmailVerified(db: Database, userId: string): Promise<void> {
   await db
     .update(users)

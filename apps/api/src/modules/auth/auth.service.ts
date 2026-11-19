@@ -22,6 +22,7 @@ import {
 import { accessOf, getMe } from '../me/me.service';
 import {
   acceptTotpStep,
+  completeInvitedAccount,
   consumeAuthToken,
   findMfaState,
   findUserByEmail,
@@ -207,6 +208,23 @@ export async function resetPassword(
   const userId = await consumeAuthToken(deps.db.db, hashToken(token), 'password_reset');
   if (!userId) throw INVALID_TOKEN();
   await setPasswordHash(deps.db.db, userId, await hashPassword(password));
+  await deleteUserSessions(deps.db.db, userId);
+}
+
+/**
+ * Accepts an invitation to a city team with its one-use token: sets name and password and
+ * verifies the email, since the link arrived there (D-054). Two-factor comes at sign-in.
+ */
+export async function acceptInvite(
+  deps: Pick<AppDeps, 'db'>,
+  input: { token: string; name: string; password: string },
+): Promise<void> {
+  const userId = await consumeAuthToken(deps.db.db, hashToken(input.token), 'invite');
+  if (!userId) throw INVALID_TOKEN();
+  await completeInvitedAccount(deps.db.db, userId, {
+    name: input.name,
+    passwordHash: await hashPassword(input.password),
+  });
   await deleteUserSessions(deps.db.db, userId);
 }
 

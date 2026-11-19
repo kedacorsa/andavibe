@@ -39,6 +39,7 @@ export function testConfig(): Config {
     csrfSecret: 'test-only-csrf-secret-0123456789abcdef',
     totpKey: TEST_TOTP_KEY,
     webUrl: WEB_ORIGIN,
+    adminUrl: ADMIN_ORIGIN,
     mail: {
       transport: 'memory',
       from: 'AndaVibe <no-reply@andavibe.test>',

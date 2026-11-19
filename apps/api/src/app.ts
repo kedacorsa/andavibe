@@ -16,14 +16,23 @@ import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
 import { adminPlacesRoutes } from './modules/admin-places/admin-places.routes';
 import { adminRoutesRoutes } from './modules/admin-routes/admin-routes.routes';
+import { adminZonesRoutes } from './modules/admin-zones/admin-zones.routes';
+import { cityAuditRoutes, platformAuditRoutes } from './modules/audit/audit.routes';
 import { authRoutes } from './modules/auth/auth.routes';
-import { categoriesRoutes } from './modules/categories/categories.routes';
+import { categoriesRoutes, platformCategoriesRoutes } from './modules/categories/categories.routes';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { mediaRoutes } from './modules/media/media.routes';
 import { meRoutes } from './modules/me/me.routes';
+import { membersRoutes } from './modules/members/members.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
-import { cityConfigRoutes, tenantsRoutes } from './modules/tenants/tenants.routes';
+import {
+  cityConfigRoutes,
+  platformTenantsRoutes,
+  settingsRoutes,
+  tenantsRoutes,
+} from './modules/tenants/tenants.routes';
 import { zonesRoutes } from './modules/zones/zones.routes';
 
 /** Body size limit for JSON requests (D-031). */
@@ -68,15 +77,29 @@ export function createApp(deps: AppDeps): express.Express {
   // Platform panel. Its endpoints arrive in sprint 3.
   const platform = Router();
   platform.use(panelIpLimit, session(deps), csrf(deps), ...panelGuards);
+  platform.use('/tenants', platformTenantsRoutes(deps));
+  platform.use('/categories', platformCategoriesRoutes(deps));
+  platform.use('/audit', platformAuditRoutes(deps));
   platform.use(notFoundHandler);
   v1.use('/admin', platform);
 
   // City panel. Endpoints are added per module.
   const cityAdmin = Router({ mergeParams: true });
-  cityAdmin.use(panelIpLimit, tenant(deps), session(deps), csrf(deps), ...panelGuards);
+  cityAdmin.use(
+    panelIpLimit,
+    tenant(deps, { scope: 'panel' }),
+    session(deps),
+    csrf(deps),
+    ...panelGuards,
+  );
   cityAdmin.use('/places', adminPlacesRoutes(deps));
   cityAdmin.use('/routes', adminRoutesRoutes(deps));
   cityAdmin.use('/media', mediaRoutes(deps));
+  cityAdmin.use('/dashboard', dashboardRoutes(deps));
+  cityAdmin.use('/zones', adminZonesRoutes(deps));
+  cityAdmin.use('/members', membersRoutes(deps));
+  cityAdmin.use('/audit', cityAuditRoutes(deps));
+  cityAdmin.use('/settings', settingsRoutes(deps));
   cityAdmin.use(notFoundHandler);
   v1.use('/:city/admin', cityAdmin);
 
