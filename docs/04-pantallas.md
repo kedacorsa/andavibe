@@ -75,22 +75,26 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto: s
 | --- | --- | --- |
 | Ingresar | `/ingresar` | Cualquiera con cuenta |
 | Doble factor | `/ingresar/verificar` | Admin, editor y superadmin |
+| Aceptar invitación | `/ingresar/invitacion` | Quien recibió el enlace (D-054) |
 | Elegir ciudad | `/` | Quien tenga más de una ciudad |
-| Tablero | `/{city}` | Editor en adelante. Llega en el sprint 3; hasta entonces `/{city}` lleva a `/{city}/lugares` (D-039) |
+| Tablero | `/{city}` | Editor en adelante |
 | Lugares | `/{city}/lugares` | Editor en adelante |
 | Nuevo lugar | `/{city}/lugares/nuevo` | Editor en adelante |
 | Editar lugar | `/{city}/lugares/{id}` | Editor en adelante |
 | Escapadas | `/{city}/escapadas` | Editor en adelante |
+| Nueva escapada | `/{city}/escapadas/nueva` | Editor en adelante |
+| Editar escapada | `/{city}/escapadas/{id}` | Editor en adelante |
 | Rutas | `/{city}/rutas` | Editor en adelante |
+| Nueva ruta | `/{city}/rutas/nueva` | Editor en adelante |
 | Editar ruta | `/{city}/rutas/{id}` | Editor en adelante |
 | Agenda | `/{city}/agenda` | Editor en adelante |
 | Cola de revisión | `/{city}/agenda/revision` | Editor en adelante |
 | Pegar para extraer | `/{city}/agenda/extraer` | Editor en adelante |
 | Fuentes de agenda | `/{city}/agenda/fuentes` | Admin |
-| Medios | `/{city}/medios` | Editor en adelante. Sprint 3; en el sprint 2 la biblioteca se usa desde el formulario de lugar |
+| Medios | `/{city}/medios` | Editor en adelante |
 | Zonas | `/{city}/zonas` | Admin |
 | Equipo | `/{city}/equipo` | Admin |
-| Estadísticas | `/{city}/estadisticas` | Admin |
+| Estadísticas | `/{city}/estadisticas` | Admin. Sprint 7 |
 | Bitácora | `/{city}/bitacora` | Admin |
 | Ajustes de ciudad | `/{city}/ajustes` | Admin |
 | Ciudades | `/plataforma/ciudades` | Superadmin |
@@ -107,7 +111,7 @@ Un editor que no programa debe poder crear y publicar un lugar completo sin ayud
 - **Guardado como borrador** en cualquier momento, aunque falten campos.
 - **Lista de pendientes para publicar:** el botón "Publicar" muestra qué falta, con enlace a cada campo.
 - **Vista previa** de la ficha tal como se verá en la web, en ambos idiomas.
-- **Editor de ruta:** buscar lugares, agregarlos y reordenarlos arrastrando; el mapa muestra el trazado.
+- **Editor de ruta:** buscar lugares, agregarlos y reordenarlos arrastrando o con los botones de subir y bajar, que sirven con teclado; crear ahí mismo una parada que solo existe en la ruta; una nota por parada en español e inglés; el mapa une las paradas en orden con líneas rectas (D-056).
 - **Cola de revisión de eventos:** aprobar, corregir o rechazar con un clic, viendo la fuente original al lado.
 - **Confirmación** antes de archivar o despublicar.
 - **Mensajes claros** al guardar y al fallar. Nada de errores técnicos crudos.
@@ -118,4 +122,4 @@ Un editor que no programa debe poder crear y publicar un lugar completo sin ayud
 
 ### Tablero
 
-Muestra lo que pide acción: eventos por revisar, borradores sin terminar, lugares sin foto real y las fichas más vistas de la semana.
+Muestra lo que pide acción: eventos por revisar, borradores sin terminar, lugares sin foto real y las fichas más vistas de la semana. Desde el sprint 3 muestra los borradores y los lugares y escapadas sin foto real, de `GET /dashboard`; los eventos llegan en el sprint 6 y las más vistas en el sprint 7 (D-055). Las paradas que solo existen en una ruta se editan en `/{city}/lugares/{id}` y no salen en las listas de lugares ni de escapadas (D-053).

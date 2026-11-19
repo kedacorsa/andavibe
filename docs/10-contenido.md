@@ -29,26 +29,30 @@ Informal, caleña y directa, como le contarías el plan a un amigo. Frases corta
 
 ## Ficha de escapada
 
-Es una ficha de lugar más ligera, con dos campos propios.
+Es una ficha de lugar más ligera, con dos campos propios. Además de lo que dice esta tabla, para publicar exige nombre y resumen en los dos idiomas, categoría, ubicación y una portada que sea foto real (D-052).
 
-| Campo | Guía |
-| --- | --- |
-| Tiempo desde la ciudad | En minutos, en carro |
-| Qué hacer | Lista corta de planes |
-| Cómo llegar | Carro y transporte público |
-| Mejor momento | Mejor día o temporada |
-| Costo | Aproximado del plan |
+| Campo | Obligatorio para publicar | Guía |
+| --- | --- | --- |
+| Tiempo desde la ciudad (común) | Sí | En minutos, en carro |
+| Qué hacer | Sí | Lista corta de planes |
+| Cómo llegar | Sí | Carro y transporte público |
+| Mejor momento | No | Mejor día o temporada |
+| Costo | No | Aproximado del plan |
+
+## Ficha de parada
+
+Una parada que solo existe dentro de una ruta (`kind = 'stop'`), como una panadería de la Ruta del Pandebono. Tiene ficha pública, más corta. Para publicar exige nombre y resumen en los dos idiomas, categoría y ubicación; la foto es opcional (D-052).
 
 ## Ficha de ruta
 
-| Campo | Guía |
-| --- | --- |
-| Nombre y resumen | En dos idiomas |
-| Descripción | De qué va la ruta y para quién es |
-| Modo | A pie, en carro o mixto |
-| Duración y distancia | Aproximadas |
-| Paradas | Mínimo tres, en orden, cada una con una nota: qué pedir o qué mirar |
-| Portada | Puede ser ilustración |
+| Campo | Obligatorio para publicar | Guía |
+| --- | --- | --- |
+| Nombre y resumen | Sí, en los dos idiomas | |
+| Descripción | Sí, en los dos idiomas | De qué va la ruta y para quién es |
+| Modo | Sí | A pie, en carro o mixto |
+| Duración y distancia | No | Aproximadas |
+| Paradas | Sí | Mínimo tres, en orden, todas publicadas, cada una con una nota en los dos idiomas: qué pedir o qué mirar |
+| Portada | No | Puede ser ilustración |
 
 ## Ficha de evento
 
