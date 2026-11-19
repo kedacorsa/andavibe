@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-049. Lectura económica y nota de pausa
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: Se agregan los atajos `/pausa` y `/retomar`. `/pausa` escribe `.claude/estado.md`, una nota telegráfica de menos de 300 tokens (`clave: valor`, una línea por dato) con commit, sprint, tarea en curso y siguiente paso; el archivo no va al repo. `/retomar` parte de esa nota, de `git log` y del diff desde su commit, y lee solo la sección del sprint activo y las decisiones nuevas. `CLAUDE.md` gana la sección "Lectura económica": buscar antes de leer, leer por sección y no abrir `decisiones.md` entero.
+Motivo: Los docs pesan unos 45 000 tokens y cada sesión tras varios días los releía casi completos para saber dónde se había quedado.
+Consecuencias: Actualizado `CLAUDE.md`. Nueva línea en `.gitignore`. No cambia código ni dependencias.
+
 ## D-048. Texto alternativo obligatorio al subir una imagen
 Fecha: 2026-11-17
 Estado: Vigente

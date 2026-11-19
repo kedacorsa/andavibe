@@ -45,7 +45,7 @@ packages/
   ui/       Tokens de diseño y componentes base.
 docs/       El plano. Fuente de verdad.
 prompts/    Prompts para arrancar y cerrar cada sprint.
-.claude/commands/   Atajos de esos prompts: /sprint, /cierre, /seguridad, /plano.
+.claude/commands/   Atajos de esos prompts: /sprint, /cierre, /seguridad, /plano, /pausa, /retomar.
 ```
 
 Las tres apps son proyectos independientes: cada una tiene su `package.json`, sus variables de entorno, sus pruebas y su despliegue, y debe poder compilar sola.
@@ -78,6 +78,17 @@ Una tarea está terminada cuando:
 - Respeta tenants, idiomas, validación y permisos.
 - Los docs reflejan lo que quedó construido.
 - No dejó `TODO`, código muerto ni `console.log`.
+
+## Lectura económica
+
+Los docs suman unos 45 000 tokens; no se leen enteros por costumbre (D-049).
+
+- Busca antes de leer: `grep -n` para ubicar y luego lee solo ese rango (`Read` con `offset` y `limit`, o `sed -n 'a,bp'`).
+- Lee los docs por sección: `grep -n '^#' doc.md` y después `awk -v h="## Título" 'index($0,h)==1{p=1;print;next} p&&/^##? /{exit} p' doc.md`.
+- `docs/decisiones.md` nunca entero: busca la D-0xx que necesitas.
+- No releas un archivo que ya está en el contexto ni lo leas de nuevo después de editarlo.
+- Salidas largas de comandos, filtradas: `| tail -30`, `--reporter=dot`, `git diff --stat` antes que el diff completo.
+- Al terminar el día, `/pausa`. Al volver, `/retomar`.
 
 ## Comandos
 
