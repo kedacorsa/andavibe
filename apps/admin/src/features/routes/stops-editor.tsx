@@ -139,9 +139,9 @@ export function StopsEditor({ city, stops, onChange }: Props) {
               <span aria-hidden="true" title={t.dragHandle} className="cursor-grab select-none">
                 ⠿
               </span>
-              <span className="font-semibold">
+              <h3 className="font-semibold">
                 {t.stopNumber.replace('{n}', String(index + 1))}: {stop.name}
-              </span>
+              </h3>
               <span className="rounded-full bg-dark/10 px-2 py-0.5 text-xs">
                 {t.kinds[stop.kind]}
               </span>

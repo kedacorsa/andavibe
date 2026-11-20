@@ -15,7 +15,8 @@ test('create a place, save it as a draft, come back, complete it and publish it'
   const slug = name.toLowerCase().replace(' ', '-');
 
   await signIn(page);
-  await expect(page).toHaveURL(/\/cali\/lugares$/);
+  // The superadmin may have more than one city (sprint 3): go straight to Cali's places.
+  await page.goto('/cali/lugares');
 
   // Create: only the Spanish name, then save as a draft.
   await page.getByRole('link', { name: 'Nuevo lugar' }).click();

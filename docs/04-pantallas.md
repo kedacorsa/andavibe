@@ -91,7 +91,7 @@ Dirección base: `admin.andavibe.com`. Interfaz solo en español en el piloto: s
 | Cola de revisión | `/{city}/agenda/revision` | Editor en adelante |
 | Pegar para extraer | `/{city}/agenda/extraer` | Editor en adelante |
 | Fuentes de agenda | `/{city}/agenda/fuentes` | Admin |
-| Medios | `/{city}/medios` | Editor en adelante |
+| Medios | `/{city}/medios` | Editor en adelante. Biblioteca con filtro por tipo: corregir crédito, licencia y texto alternativo, y borrar una imagen sin uso (el editor, solo las suyas). Se sube desde el formulario de lugar |
 | Zonas | `/{city}/zonas` | Admin |
 | Equipo | `/{city}/equipo` | Admin |
 | Estadísticas | `/{city}/estadisticas` | Admin. Sprint 7 |
