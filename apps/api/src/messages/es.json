@@ -5,10 +5,12 @@
   },
   "teamInvite": {
     "subject": "Te invitaron al equipo de AndaVibe {city}",
-    "text": "Hola:\n\nTe invitaron a editar AndaVibe {city} como {role}. Para entrar, abre este enlace, escribe tu nombre y crea tu contraseña. Vence en {hours} horas y solo sirve una vez.\n\n{link}\n\nAl entrar por primera vez vas a configurar el doble factor con una app autenticadora.\n\nSi no esperabas esta invitación, ignora este correo."
+    "text": "Hola:\n\nTe invitaron a editar AndaVibe {city} como {role}. Para entrar, abre este enlace, escribe tu nombre y crea tu contraseña. Vence en {hours} horas y solo sirve una vez.\n\n{link}\n\nAl entrar por primera vez vas a configurar el doble factor con una app autenticadora.\n\nSi no esperabas esta invitación, ignora este correo.",
+    "button": "Aceptar invitación"
   },
   "teamAdded": {
     "subject": "Ya tienes acceso a AndaVibe {city}",
-    "text": "Hola, {name}:\n\nAhora puedes editar AndaVibe {city} como {role}. Entra al panel con tu cuenta de siempre:\n\n{link}\n\nSi no esperabas este acceso, avísale al equipo de AndaVibe."
+    "text": "Hola, {name}:\n\nAhora puedes editar AndaVibe {city} como {role}. Entra al panel con tu cuenta de siempre:\n\n{link}\n\nSi no esperabas este acceso, avísale al equipo de AndaVibe.",
+    "button": "Entrar al panel"
   }
 }

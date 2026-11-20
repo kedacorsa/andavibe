@@ -171,6 +171,9 @@ describe('invitations (D-054)', () => {
 
     expect(invited).toMatchObject({ email: NEW_EMAIL, role: 'editor', pending: true });
     expect(mail?.text).toContain('http://localhost:3001/ingresar/invitacion?token=');
+    // The same message in HTML, with the link as a button (D-059).
+    expect(mail?.html).toContain('>Aceptar invitación</a>');
+    expect(mail?.html).toContain(`href="http://localhost:3001/ingresar/invitacion?token=${token}"`);
     const hours = ((tokenRow?.expiresAt.getTime() ?? 0) - Date.now()) / 3_600_000;
     expect(hours).toBeGreaterThan(71.9);
     expect(hours).toBeLessThanOrEqual(72);

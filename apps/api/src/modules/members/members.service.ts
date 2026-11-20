@@ -12,7 +12,8 @@ import { type AuditActor, recordAudit } from '../../lib/audit';
 import type { TenantContext } from '../../lib/context';
 import { AppError } from '../../lib/errors';
 import { sendInBackground } from '../../lib/mailer';
-import { message } from '../../lib/messages';
+import { htmlFromText } from '../../lib/mail-html';
+import { MESSAGES, message } from '../../lib/messages';
 import { hashToken } from '../../lib/sessions';
 import {
   closeSessions,
@@ -98,14 +99,18 @@ export async function inviteMember(
   );
 
   const values = { city: tenant.slug, role: input.role, name: mail.name };
-  const { subject, text } = mail.token
-    ? message(mail.locale, 'teamInvite', {
-        ...values,
-        hours: String(INVITE_TOKEN_HOURS),
-        link: `${deps.config.adminUrl}/ingresar/invitacion?token=${mail.token}`,
-      })
-    : message(mail.locale, 'teamAdded', { ...values, link: `${deps.config.adminUrl}/ingresar` });
-  sendInBackground(deps.mailer, deps.logger, { to: input.email, subject, text });
+  const key = mail.token ? 'teamInvite' : 'teamAdded';
+  const link = mail.token
+    ? `${deps.config.adminUrl}/ingresar/invitacion?token=${mail.token}`
+    : `${deps.config.adminUrl}/ingresar`;
+  const { subject, text } = message(mail.locale, key, {
+    ...values,
+    hours: String(INVITE_TOKEN_HOURS),
+    link,
+  });
+  // Text and HTML say the same; the HTML turns the link into a button (D-059).
+  const html = htmlFromText({ text, link, button: MESSAGES[mail.locale][key].button });
+  sendInBackground(deps.mailer, deps.logger, { to: input.email, subject, text, html });
   return member;
 }
 
