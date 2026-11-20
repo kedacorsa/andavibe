@@ -2,6 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from '../lib/logger';
 
+/** The path the client asked for, without the query string, which may carry data. */
+export function pathOf(url: string): string {
+  return url.split('?')[0] ?? '/';
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
@@ -24,7 +29,8 @@ export function requestLog(logger: Logger): RequestHandler {
       log.info(
         {
           method: req.method,
-          path: req.path,
+          // The whole path: inside a mounted router, req.path is only what is left of it.
+          path: pathOf(req.originalUrl),
           status: res.statusCode,
           durationMs: Math.round(durationMs),
           city: res.locals.tenant?.slug,
