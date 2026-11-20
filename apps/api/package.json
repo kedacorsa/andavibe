@@ -25,6 +25,7 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mail:last": "tsx src/mail-last.ts"
   }
 }
