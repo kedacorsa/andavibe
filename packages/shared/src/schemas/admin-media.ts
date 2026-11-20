@@ -76,6 +76,8 @@ export const mediaLibraryItemSchema = z.object({
   sourceUrl: z.string().nullable(),
   altEs: z.string().nullable(),
   altEn: z.string().nullable(),
+  /** Who uploaded it: an editor deletes only their own (docs/05-permisos.md). */
+  createdBy: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
 });
 

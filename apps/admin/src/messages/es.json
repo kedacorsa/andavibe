@@ -8,7 +8,14 @@
     "loading": "Cargando…",
     "retry": "Reintentar",
     "signOut": "Salir",
-    "signInAgain": "Ingresar de nuevo"
+    "signInAgain": "Ingresar de nuevo",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado.",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…"
   },
   "login": {
     "title": "Ingresar al panel",
@@ -50,7 +57,14 @@
     "places": "Lugares",
     "getaways": "Escapadas",
     "routes": "Rutas",
-    "changeCity": "Cambiar de ciudad"
+    "changeCity": "Cambiar de ciudad",
+    "dashboard": "Tablero",
+    "media": "Medios",
+    "zones": "Zonas",
+    "team": "Equipo",
+    "audit": "Bitácora",
+    "settings": "Ajustes",
+    "platform": "Plataforma"
   },
   "city": {
     "notFoundTitle": "No tienes acceso a esta ciudad",
@@ -309,5 +323,175 @@
     "confirmArchive": "¿Archivar esta ruta? Dejará de verse en el sitio y en las listas.",
     "minStops": "Faltan paradas: una ruta necesita al menos tres.",
     "stopNotPublished": "La parada {stop} no está publicada."
+  },
+  "dashboard": {
+    "title": "Tablero",
+    "intro": "Lo que pide acción en la ciudad.",
+    "drafts": "Borradores sin terminar",
+    "draftsEmpty": "No hay borradores pendientes.",
+    "withoutRealPhoto": "Lugares y escapadas sin foto real de portada",
+    "withoutRealPhotoEmpty": "Todos los lugares y escapadas tienen foto real de portada.",
+    "total": "{n} en total",
+    "showing": "Se muestran los 10 más recientes.",
+    "types": {
+      "place": "Lugar",
+      "getaway": "Escapada",
+      "stop": "Parada",
+      "route": "Ruta"
+    },
+    "noName": "Sin nombre",
+    "coverIllustration": "Portada: ilustración",
+    "coverNone": "Sin portada"
+  },
+  "media": {
+    "title": "Medios",
+    "intro": "La biblioteca de la ciudad. Para subir fotos, usa el formulario de un lugar.",
+    "empty": "La biblioteca de esta ciudad está vacía.",
+    "filter": "Tipo",
+    "filterAll": "Todos",
+    "source": "Fuente (enlace)",
+    "delete": "Borrar",
+    "confirmDelete": "¿Borrar esta imagen? No se puede deshacer.",
+    "deleted": "La imagen se borró.",
+    "inUse": "No se puede borrar: un lugar o una ruta la usa.",
+    "notOwn": "Solo puedes borrar las imágenes que subiste."
+  },
+  "zones": {
+    "title": "Zonas",
+    "empty": "La ciudad todavía no tiene zonas.",
+    "new": "Nueva zona",
+    "slug": "Identificador (slug)",
+    "slugHint": "Minúsculas y guiones, sin tildes: centro, oeste, sur.",
+    "position": "Orden",
+    "nameEs": "Nombre (Español)",
+    "nameEn": "Nombre (Inglés)",
+    "create": "Crear zona",
+    "created": "La zona quedó creada."
+  },
+  "team": {
+    "title": "Equipo",
+    "empty": "La ciudad todavía no tiene equipo.",
+    "invite": "Invitar a alguien",
+    "inviteHint": "Si la persona no tiene cuenta, le llega un enlace para crear su contraseña. Vence en 72 horas.",
+    "email": "Correo",
+    "role": "Rol",
+    "roles": {
+      "admin": "Administrador",
+      "editor": "Editor",
+      "business": "Negocio",
+      "guide": "Guía"
+    },
+    "send": "Enviar invitación",
+    "sent": "La invitación quedó enviada.",
+    "pending": "Invitación pendiente",
+    "you": "Tú",
+    "remove": "Quitar",
+    "confirmRemove": "¿Quitar el acceso de {email} a esta ciudad?",
+    "removed": "El acceso quedó quitado.",
+    "roleChanged": "El rol quedó cambiado. Esa persona debe ingresar de nuevo.",
+    "ownRole": "No puedes cambiar tu propio rol.",
+    "lastAdmin": "La ciudad no puede quedarse sin administrador."
+  },
+  "audit": {
+    "title": "Bitácora",
+    "empty": "Todavía no hay cambios registrados.",
+    "noResults": "No hay cambios de ese tipo.",
+    "filter": "Qué cambió",
+    "filterAll": "Todo",
+    "entities": {
+      "place": "Lugares",
+      "route": "Rutas",
+      "media": "Medios",
+      "zone": "Zonas",
+      "member": "Equipo",
+      "tenant": "Ajustes"
+    },
+    "columns": {
+      "when": "Cuándo",
+      "who": "Quién",
+      "what": "Qué"
+    },
+    "unknownActor": "Cuenta borrada",
+    "details": "Ver campos"
+  },
+  "settings": {
+    "title": "Ajustes de la ciudad",
+    "map": "Mapa",
+    "lat": "Latitud del centro",
+    "lng": "Longitud del centro",
+    "zoom": "Zoom inicial (1 a 20)",
+    "locales": "Idiomas",
+    "defaultLocale": "Idioma por defecto",
+    "localeNames": {
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "theme": "Tema",
+    "colors": {
+      "primary": "Color principal",
+      "accent": "Color de acento",
+      "dark": "Color oscuro",
+      "background": "Color de fondo",
+      "cta": "Color de llamado a la acción"
+    },
+    "fonts": {
+      "heading": "Fuente de títulos",
+      "body": "Fuente de texto"
+    },
+    "fontWeight": "Peso",
+    "invalid": "Revisa los datos: el centro, el zoom y los idiomas deben ser válidos."
+  },
+  "platform": {
+    "title": "Plataforma",
+    "cities": "Ciudades",
+    "categories": "Categorías",
+    "backToPanel": "Volver al panel",
+    "onlySuperadmin": "Esta sección es solo para el superadmin.",
+    "cityList": "Ciudades de la plataforma",
+    "citiesEmpty": "No hay ciudades todavía.",
+    "newCity": "Nueva ciudad",
+    "newCityHint": "Se crea en borrador, vacía y con el tema por defecto. Actívala cuando esté lista.",
+    "slug": "Identificador (slug)",
+    "name": "Nombre",
+    "timezone": "Zona horaria",
+    "lat": "Latitud del centro",
+    "lng": "Longitud del centro",
+    "zoom": "Zoom inicial",
+    "createCity": "Crear ciudad",
+    "cityCreated": "La ciudad quedó creada en borrador.",
+    "status": "Estado",
+    "statuses": {
+      "draft": "Borrador",
+      "active": "Activa",
+      "paused": "Pausada"
+    },
+    "open": "Abrir en el panel",
+    "categoryList": "Categorías globales",
+    "categoriesEmpty": "No hay categorías todavía.",
+    "kind": "Tipo",
+    "kinds": {
+      "place": "Lugar",
+      "event": "Evento"
+    },
+    "icon": "Icono",
+    "position": "Orden",
+    "nameEs": "Nombre (Español)",
+    "nameEn": "Nombre (Inglés)",
+    "newCategory": "Nueva categoría",
+    "createCategory": "Crear categoría",
+    "categoryCreated": "La categoría quedó creada."
+  },
+  "invite": {
+    "title": "Acepta tu invitación",
+    "intro": "Escribe tu nombre y crea tu contraseña para entrar al panel.",
+    "name": "Tu nombre",
+    "password": "Contraseña",
+    "passwordHint": "De 10 a 128 caracteres.",
+    "submit": "Crear mi contraseña",
+    "submitting": "Guardando…",
+    "done": "Listo. Ahora ingresa con tu correo y tu contraseña; la primera vez vas a configurar el doble factor.",
+    "goToLogin": "Ir a ingresar",
+    "invalid": "El enlace no es válido, ya se usó o venció. Pide a quien administra tu ciudad que te invite de nuevo.",
+    "missingToken": "Falta el enlace de invitación. Ábrelo desde el correo que recibiste."
   }
 }

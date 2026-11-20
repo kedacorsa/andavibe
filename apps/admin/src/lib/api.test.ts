@@ -53,6 +53,15 @@ describe('api client', () => {
     expect(calls[1]?.init.body).toBe('{"email":"a@b.co","password":"x"}');
   });
 
+  it('deletes with the CSRF token and an empty body, and takes the 204', async () => {
+    const { calls, client } = scripted([csrf('token-1'), new Response(null, { status: 204 })]);
+
+    await client.delete('/v1/cali/admin/media/1');
+    expect(calls[1]?.init.method).toBe('DELETE');
+    expect(calls[1]?.init.body).toBe('{}');
+    expect(new Headers(calls[1]?.init.headers).get('x-csrf-token')).toBe('token-1');
+  });
+
   it('turns an error response into an ApiError with code, status and details', async () => {
     const { client } = scripted([
       csrf('t'),

@@ -50,6 +50,7 @@ function toItem(row: MediaRow): MediaLibraryItem {
     credit: row.credit,
     license: row.license,
     sourceUrl: row.sourceUrl,
+    createdBy: row.createdBy,
     altEs: row.altEs,
     altEn: row.altEn,
     createdAt: row.createdAt.toISOString(),

@@ -6,9 +6,15 @@ import { messages } from '../../lib/messages';
 
 /** Sections of a city, each with the permission that shows it (docs/05-permisos.md). */
 const SECTIONS: { path: string; label: string; action: Action }[] = [
+  { path: '', label: messages.nav.dashboard, action: 'dashboard.view' },
   { path: 'lugares', label: messages.nav.places, action: 'content.viewDrafts' },
   { path: 'escapadas', label: messages.nav.getaways, action: 'content.viewDrafts' },
   { path: 'rutas', label: messages.nav.routes, action: 'content.viewDrafts' },
+  { path: 'medios', label: messages.nav.media, action: 'media.upload' },
+  { path: 'zonas', label: messages.nav.zones, action: 'zones.manage' },
+  { path: 'equipo', label: messages.nav.team, action: 'members.manage' },
+  { path: 'bitacora', label: messages.nav.audit, action: 'audit.view' },
+  { path: 'ajustes', label: messages.nav.settings, action: 'settings.manage' },
 ];
 
 interface Props {
@@ -33,13 +39,14 @@ export function PanelNav({ city, canChangeCity, userName, currentPath, onSignOut
         <p className="font-heading text-lg font-extrabold text-primary">
           {messages.common.brand} <span className="text-dark">· {city.name}</span>
         </p>
-        <nav aria-label={t.label} className="flex flex-1 gap-4">
+        <nav aria-label={t.label} className="flex flex-1 flex-wrap gap-x-4 gap-y-1">
           {SECTIONS.filter((section) => can(city.role, section.action)).map((section) => {
-            const href = `/${city.slug}/${section.path}`;
-            const current = currentPath.startsWith(href);
+            const href = section.path ? `/${city.slug}/${section.path}` : `/${city.slug}`;
+            // The dashboard is the root of the city: only its own address marks it.
+            const current = section.path ? currentPath.startsWith(href) : currentPath === href;
             return (
               <Link
-                key={section.path}
+                key={section.path || 'dashboard'}
                 href={href}
                 aria-current={current ? 'page' : undefined}
                 className={`rounded-md px-2 py-1 font-semibold hover:bg-surface ${current ? 'text-primary' : ''}`}
@@ -49,6 +56,11 @@ export function PanelNav({ city, canChangeCity, userName, currentPath, onSignOut
             );
           })}
         </nav>
+        {city.role === 'superadmin' ? (
+          <Link href="/plataforma/ciudades" className="text-sm underline">
+            {t.platform}
+          </Link>
+        ) : null}
         {canChangeCity ? (
           <Link href="/" className="text-sm underline">
             {t.changeCity}

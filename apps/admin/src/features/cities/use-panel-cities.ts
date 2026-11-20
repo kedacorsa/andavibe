@@ -10,14 +10,14 @@ export type CitiesState =
   | { status: 'error'; error: unknown }
   | { status: 'ready'; cities: PanelCity[] };
 
-interface ActiveCity {
+interface PlatformCity {
   slug: string;
   name: string;
 }
 
 /**
  * The cities this user can open. Members already have theirs in `me`; the superadmin acts
- * in every active city, so those are read from the public list.
+ * in every city, drafts included, so those are read from the platform list (D-050).
  */
 export function usePanelCities(me: Me): { state: CitiesState; reload: () => void } {
   const [remote, setRemote] = useState<CitiesState>({ status: 'loading' });
@@ -27,7 +27,7 @@ export function usePanelCities(me: Me): { state: CitiesState; reload: () => void
     if (!me.isSuperadmin) return;
     let current = true;
     void api
-      .get<{ data: ActiveCity[] }>('/v1/tenants?limit=50')
+      .get<{ data: PlatformCity[] }>('/v1/admin/tenants?limit=100')
       .then(({ data }) => ({ status: 'ready', cities: panelCities(me, data) }) as const)
       .catch((error: unknown) => ({ status: 'error', error }) as const)
       .then((next) => {
