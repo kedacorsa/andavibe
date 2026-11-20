@@ -172,13 +172,16 @@ export async function listPlatformTenants(deps: Pick<AppDeps, 'db'>, query: Pagi
   return { data: items.map(toPlatformTenant), page: { nextCursor, limit: query.limit } };
 }
 
-/** POST /v1/admin/tenants: a new city in draft and empty, in the global audit log. */
+/**
+ * POST /v1/admin/tenants: a new city in draft and empty, in the global audit log. A slug
+ * used before by a city removed in local work may still be cached: it goes too.
+ */
 export async function createPlatformTenant(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis'>,
   actor: AuditActor,
   input: CreateTenantInput,
 ): Promise<PlatformTenant> {
-  return deps.db.db
+  const created = await deps.db.db
     .transaction(async (tx) => {
       const id = await callCreateTenant(tx, input);
       await recordPlatformAudit(tx, actor, {
@@ -194,6 +197,8 @@ export async function createPlatformTenant(
     .catch((error: unknown) => {
       throw tenantWriteError(error);
     });
+  await forgetTenant(deps, created.slug);
+  return created;
 }
 
 /** PATCH /v1/admin/tenants/{id}: name, timezone or status. */

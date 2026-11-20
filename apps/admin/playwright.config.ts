@@ -11,6 +11,9 @@ const ADMIN_URL = 'http://localhost:3001';
 
 export default defineConfig({
   testDir: 'e2e',
+  // Every run starts and ends without the rows of earlier runs (D-060).
+  globalSetup: './e2e/clean.ts',
+  globalTeardown: './e2e/clean.ts',
   // One walkthrough at a time: they share the dev superadmin and its two-factor steps.
   workers: 1,
   fullyParallel: false,

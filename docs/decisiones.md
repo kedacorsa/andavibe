@@ -15,6 +15,24 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-060. Recorridos que no dejan datos y logs con la ruta completa
+Fecha: 2026-11-20
+Estado: Vigente
+Decisión: Todo lo que crean los recorridos de Playwright lleva el prefijo `E2E` en su nombre, y la ciudad de prueba es `prueba-e2e`. `pnpm db:clean-e2e` borra, con el rol de migraciones y solo contra una base local, esos lugares, paradas y rutas, también los de corridas anteriores ("Recorrido 1794…", "Uno 1795…", "Ruta de prueba …"), y la ciudad de prueba con todo lo suyo. Playwright lo corre antes y después de cada corrida. La bitácora conserva sus filas, porque solo se inserta. Los logs de la API registran la ruta completa de la petición (`req.originalUrl` sin la consulta), no lo que queda dentro de un router montado.
+Motivo: Los recorridos usan la base de desarrollo cuando reutilizan `pnpm dev`, y la llenaban de restos sin forma de borrarlos por la API. Una base aparte exigiría otra API y otro admin en otros puertos. En los logs, casi todo salía como `"path":"/"`.
+Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug.
+
+## D-059. Invitación más fácil de aceptar
+Fecha: 2026-11-20
+Estado: Vigente
+Decisión:
+- `POST /v1/auth/invite/accept` valida el formato del token antes de cualquier tope: un enlace mal formado responde 400 sin gastar nada. Después cuenta 5 intentos por hora por enlace (por el hash del token) y 20 enlaces inválidos por hora por IP; los intentos con un enlace válido no gastan el tope de la IP. Un enlace mal copiado nunca bloquea el bueno.
+- El error distingue `invalid_token` (no existe), `token_used` (ya se usó) y `token_expired` (venció), en `body.token`. El panel revisa el formato al abrir la página y, si no sirve, dice "Este enlace no es válido. Ábrelo directo desde el correo de invitación." sin llamar a la API.
+- Los correos de equipo llevan, además del texto, una versión HTML hecha a partir del mismo texto, con el enlace como botón ("Aceptar invitación" o "Entrar al panel") y escrito debajo. Todo el texto va escapado.
+- `pnpm mail:last` muestra en la terminal el último correo de `apps/api/.mail/`, con sus enlaces completos, uno por línea, y las tildes bien. No escribe en los logs.
+Motivo: En la prueba de punta a punta, un enlace mal copiado gastaba el tope por IP de recuperación y bloqueaba el enlace correcto, y el mensaje no decía qué pasaba.
+Consecuencias: Actualizados `03-api.md` y `CLAUDE.md`. Topes nuevos `inviteByToken` e `inviteFailuresByIp`.
+
 ## D-058. Catálogos del panel en una sola petición
 Fecha: 2026-11-19
 Estado: Vigente

@@ -17,7 +17,9 @@
     "e2e": "pnpm --filter @andavibe/admin e2e",
     "db:migrate": "pnpm --filter @andavibe/db migrate",
     "db:seed": "pnpm --filter @andavibe/db seed",
-    "db:reset-2fa": "pnpm --filter @andavibe/db reset-2fa"
+    "db:reset-2fa": "pnpm --filter @andavibe/db reset-2fa",
+    "mail:last": "pnpm --filter @andavibe/api mail:last",
+    "db:clean-e2e": "pnpm --filter @andavibe/db clean-e2e"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

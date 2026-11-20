@@ -104,6 +104,8 @@ pnpm test               Pruebas
 pnpm db:migrate         Aplica migraciones
 pnpm db:seed            Carga datos de prueba (tenant Cali)
 pnpm db:reset-2fa <correo>  Reinicia el doble factor de una cuenta (D-037)
+pnpm db:clean-e2e       Borra de la base local lo que dejan los recorridos de Playwright (D-060)
+pnpm mail:last          Muestra el último correo guardado en apps/api/.mail/ con sus enlaces (D-059)
 ```
 
 ## Entorno local
