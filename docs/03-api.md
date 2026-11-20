@@ -125,7 +125,7 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | POST | `/v1/auth/email/verify` | Confirma el correo con un token |
 | POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
 | POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
-| POST | `/v1/auth/invite/accept` | Acepta una invitación al equipo: `{ token, name, password }`. Fija nombre y contraseña, marca el correo como verificado y responde 204 (D-054) |
+| POST | `/v1/auth/invite/accept` | Acepta una invitación al equipo: `{ token, name, password }`. Fija nombre y contraseña, marca el correo como verificado y responde 204 (D-054). Un enlace que no sirve responde 400 en `body.token` con `invalid_token`, `token_used` o `token_expired` (D-059) |
 | POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
 | POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor con un código |
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
@@ -314,6 +314,8 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
+| Aceptar invitación, por enlace | 5 intentos por hora por token; un token mal formado responde 400 antes (D-059) |
+| Aceptar invitación, por IP | 20 enlaces inválidos por hora; los intentos con un enlace válido no cuentan (D-059) |
 | Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
 | Admin, por IP | 1.200 por minuto por IP, sumando `/v1/{city}/admin` y `/v1/admin`. Corre antes de buscar la sesión y alcanza para una oficina con varios editores (D-042) |

@@ -38,6 +38,20 @@ export async function replaceAuthToken(
   });
 }
 
+/** Why a token did not work: unknown, already used or expired (D-059). */
+export async function tokenProblem(
+  db: Database,
+  tokenHash: string,
+  kind: AuthTokenKind,
+): Promise<'invalid_token' | 'token_used' | 'token_expired'> {
+  const [row] = await db
+    .select({ usedAt: authTokens.usedAt, expiresAt: authTokens.expiresAt })
+    .from(authTokens)
+    .where(and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.kind, kind)));
+  if (!row) return 'invalid_token';
+  return row.usedAt ? 'token_used' : 'token_expired';
+}
+
 /**
  * Marks a valid token as used and returns its user, in one statement: two requests with
  * the same token can never both succeed.

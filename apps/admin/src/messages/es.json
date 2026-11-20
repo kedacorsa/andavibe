@@ -491,7 +491,11 @@
     "submitting": "Guardando…",
     "done": "Listo. Ahora ingresa con tu correo y tu contraseña; la primera vez vas a configurar el doble factor.",
     "goToLogin": "Ir a ingresar",
-    "invalid": "El enlace no es válido, ya se usó o venció. Pide a quien administra tu ciudad que te invite de nuevo.",
-    "missingToken": "Falta el enlace de invitación. Ábrelo desde el correo que recibiste."
+    "missingToken": "Falta el enlace de invitación. Ábrelo desde el correo que recibiste.",
+    "problems": {
+      "invalid": "Este enlace no es válido. Ábrelo directo desde el correo de invitación.",
+      "expired": "Este enlace venció: dura 72 horas. Pide a quien administra tu ciudad que te invite de nuevo.",
+      "used": "Este enlace ya se usó. Si ya creaste tu contraseña, ingresa con tu correo."
+    }
   }
 }

@@ -30,6 +30,7 @@ import {
   replaceAuthToken,
   saveTotpSecret,
   setPasswordHash,
+  tokenProblem,
 } from './auth.repo';
 
 // Token lifetimes from D-029.
@@ -215,12 +216,43 @@ export async function resetPassword(
  * Accepts an invitation to a city team with its one-use token: sets name and password and
  * verifies the email, since the link arrived there (D-054). Two-factor comes at sign-in.
  */
+export interface InviteLimits {
+  /** Tries per link: a link is counted on its own, so a wrong one never blocks it. */
+  byToken: Limiter;
+  /** Wrong links per IP: only failures count, against someone guessing tokens. */
+  failuresByIp: Limiter;
+}
+
+/** Throws 429 with the seconds to wait when the limiter refuses. */
+function rateLimited(rejection: unknown): never {
+  const retryAfter = retryAfterSeconds(rejection);
+  if (retryAfter === null) throw rejection;
+  const error = new AppError('rate_limited');
+  error.retryAfterSeconds = retryAfter;
+  throw error;
+}
+
 export async function acceptInvite(
   deps: Pick<AppDeps, 'db'>,
+  limits: InviteLimits,
+  ip: string,
   input: { token: string; name: string; password: string },
 ): Promise<void> {
-  const userId = await consumeAuthToken(deps.db.db, hashToken(input.token), 'invite');
-  if (!userId) throw INVALID_TOKEN();
+  // An IP with too many wrong links waits; a correct link from it still had its turns.
+  const failures = await limits.failuresByIp.get(ip);
+  if (failures && failures.consumedPoints >= limits.failuresByIp.points) {
+    rateLimited(failures);
+  }
+  const tokenHash = hashToken(input.token);
+  await limits.byToken.consume(tokenHash).catch(rateLimited);
+  const userId = await consumeAuthToken(deps.db.db, tokenHash, 'invite');
+  if (!userId) {
+    const problem = await tokenProblem(deps.db.db, tokenHash, 'invite');
+    if (problem === 'invalid_token') await limits.failuresByIp.consume(ip).catch(() => undefined);
+    throw new AppError('validation_failed', 'El enlace no sirve', [
+      { path: 'body.token', code: problem },
+    ]);
+  }
   await completeInvitedAccount(deps.db.db, userId, {
     name: input.name,
     passwordHash: await hashPassword(input.password),

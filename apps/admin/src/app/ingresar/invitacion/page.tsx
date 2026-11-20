@@ -8,7 +8,12 @@ import { Button } from '../../../components/button';
 import { Field } from '../../../components/field';
 import { Loading, Notice } from '../../../components/status';
 import { api } from '../../../lib/client';
-import { inviteErrorText } from '../../../features/auth/invite-errors';
+import {
+  inviteErrorText,
+  type InviteProblem,
+  inviteProblemOf,
+  tokenLooksValid,
+} from '../../../features/auth/invite-errors';
 import { messages } from '../../../lib/messages';
 
 function AcceptInvite() {
@@ -19,12 +24,33 @@ function AcceptInvite() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<InviteProblem | null>(null);
   const ready =
     name.trim() !== '' &&
     password.length >= PASSWORD_MIN_LENGTH &&
     password.length <= PASSWORD_MAX_LENGTH;
 
   if (!token) return <Notice title={t.title}>{t.missingToken}</Notice>;
+  // A broken link is said at once, before any try that could count against a limit.
+  const linkProblem = tokenLooksValid(token) ? problem : 'invalid';
+  if (linkProblem) {
+    return (
+      <Notice
+        title={t.title}
+        {...(linkProblem === 'used'
+          ? {
+              action: (
+                <Link href="/ingresar" className="underline">
+                  {t.goToLogin}
+                </Link>
+              ),
+            }
+          : {})}
+      >
+        {t.problems[linkProblem]}
+      </Notice>
+    );
+  }
   if (done) {
     return (
       <Notice
@@ -50,6 +76,7 @@ function AcceptInvite() {
         setDone(true);
       })
       .catch((failure: unknown) => {
+        setProblem(inviteProblemOf(failure));
         setError(inviteErrorText(failure));
       })
       .finally(() => {

@@ -1,7 +1,7 @@
 import { type MediaLibraryItem, VERDE_PACIFICO } from '@andavibe/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { inviteErrorText } from './auth/invite-errors';
+import { inviteErrorText, inviteProblemOf, tokenLooksValid } from './auth/invite-errors';
 import { ApiError } from '../lib/api';
 import { messages } from '../lib/messages';
 import { auditPath } from './audit/audit-screen';
@@ -150,13 +150,27 @@ describe('platform cities', () => {
   });
 });
 
-describe('invitation', () => {
-  it('has its own text for a used or expired link', () => {
-    const used = new ApiError('validation_failed', 400, [
-      { path: 'body.token', code: 'invalid_token' },
-    ]);
+describe('invitation (D-059)', () => {
+  const refused = (code: string) =>
+    new ApiError('validation_failed', 400, [{ path: 'body.token', code }]);
 
-    expect(inviteErrorText(used)).toBe(messages.invite.invalid);
-    expect(inviteErrorText(new ApiError('network', 0))).toBe(messages.errors.network);
+  it('catches a link with a piece missing before asking the API', () => {
+    expect(tokenLooksValid('A'.repeat(43))).toBe(true);
+    expect(tokenLooksValid('A'.repeat(42))).toBe(false);
+    expect(tokenLooksValid('A'.repeat(42) + '%')).toBe(false);
+  });
+
+  it('tells apart a link that is not valid, expired or already used', () => {
+    expect(inviteErrorText(refused('invalid_token'))).toBe(messages.invite.problems.invalid);
+    expect(inviteErrorText(refused('token_expired'))).toBe(messages.invite.problems.expired);
+    expect(inviteErrorText(refused('token_used'))).toBe(messages.invite.problems.used);
+    expect(messages.invite.problems.invalid).toBe(
+      'Este enlace no es válido. Ábrelo directo desde el correo de invitación.',
+    );
+  });
+
+  it('keeps the usual texts for anything else', () => {
+    expect(inviteProblemOf(new ApiError('rate_limited', 429))).toBeNull();
+    expect(inviteErrorText(new ApiError('rate_limited', 429))).toBe(messages.errors.rate_limited);
   });
 });

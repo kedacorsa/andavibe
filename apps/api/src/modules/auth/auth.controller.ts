@@ -20,6 +20,7 @@ import {
   login,
   logout,
   acceptInvite,
+  type InviteLimits,
   resetPassword,
   sendPasswordReset,
   setupMfa,
@@ -32,6 +33,7 @@ export function createAuthController(
   limits: LoginLimits,
   recoveryEmailsPerAccount: Limiter,
   mfaLimit: BlockingLimit,
+  inviteLimits: InviteLimits,
 ) {
   /** GET /v1/auth/csrf: sets the CSRF cookie if needed and returns the token for writes. */
   const csrfToken: RequestHandler = (req, res) => {
@@ -82,8 +84,13 @@ export function createAuthController(
   };
 
   /** POST /v1/auth/invite/accept */
-  const acceptInvitation: RequestHandler = async (_req, res) => {
-    await acceptInvite(deps, inputOf<typeof acceptInviteInputSchema>(res, 'body'));
+  const acceptInvitation: RequestHandler = async (req, res) => {
+    await acceptInvite(
+      deps,
+      inviteLimits,
+      req.ip ?? 'unknown',
+      inputOf<typeof acceptInviteInputSchema>(res, 'body'),
+    );
     res.status(204).end();
   };
 
