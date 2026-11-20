@@ -17,33 +17,19 @@ export type CatalogsState =
   | { status: 'error'; error: unknown }
   | { status: 'ready'; catalogs: Catalogs };
 
-interface CityConfig {
-  center: MapPoint;
-  defaultZoom: number;
-}
-
-/** What the form needs from the city: its place categories, its zones and its map center. */
+/**
+ * What the forms need from the city: its place categories, its zones and its map center.
+ * One panel endpoint, so it also works in a city still in draft (D-058).
+ */
 export function useCatalogs(city: string): { state: CatalogsState; reload: () => void } {
   const [state, setState] = useState<CatalogsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
-    const base = `/v1/${encodeURIComponent(city)}`;
-    void Promise.all([
-      api.get<{ data: Option[] }>(`${base}/categories?kind=place&locale=es&limit=50`),
-      api.get<{ data: Option[] }>(`${base}/zones?locale=es&limit=50`),
-      api.get<{ data: CityConfig }>(base),
-    ])
-      .then(([categories, zones, config]): CatalogsState => ({
-        status: 'ready',
-        catalogs: {
-          categories: categories.data,
-          zones: zones.data,
-          center: config.data.center,
-          zoom: config.data.defaultZoom,
-        },
-      }))
+    void api
+      .get<{ data: Catalogs }>(`/v1/${encodeURIComponent(city)}/admin/catalogs`)
+      .then(({ data }): CatalogsState => ({ status: 'ready', catalogs: data }))
       .catch((error: unknown): CatalogsState => ({ status: 'error', error }))
       .then((next) => {
         if (current) setState(next);

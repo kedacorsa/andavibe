@@ -123,10 +123,8 @@ export function RouteEditor({ city, route: initial, center, zoom, initialNotice 
   }
 
   function onAction(action: PlaceAction) {
-    if (action === 'publish' && missing.length > 0) {
-      document.getElementById('pending')?.focus();
-      return;
-    }
+    // The panel already refused it and pointed at the list.
+    if (action === 'publish' && missing.length > 0) return;
     if (action === 'unpublish' && route?.status === 'published' && !confirm(t.confirmUnpublish)) {
       return;
     }

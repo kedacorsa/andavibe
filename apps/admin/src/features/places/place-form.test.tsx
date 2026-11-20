@@ -7,7 +7,7 @@ import { PhotosField } from './photos-field';
 import { BasicFields, TextFields } from './place-fields';
 import { emptyDraft, type PhotoDraft, type PlaceDraft } from './place-form-model';
 import { PlacePreview } from './place-preview';
-import { PublishPanel } from './publish-panel';
+import { cannotPublishText, PublishBlocked, PublishPanel } from './publish-panel';
 
 const t = messages.placeForm;
 const noop = () => undefined;
@@ -222,5 +222,35 @@ describe('PhotoSources', () => {
     expect(html).toMatch(/<input(?=[^>]*name="photo-alt-en")(?=[^>]*required="")[^>]*>/);
     expect(html).toContain('lang="en"');
     expect(html).toContain(t.altHint);
+  });
+});
+
+describe('refusing Publish with things missing', () => {
+  it('says how many data are missing, in singular and plural', () => {
+    expect(cannotPublishText(1)).toBe(t.cannotPublishOne);
+    expect(cannotPublishText(3)).toBe(t.cannotPublishMany.replace('{n}', '3'));
+  });
+
+  it('is an alert, so a screen reader announces it', () => {
+    const html = renderToStaticMarkup(<PublishBlocked count={2} />);
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(cannotPublishText(2));
+  });
+
+  it('stays hidden until Publish is pressed, and the list can take the focus', () => {
+    const html = renderToStaticMarkup(
+      <PublishPanel
+        status="draft"
+        missing={[{ path: 'categoryId', code: 'required' }]}
+        dirty={false}
+        busy={null}
+        canSave
+        onAction={noop}
+      />,
+    );
+
+    expect(html).not.toContain(cannotPublishText(1));
+    expect(html).toContain('id="pending" tabindex="-1"');
   });
 });

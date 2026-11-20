@@ -131,10 +131,8 @@ export function PlaceEditor({
   }
 
   function onAction(action: PlaceAction) {
-    if (action === 'publish' && missing.length > 0) {
-      document.getElementById('pending')?.focus();
-      return;
-    }
+    // The panel already refused it and pointed at the list.
+    if (action === 'publish' && missing.length > 0) return;
     if (action === 'unpublish' && place?.status === 'published' && !confirm(k.confirmUnpublish)) {
       return;
     }

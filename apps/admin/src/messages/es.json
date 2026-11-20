@@ -196,7 +196,9 @@
     "altHint": "Describe la foto para quien no puede verla.",
     "altRequired": "Escribe el texto alternativo en español y en inglés.",
     "travelMinutes": "Tiempo desde la ciudad (minutos en carro)",
-    "stopNote": "Esta parada solo existe dentro de una ruta. Necesita nombre y resumen en los dos idiomas, categoría y ubicación."
+    "stopNote": "Esta parada solo existe dentro de una ruta. Necesita nombre y resumen en los dos idiomas, categoría y ubicación.",
+    "cannotPublishOne": "No se puede publicar todavía: falta 1 dato.",
+    "cannotPublishMany": "No se puede publicar todavía: faltan {n} datos."
   },
   "placeKinds": {
     "place": {
