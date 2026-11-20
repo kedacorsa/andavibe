@@ -121,6 +121,15 @@ export const dashboardOutputSchema = z.object({
   withoutRealPhoto: z.object({ total: z.number().int(), items: z.array(dashboardItemSchema) }),
 });
 
+/** What the panel forms need from the city, in any status (D-058). */
+export const panelCatalogsOutputSchema = z.object({
+  categories: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  zones: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  center: z.object({ lat: z.number(), lng: z.number() }),
+  zoom: z.number().int(),
+});
+
+export type PanelCatalogs = z.infer<typeof panelCatalogsOutputSchema>;
 export type CreateZoneInput = z.output<typeof createZoneInputSchema>;
 export type UpdateZoneInput = z.output<typeof updateZoneInputSchema>;
 export type AdminZone = z.infer<typeof adminZoneOutputSchema>;

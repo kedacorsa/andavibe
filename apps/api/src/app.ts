@@ -20,6 +20,7 @@ import { adminZonesRoutes } from './modules/admin-zones/admin-zones.routes';
 import { cityAuditRoutes, platformAuditRoutes } from './modules/audit/audit.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoriesRoutes, platformCategoriesRoutes } from './modules/categories/categories.routes';
+import { catalogsRoutes } from './modules/catalogs/catalogs.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { mediaRoutes } from './modules/media/media.routes';
@@ -95,6 +96,7 @@ export function createApp(deps: AppDeps): express.Express {
   cityAdmin.use('/places', adminPlacesRoutes(deps));
   cityAdmin.use('/routes', adminRoutesRoutes(deps));
   cityAdmin.use('/media', mediaRoutes(deps));
+  cityAdmin.use('/catalogs', catalogsRoutes(deps));
   cityAdmin.use('/dashboard', dashboardRoutes(deps));
   cityAdmin.use('/zones', adminZonesRoutes(deps));
   cityAdmin.use('/members', membersRoutes(deps));

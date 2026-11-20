@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-058. Catálogos del panel en una sola petición
+Fecha: 2026-11-19
+Estado: Vigente
+Decisión: `GET /v1/{city}/admin/catalogs`, con permiso `content.viewDrafts`, devuelve lo que necesitan los formularios del panel: las categorías de lugar con su nombre en español, las zonas de la ciudad y el centro y el zoom del mapa. Responde en una ciudad en cualquier estado. Los formularios de lugar, escapada y ruta dejan de leer `/v1/{city}/categories`, `/v1/{city}/zones` y `/v1/{city}`.
+Motivo: Esos tres endpoints son públicos y responden 404 en una ciudad en `draft`, así que el panel no podía llenar una ciudad nueva (D-050). Una sola petición, además, carga el formulario más rápido.
+Consecuencias: Actualizado `03-api.md`. Prueba sobre una ciudad en `draft`.
+
 ## D-057. Aviso moderado de minimatch aceptado en desarrollo
 Fecha: 2026-11-18
 Estado: Vigente. Revisión: 2026-12-18

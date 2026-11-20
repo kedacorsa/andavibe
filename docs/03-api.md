@@ -248,6 +248,7 @@ Reglas de subida (D-038):
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
+| GET | `/catalogs` | Lo que necesitan los formularios del panel: categorías de lugar y zonas con su nombre en español, y el centro y el zoom del mapa. También en una ciudad en `draft` (D-058). Permiso `content.viewDrafts` |
 | GET | `/dashboard` | Pendientes del tablero: borradores y lugares sin foto real, con su total y los 10 más recientes (D-055). Permiso `dashboard.view` |
 | GET | `/zones` | Zonas, con nombre en los dos idiomas |
 | POST | `/zones` | Crea una zona: `slug`, `position` y nombre en español e inglés |
