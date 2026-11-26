@@ -30,13 +30,13 @@ describe('assertSafeToSeed', () => {
   it('refuses to run with NODE_ENV=production', () => {
     expect(() => {
       assertSafeToSeed('production', LOCAL_URL);
-    }).toThrow(/never runs with NODE_ENV=production/);
+    }).toThrow(/nunca corre con NODE_ENV=production/);
   });
 
   it('refuses a database that is not local', () => {
     expect(() => {
       assertSafeToSeed('development', 'postgres://user:pass@db.example.com:5432/andavibe');
-    }).toThrow(/only runs against a local database/);
+    }).toThrow(/solo corre contra una base local/);
   });
 
   it('accepts a local database outside production', () => {

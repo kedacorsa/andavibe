@@ -54,7 +54,7 @@ describe('resetTwoFactor', () => {
 
   it('fails without touching anything when the account does not exist', async () => {
     await expect(resetTwoFactor(migrator, 'nobody@andavibe.test')).rejects.toThrow(
-      'No account with that email.',
+      'No hay una cuenta con ese correo.',
     );
     const [user] = await migrator.db.select().from(users).where(eq(users.id, userId));
     expect(user?.totpLastStep).toBe(42);

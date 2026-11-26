@@ -22,7 +22,7 @@ export const TEST_SUPERADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
 export function requireTestEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`Missing environment variable ${name}`);
+  if (!value) throw new Error(`Falta la variable de entorno ${name}`);
   return value;
 }
 

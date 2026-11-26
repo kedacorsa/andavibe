@@ -16,7 +16,7 @@ export async function resetTwoFactor(client: DbClient, email: string): Promise<s
       .set({ totpSecretEnc: null, totpEnabledAt: null, totpLastStep: null })
       .where(eq(users.email, email.trim().toLowerCase()))
       .returning({ id: users.id });
-    if (!user) throw new Error('No account with that email.');
+    if (!user) throw new Error('No hay una cuenta con ese correo.');
     await tx.delete(sessions).where(eq(sessions.userId, user.id));
     // No actor: the script runs straight on the database, outside any session.
     await tx.insert(adminAuditLog).values({
@@ -32,13 +32,15 @@ export async function resetTwoFactor(client: DbClient, email: string): Promise<s
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const email = process.argv[2];
   if (!email) {
-    process.stderr.write('Usage: pnpm db:reset-2fa <email>\n');
+    process.stderr.write('Uso: pnpm db:reset-2fa <correo>\n');
     process.exit(1);
   }
   const client = createDbClient(requireEnv('DATABASE_MIGRATOR_URL'), { max: 1 });
   try {
     await resetTwoFactor(client, email);
-    process.stdout.write('Two-factor reset. The account sets it up again on its next sign-in.\n');
+    process.stdout.write(
+      'Doble factor reiniciado. La cuenta lo configura de nuevo en su próximo ingreso.\n',
+    );
   } finally {
     await client.close();
   }

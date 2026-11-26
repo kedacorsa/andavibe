@@ -101,7 +101,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = configSchema.safeParse(env);
   if (!result.success) {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
-    throw new Error(`Invalid or missing environment variables: ${names.join(', ')}`);
+    throw new Error(`Variables de entorno inválidas o faltantes: ${names.join(', ')}`);
   }
   const vars = result.data;
   return {

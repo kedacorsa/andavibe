@@ -25,11 +25,11 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 /** The seed is development data only (D-017). Both checks must pass before it touches a database. */
 export function assertSafeToSeed(nodeEnv: string | undefined, connectionString: string): void {
   if (nodeEnv === 'production') {
-    throw new Error('The seed is for development only and never runs with NODE_ENV=production.');
+    throw new Error('El seed es solo para desarrollo: nunca corre con NODE_ENV=production.');
   }
   const { hostname } = new URL(connectionString);
   if (!LOCAL_HOSTS.has(hostname)) {
-    throw new Error(`The seed only runs against a local database, not ${hostname}.`);
+    throw new Error(`El seed solo corre contra una base local, no contra ${hostname}.`);
   }
 }
 
