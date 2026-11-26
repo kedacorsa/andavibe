@@ -8,9 +8,8 @@ import type {
 import type { RequestHandler } from 'express';
 import type { AppDeps } from '../../app';
 import { auditActorOf } from '../../lib/audit';
-import { cacheKey } from '../../lib/cache';
 import { tenantOf } from '../../lib/context';
-import { CACHE_TTL, queryFingerprint, sendCached } from '../../lib/public-cache';
+import { CACHE_TTL, contentCacheKey, queryFingerprint, sendCached } from '../../lib/public-cache';
 import { sendData, sendList } from '../../lib/respond';
 import { inputOf } from '../../middleware/validate';
 import {
@@ -26,7 +25,14 @@ export function createCategoriesController(deps: AppDeps) {
     const tenant = tenantOf(res);
     const query = inputOf<typeof categoriesQuerySchema>(res, 'query');
     const locale = query.locale ?? tenant.defaultLocale;
-    const key = cacheKey(tenant.slug, locale, 'categories', queryFingerprint(query));
+    // Under the content version of the city, like places and routes (D-043, D-063).
+    const key = await contentCacheKey(
+      deps,
+      tenant.slug,
+      locale,
+      'categories',
+      queryFingerprint(query),
+    );
     await sendCached(res, deps, key, CACHE_TTL.catalog, () =>
       listCategoriesForCity(deps, tenant, query),
     );

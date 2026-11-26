@@ -8,6 +8,7 @@ import type {
 import type { RequestHandler } from 'express';
 import type { AppDeps } from '../../app';
 import { cacheKey } from '../../lib/cache';
+import { citiesVersion } from '../../lib/content-version';
 import { tenantOf } from '../../lib/context';
 import { CACHE_TTL, queryFingerprint, sendCached } from '../../lib/public-cache';
 import { inputOf } from '../../middleware/validate';
@@ -27,13 +28,10 @@ export function createTenantsController(deps: AppDeps) {
   /** GET /v1/tenants: active cities. */
   const list: RequestHandler = async (_req, res) => {
     const query = inputOf<typeof paginationSchema>(res, 'query');
-    await sendCached(
-      res,
-      deps,
-      cacheKey('platform', 'tenants', queryFingerprint(query)),
-      CACHE_TTL.catalog,
-      () => listTenants(deps, query),
-    );
+    // Under the cities version, so a city that changes leaves the list at once (D-063).
+    const version = await citiesVersion(deps);
+    const key = version ? cacheKey('platform', 'tenants', version, queryFingerprint(query)) : null;
+    await sendCached(res, deps, key, CACHE_TTL.catalog, () => listTenants(deps, query));
   };
 
   /** GET /v1/{city}: name, locales, map center and theme. */

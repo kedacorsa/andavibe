@@ -300,6 +300,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
+   Crear o editar una categoría sube la versión de todas las ciudades, y el catálogo de categorías de cada ciudad también se guarda bajo su versión. La lista pública de ciudades se guarda bajo `platform:cities-version`, que sube al cambiar el nombre o el estado de una ciudad (D-063).
 2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
 
 ## Topes de peticiones

@@ -40,3 +40,27 @@ export async function bumpContentVersion(
     );
   }
 }
+
+/** Where the platform keeps the version of the public list of cities (D-063). */
+export const CITIES_VERSION_KEY = cacheKey('platform', 'cities-version');
+
+/** The segment for the list of cities, such as `v3`; null when Redis does not answer. */
+export async function citiesVersion(deps: Pick<AppDeps, 'redis'>): Promise<string | null> {
+  try {
+    return `v${(await deps.redis.get(CITIES_VERSION_KEY)) ?? '0'}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Leaves the cached public list of cities behind, after a city changes (D-063). */
+export async function bumpCitiesVersion(deps: Pick<AppDeps, 'redis' | 'logger'>): Promise<void> {
+  try {
+    await deps.redis.incr(CITIES_VERSION_KEY);
+  } catch (error) {
+    deps.logger.warn(
+      { reason: error instanceof Error ? error.message : 'unknown' },
+      'cities version was not bumped; cache entries expire by TTL',
+    );
+  }
+}

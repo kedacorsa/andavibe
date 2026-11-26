@@ -157,3 +157,8 @@ function textArray(values: readonly Locale[]): SQL {
     sql`, `,
   )}]::text[]`;
 }
+
+export async function listCitySlugs(db: Database): Promise<string[]> {
+  const rows = await db.select({ slug: tenants.slug }).from(tenants);
+  return rows.map((row) => row.slug);
+}

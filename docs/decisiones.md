@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-063. Caché pública de categorías y ciudades por versión
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: El catálogo público de categorías de cada ciudad (`GET /v1/{city}/categories`) guarda su caché bajo la versión de contenido de la ciudad, como lugares y rutas (D-043). Crear o editar una categoría sube, después de guardar, la versión de todas las ciudades, porque las fichas y listas de lugares también la muestran. La lista pública de ciudades (`GET /v1/tenants`) guarda su caché bajo una versión de la plataforma, `platform:cities-version`, que sube al editar el nombre o el estado de una ciudad.
+Motivo: Hasta ahora, un cambio en una categoría o una ciudad pausada seguían viéndose hasta 10 minutos, el TTL del catálogo.
+Consecuencias: Actualizado `03-api.md`.
+
 ## D-062. Tope en las listas cortas del panel
 Fecha: 2026-11-25
 Estado: Vigente

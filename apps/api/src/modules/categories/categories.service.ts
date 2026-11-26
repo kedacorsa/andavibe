@@ -11,6 +11,8 @@ import {
 import { z } from 'zod';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordPlatformAudit } from '../../lib/audit';
+import { bumpContentVersion } from '../../lib/content-version';
+import { allCitySlugs } from '../tenants/tenants.service';
 import type { TenantContext } from '../../lib/context';
 import { decodeCursor, paginate } from '../../lib/cursor';
 import { pickTranslation, resolveLocale } from '../../lib/locale';
@@ -105,11 +107,11 @@ export async function listCatalog(deps: Pick<AppDeps, 'db'>, query: PlatformCate
 
 /** POST /v1/admin/categories, with its name in both languages, in the global audit log. */
 export async function createCategory(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   actor: AuditActor,
   input: CreateCategoryInput,
 ): Promise<PlatformCategory> {
-  return deps.db.db
+  const created = await deps.db.db
     .transaction(async (tx) => {
       const id = await insertCategory(tx, {
         kind: input.kind,
@@ -133,16 +135,18 @@ export async function createCategory(
     .catch((error: unknown) => {
       throw slugConflict(error);
     });
+  await forgetCatalogEverywhere(deps);
+  return created;
 }
 
 /** PATCH /v1/admin/categories/{id}. The kind never changes. */
 export async function updateCategory(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   actor: AuditActor,
   id: string,
   input: UpdateCategoryInput,
 ): Promise<PlatformCategory> {
-  return deps.db.db
+  const updated = await deps.db.db
     .transaction(async (tx) => {
       if (!(await findPlatformCategory(tx, id))) throw new AppError('not_found');
       const { names, ...columns } = input;
@@ -164,4 +168,14 @@ export async function updateCategory(
     .catch((error: unknown) => {
       throw slugConflict(error);
     });
+  await forgetCatalogEverywhere(deps);
+  return updated;
+}
+
+/**
+ * A category is shown by every city, in its catalog and in its places: after the change is
+ * saved, every city leaves its cached content behind (D-063).
+ */
+async function forgetCatalogEverywhere(deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>) {
+  for (const slug of await allCitySlugs(deps)) await bumpContentVersion(deps, slug);
 }

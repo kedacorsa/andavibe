@@ -15,6 +15,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit, recordPlatformAudit } from '../../lib/audit';
 import { cached, cacheKey } from '../../lib/cache';
+import { bumpCitiesVersion } from '../../lib/content-version';
 import type { TenantContext } from '../../lib/context';
 import { decodeCursor, paginate } from '../../lib/cursor';
 import { AppError } from '../../lib/errors';
@@ -36,6 +37,7 @@ import {
   findTenantBySlug,
   listActiveTenants,
   listAllTenants,
+  listCitySlugs,
 } from './tenants.repo';
 
 /** Slug to tenant lives 5 minutes in Redis (docs/08-escalabilidad.md). */
@@ -203,7 +205,7 @@ export async function createPlatformTenant(
 
 /** PATCH /v1/admin/tenants/{id}: name, timezone or status. */
 export async function updatePlatformTenant(
-  deps: Pick<AppDeps, 'db' | 'redis'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
   actor: AuditActor,
   id: string,
   input: UpdateTenantInput,
@@ -224,5 +226,12 @@ export async function updatePlatformTenant(
     });
   if (!row) throw new AppError('not_found');
   await forgetTenant(deps, row.slug);
+  // Its name or status may change what the public list of cities shows (D-063).
+  await bumpCitiesVersion(deps);
   return toPlatformTenant(row);
+}
+
+/** The slugs of every city, for changes that reach all of them, such as a category. */
+export async function allCitySlugs(deps: Pick<AppDeps, 'db'>): Promise<string[]> {
+  return listCitySlugs(deps.db.db);
 }

@@ -216,3 +216,60 @@ describe('categories', () => {
     ]);
   });
 });
+
+describe('public cache after a platform change (D-063)', () => {
+  it('shows a renamed category at once in the public catalog of a city', async () => {
+    const path = `/v1/${CITY}/categories?kind=place&locale=es&limit=50`;
+    const created = await dataOf<{ id: string }>(
+      await ctx.call('POST', '/v1/admin/categories', ctx.cookies.superadmin, {
+        kind: 'place',
+        slug: CATEGORY_SLUGS[1],
+        names: { es: 'Antes', en: 'Before' },
+      }),
+      201,
+    );
+    const names = async () => {
+      const res = await ctx.call('GET', path);
+      const body = (await res.json()) as { data: { id: string; name: string }[] };
+      return {
+        cache: res.headers.get('x-cache'),
+        name: body.data.find((c) => c.id === created.id)?.name,
+      };
+    };
+
+    await names();
+    expect(await names()).toEqual({ cache: 'HIT', name: 'Antes' });
+    await dataOf(
+      await ctx.call('PATCH', `/v1/admin/categories/${created.id}`, ctx.cookies.superadmin, {
+        names: { es: 'Después' },
+      }),
+    );
+
+    expect(await names()).toEqual({ cache: 'MISS', name: 'Después' });
+  });
+
+  it('takes a paused city out of the public list at once', async () => {
+    const slugs = async () => {
+      const res = await ctx.call('GET', '/v1/tenants?limit=50');
+      const body = (await res.json()) as { data: { slug: string }[] };
+      return { cache: res.headers.get('x-cache'), slugs: body.data.map((city) => city.slug) };
+    };
+    await slugs();
+    expect((await slugs()).cache).toBe('HIT');
+    expect((await slugs()).slugs).toContain(OTHER);
+
+    await dataOf(
+      await ctx.call('PATCH', `/v1/admin/tenants/${ctx.otherId}`, ctx.cookies.superadmin, {
+        status: 'paused',
+      }),
+    );
+    const after = await slugs();
+    await dataOf(
+      await ctx.call('PATCH', `/v1/admin/tenants/${ctx.otherId}`, ctx.cookies.superadmin, {
+        status: 'active',
+      }),
+    );
+
+    expect(after.slugs).not.toContain(OTHER);
+  });
+});
