@@ -48,6 +48,7 @@ src/
   lib/                      Cliente de API, i18n, utilidades
   messages/                 es.json, en.json
   architecture.test.ts      Falla si la app alcanza packages/db
+AGENTS.md                   Lo genera next dev (nextjs-agent-rules); guía técnica de Next, no manda sobre CLAUDE.md ni docs/
 e2e/                        Recorridos de Playwright del admin; clean.ts corre pnpm db:clean-e2e antes y después (D-060)
 ```
 

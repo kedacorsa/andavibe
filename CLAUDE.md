@@ -50,6 +50,8 @@ prompts/    Prompts para arrancar y cerrar cada sprint.
 
 Las tres apps son proyectos independientes: cada una tiene su `package.json`, sus variables de entorno, sus pruebas y su despliegue, y debe poder compilar sola.
 
+`apps/web/AGENTS.md` y `apps/admin/AGENTS.md` los genera `next dev` (bloque `nextjs-agent-rules`, en `node_modules/next/dist/server/lib/generate-agent-files.js`) y se guardan en el repo para que el árbol quede limpio. Solo sirven como guía técnica de Next.js: ante cualquier diferencia mandan este archivo y `docs/`. No se editan a mano.
+
 ## Reglas que no se negocian
 
 1. **Solo `apps/api` importa `packages/db`.** Ni `web` ni `admin` tocan la base de datos.
