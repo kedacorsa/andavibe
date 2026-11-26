@@ -21,6 +21,12 @@ export const emptyBodySchema = z.strictObject({});
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;
 
+/**
+ * Most items a short panel list sends without paging: team, zones and the catalogs of the
+ * forms (D-062). A city has a handful; the cap keeps a mistake from becoming a huge answer.
+ */
+export const MAX_SHORT_LIST = 200;
+
 /** Query string pagination. A limit above the maximum is lowered to it, not rejected (control 17). */
 export const paginationSchema = z.object({
   limit: z.coerce

@@ -1,4 +1,5 @@
 import { categories, tenants, type Tx, zones } from '@andavibe/db';
+import { MAX_SHORT_LIST } from '@andavibe/shared';
 import { asc, eq, sql } from 'drizzle-orm';
 
 // Runs inside withTenant. Categories are global; zones and the city follow RLS and the id.
@@ -16,7 +17,8 @@ export function placeCategories(tx: Tx) {
     })
     .from(categories)
     .where(eq(categories.kind, 'place'))
-    .orderBy(asc(categories.position), asc(categories.slug));
+    .orderBy(asc(categories.position), asc(categories.slug))
+    .limit(MAX_SHORT_LIST);
 }
 
 export function cityZones(tx: Tx) {
@@ -28,7 +30,8 @@ export function cityZones(tx: Tx) {
         WHERE t.zone_id = zones.id AND t.locale = 'es')`,
     })
     .from(zones)
-    .orderBy(asc(zones.position), asc(zones.slug));
+    .orderBy(asc(zones.position), asc(zones.slug))
+    .limit(MAX_SHORT_LIST);
 }
 
 /** The map of the city, in any status. */

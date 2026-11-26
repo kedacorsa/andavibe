@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-062. Tope en las listas cortas del panel
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: Las listas del panel que no se paginan (`GET /members`, `GET /zones` y las categorías y zonas de `GET /catalogs`) devuelven como máximo 200 elementos (`MAX_SHORT_LIST` de `packages/shared`). Saber si alguien ya tiene rol en la ciudad no depende de esa lista, sino de una consulta directa.
+Motivo: El control 17 pide que ninguna respuesta crezca sin límite. Una ciudad tiene pocas zonas y un equipo pequeño, y los formularios necesitan el catálogo completo de una vez; paginarlos complicaría el panel sin ganancia en el piloto.
+Consecuencias: Actualizado `03-api.md`. Si una ciudad llega a 200 elementos en alguna de esas listas, se paginan con su propia decisión.
+
 ## D-060. Recorridos que no dejan datos y logs con la ruta completa
 Fecha: 2026-11-20
 Estado: Vigente

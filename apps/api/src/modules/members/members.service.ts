@@ -20,6 +20,7 @@ import {
   countAdmins,
   deleteMembership,
   findMember,
+  findMembershipRole,
   findUserForInvite,
   insertInvitedUser,
   insertMembership,
@@ -70,8 +71,9 @@ export async function inviteMember(
     async (tx) => {
       const existing = await findUserForInvite(tx, input.email);
       const userId = existing?.id ?? (await insertInvitedUser(tx, input.email));
-      const taken = (await listMembers(tx, tenant.id)).some((row) => row.userId === userId);
-      if (taken) throw new AppError('conflict', 'Ya tiene rol en esta ciudad');
+      // Asked directly, not through the capped team list (D-062).
+      if ((await findMembershipRole(tx, tenant.id, userId)) !== null)
+        throw new AppError('conflict', 'Ya tiene rol en esta ciudad');
       const id = await insertMembership(tx, { tenantId: tenant.id, userId, role: input.role });
       await closeSessions(tx, userId);
 

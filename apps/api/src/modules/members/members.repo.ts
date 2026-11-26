@@ -1,5 +1,5 @@
 import { authTokens, memberships, sessions, type Tx, users } from '@andavibe/db';
-import type { TeamRole } from '@andavibe/shared';
+import { MAX_SHORT_LIST, type TeamRole } from '@andavibe/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 /**
@@ -31,12 +31,16 @@ const memberColumns = {
 };
 
 export function listMembers(tx: Tx, tenantId: string) {
-  return tx
-    .select(memberColumns)
-    .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
-    .where(eq(memberships.tenantId, tenantId))
-    .orderBy(asc(users.email));
+  return (
+    tx
+      .select(memberColumns)
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(memberships.tenantId, tenantId))
+      .orderBy(asc(users.email))
+      // The short-list cap (D-062).
+      .limit(MAX_SHORT_LIST)
+  );
 }
 
 export async function findMember(tx: Tx, tenantId: string, id: string) {

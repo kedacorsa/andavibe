@@ -1,4 +1,5 @@
 import { tenants, zones, zoneTranslations } from '@andavibe/db';
+import { MAX_SHORT_LIST } from '@andavibe/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetRedis } from '../../../tests/helpers';
@@ -9,6 +10,7 @@ import { dataOf, type PanelContext, setupPanel } from '../../../tests/panel';
 const CITY = 'test-catalogs-city';
 const OTHER = 'test-catalogs-other';
 const PEOPLE = {
+  admin: { email: 'catalogs-admin@andavibe.test', otherRole: 'admin' },
   editor: { email: 'catalogs-editor@andavibe.test', role: 'editor' },
   guide: { email: 'catalogs-guide@andavibe.test', role: 'guide' },
   otherEditor: { email: 'catalogs-other-editor@andavibe.test', otherRole: 'editor' },
@@ -74,5 +76,29 @@ describe('GET /v1/{city}/admin/catalogs (D-058)', () => {
     );
 
     expect(other.zones).toEqual([]);
+  });
+});
+
+describe('short lists are capped (D-062)', () => {
+  it('sends at most MAX_SHORT_LIST zones, in the zones list and in the catalogs', async () => {
+    await ctx.migrator.withTenant({ tenantId: ctx.otherId }, (tx) =>
+      tx.insert(zones).values(
+        Array.from({ length: MAX_SHORT_LIST + 1 }, (_, index) => ({
+          tenantId: ctx.otherId,
+          slug: `zona-${String(index)}`,
+          position: index,
+        })),
+      ),
+    );
+
+    const list = await dataOf<unknown[]>(
+      await ctx.call('GET', `/v1/${OTHER}/admin/zones`, ctx.cookies.admin),
+    );
+    const catalogs = await dataOf<Catalogs>(
+      await ctx.call('GET', `/v1/${OTHER}/admin/catalogs`, ctx.cookies.admin),
+    );
+
+    expect(list).toHaveLength(MAX_SHORT_LIST);
+    expect(catalogs.zones).toHaveLength(MAX_SHORT_LIST);
   });
 });

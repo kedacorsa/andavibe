@@ -262,7 +262,7 @@ Reglas de subida (D-038):
 | GET | `/settings` | Ajustes actuales, también de una ciudad en `draft` |
 | PATCH | `/settings` | Tema, centro del mapa, zoom e idiomas, por `update_tenant_settings` (D-050) |
 
-Zonas usan `zones.manage`, miembros `members.manage`, bitácora `audit.view` y ajustes `settings.manage`. Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona en la misma transacción (D-054).
+Las listas de zonas, miembros y catálogos no se paginan y devuelven como máximo 200 elementos (D-062). Zonas usan `zones.manage`, miembros `members.manage`, bitácora `audit.view` y ajustes `settings.manage`. Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona en la misma transacción (D-054).
 
 ## Superadmin
 

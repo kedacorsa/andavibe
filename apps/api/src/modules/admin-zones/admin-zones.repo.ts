@@ -1,5 +1,5 @@
 import { type Tx, zones, zoneTranslations } from '@andavibe/db';
-import type { Locale } from '@andavibe/shared';
+import { type Locale, MAX_SHORT_LIST } from '@andavibe/shared';
 import { asc, eq, sql } from 'drizzle-orm';
 
 // Every query here runs inside withTenant: RLS scopes it to the city.
@@ -17,9 +17,13 @@ const zoneColumns = {
   nameEn: nameIn('en'),
 };
 
-/** Every zone of the city, in their order. A city has a handful. */
+/** The zones of the city, in their order, up to the short-list cap (D-062). */
 export function listAllZones(tx: Tx) {
-  return tx.select(zoneColumns).from(zones).orderBy(asc(zones.position), asc(zones.slug));
+  return tx
+    .select(zoneColumns)
+    .from(zones)
+    .orderBy(asc(zones.position), asc(zones.slug))
+    .limit(MAX_SHORT_LIST);
 }
 
 export async function findZone(tx: Tx, id: string) {
