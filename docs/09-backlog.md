@@ -196,6 +196,7 @@ Reglas:
 10. Cabeceras de seguridad de la web, con CSP.
 11. Estados de cargando, vacío, error y sin resultados.
 12. Recorrido de Playwright: abrir inicio, filtrar lugares y ver una ficha en ambos idiomas.
+13. Recorridos de Playwright estables en local (pendiente del cierre del sprint 3): contra un `next dev` sin caché, el primer recorrido puede fallar porque la primera carga de una página tarda en compilar más que la espera de 5 segundos. Que el recorrido espere lo suficiente esa primera carga de cada página, sin subir los tiempos de toda la suite.
 
 **Criterios de aceptación**
 
