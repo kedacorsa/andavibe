@@ -40,6 +40,8 @@ describe('criterion: an editor does not reach team, zones or settings, and gets 
   const adminOnly: [string, string, unknown][] = [
     ['GET', '/zones', undefined],
     ['POST', '/zones', { slug: 'x', names: { es: 'X', en: 'X' } }],
+    // The role is checked before the zone is looked up: any id works here.
+    ['PATCH', '/zones/00000000-0000-4000-8000-000000000000', { position: 1 }],
     ['GET', '/members', undefined],
     ['POST', '/members', { email: 'x@andavibe.test', role: 'editor' }],
     ['GET', '/settings', undefined],
@@ -65,6 +67,7 @@ describe('criterion: an editor does not reach team, zones or settings, and gets 
   it('shows the dashboard to the editor, not to a stranger', async () => {
     expect((await ctx.call('GET', at('/dashboard'), ctx.cookies.editor)).status).toBe(200);
     expect((await ctx.call('GET', at('/dashboard'), ctx.cookies.outsider)).status).toBe(403);
+    expect((await ctx.call('GET', at('/dashboard'))).status).toBe(401);
   });
 });
 

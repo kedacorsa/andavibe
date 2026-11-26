@@ -64,6 +64,7 @@ describe('every endpoint answers 401 and 403 (docs/05-permisos.md)', () => {
     ['PATCH', '/tenants/00000000-0000-4000-8000-000000000000', { name: 'X' }],
     ['GET', '/categories', undefined],
     ['POST', '/categories', { kind: 'place', slug: 'x', names: { es: 'X', en: 'X' } }],
+    ['PATCH', '/categories/00000000-0000-4000-8000-000000000000', { position: 1 }],
     ['GET', '/audit', undefined],
   ];
 
@@ -194,6 +195,13 @@ describe('categories', () => {
     expect(created.names).toEqual({ es: 'Panadería', en: 'Bakery' });
     expect(edited.names).toEqual({ es: 'Panadería', en: 'Bakery shop' });
     expect(kind.status).toBe(400);
+    const unknown = await ctx.call(
+      'PATCH',
+      '/v1/admin/categories/00000000-0000-4000-8000-000000000000',
+      ctx.cookies.superadmin,
+      { position: 1 },
+    );
+    expect(unknown.status).toBe(404);
     expect(taken.status).toBe(409);
   });
 

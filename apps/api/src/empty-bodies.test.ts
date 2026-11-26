@@ -34,15 +34,19 @@ let server: RunningServer;
 let csrf: CsrfPair;
 let userId: string;
 let placeId: string;
+let routeId: string;
+let memberId: string;
+// An id that does not exist: the body is checked before the resource is looked up.
+const ANY_ID = '00000000-0000-4000-8000-000000000001';
 
 async function sessionCookie(mfa: 'pending' | 'verified'): Promise<string> {
   const { token } = await createSession(deps.db.db, { userId, staff: true, mfa });
   return `av_session=${token}`;
 }
 
-function post(path: string, cookie: string, body?: unknown) {
+function post(path: string, cookie: string, body?: unknown, method = 'POST') {
   return fetch(server.url(path), {
-    method: 'POST',
+    method,
     headers: writeHeaders(csrf, [cookie]),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -57,13 +61,22 @@ beforeAll(async () => {
   // created again with a new id, so an entry from an earlier run must go first.
   await resetRedis(deps);
   userId = await createUser(migrator, { email: EMAIL });
-  await addMembership(migrator, cityId, userId, 'editor');
+  // Admin, so the team endpoints answer too; the rest is the same for an editor.
+  await addMembership(migrator, cityId, userId, 'admin');
   server = await startServer(createApp(deps));
   csrf = await getCsrf(server);
   const created = await post(`/v1/${CITY}/admin/places`, await sessionCookie('verified'), {
     translations: { es: { name: 'Sin cuerpo' } },
   });
   placeId = ((await created.json()) as { data: { id: string } }).data.id;
+  const route = await post(`/v1/${CITY}/admin/routes`, await sessionCookie('verified'), {
+    translations: { es: { name: 'Ruta sin cuerpo' } },
+  });
+  routeId = ((await route.json()) as { data: { id: string } }).data.id;
+  const team = await fetch(server.url(`/v1/${CITY}/admin/members`), {
+    headers: { cookie: await sessionCookie('verified') },
+  });
+  memberId = ((await team.json()) as { data: { id: string }[] }).data[0]?.id ?? ANY_ID;
 });
 
 beforeEach(async () => {
@@ -79,18 +92,24 @@ afterAll(async () => {
 });
 
 describe('writes that take no body (control 14)', () => {
-  const writes = (): [string, 'pending' | 'verified'][] => [
+  const writes = (): [string, 'pending' | 'verified', string?][] => [
     [`/v1/${CITY}/admin/places/${placeId}/publish`, 'verified'],
     [`/v1/${CITY}/admin/places/${placeId}/unpublish`, 'verified'],
     [`/v1/${CITY}/admin/places/${placeId}/archive`, 'verified'],
+    // Sprint 3: route transitions, and deleting media and team members.
+    [`/v1/${CITY}/admin/routes/${routeId}/publish`, 'verified'],
+    [`/v1/${CITY}/admin/routes/${routeId}/unpublish`, 'verified'],
+    [`/v1/${CITY}/admin/routes/${routeId}/archive`, 'verified'],
+    [`/v1/${CITY}/admin/media/${ANY_ID}`, 'verified', 'DELETE'],
+    [`/v1/${CITY}/admin/members/${memberId}`, 'verified', 'DELETE'],
     [`/v1/${CITY}/admin/media/sign`, 'verified'],
     ['/v1/auth/2fa/setup', 'pending'],
     ['/v1/auth/logout', 'verified'],
   ];
 
   it('answer 400 to a body with extra fields, naming the field', async () => {
-    for (const [path, mfa] of writes()) {
-      const res = await post(path, await sessionCookie(mfa), EXTRA);
+    for (const [path, mfa, method] of writes()) {
+      const res = await post(path, await sessionCookie(mfa), EXTRA, method);
       const body = (await res.json()) as { error: { code: string; details: unknown[] } };
 
       expect(res.status, path).toBe(400);
@@ -110,6 +129,12 @@ describe('writes that take no body (control 14)', () => {
     });
 
     expect(((await res.json()) as { data: { status: string } }).data.status).toBe('draft');
+    // The member refused with a body is still in the team.
+    await post(`/v1/${CITY}/admin/members/${memberId}`, cookie, EXTRA, 'DELETE');
+    const team = await fetch(server.url(`/v1/${CITY}/admin/members`), { headers: { cookie } });
+    expect(((await team.json()) as { data: { id: string }[] }).data.map((m) => m.id)).toContain(
+      memberId,
+    );
   });
 
   it('still work with an empty body or none at all', async () => {
