@@ -63,10 +63,11 @@ Consecuencias: Actualizado `03-api.md`. Prueba sobre una ciudad en `draft`.
 
 ## D-057. Aviso moderado de minimatch aceptado en desarrollo
 Fecha: 2026-11-18
-Estado: Vigente. Revisión: 2026-12-18
+Estado: Cerrada el 2026-11-25
 Decisión: Se acepta GHSA-g3hv-75wg-m249, una denegación de servicio moderada en `minimatch >=7.0.0 <11.0.1`. No se agrega a `auditConfig.ignoreGhsas`: `pnpm audit` la sigue mostrando, y no bloquea el CI porque este falla desde el nivel alto. Llega por un solo camino: `typescript-eslint > @typescript-eslint/typescript-estree@8.72.2 > minimatch@10.2.6`. `pnpm why minimatch --prod --recursive` no la encuentra en ningún paquete: es solo de desarrollo, y los patrones de glob los escribe el proyecto. El aviso de `esbuild` sigue cubierto por D-026; su camino no cambió.
 Motivo: `typescript-eslint` 8.73.0 ya usa `minimatch ^11.0.1`, pero Dependabot aún no lo propone. El PR #6 (`eslint`) no lo corrigió porque el paquete vulnerable no llega por `eslint`.
 Consecuencias: Se integra el PR de Dependabot de `typescript-eslint` cuando llegue, y entonces esta decisión se cierra. Si el 2026-12-18 sigue abierto, se actualiza a mano, con su propio PR.
+Cierre: El PR #15 de Dependabot integró `typescript-eslint` 8.73.0, que usa `minimatch` 11.0.8. Antes, el PR #20 cambió dos pruebas que la regla nueva `no-unsafe-class-instance-assignment` rechazaba. `pnpm why minimatch -r` solo encuentra la 11.0.8, `pnpm audit` deja de mostrar el aviso y GitHub marcó la alerta 6 como resuelta. Solo queda el aviso de `esbuild` de D-026.
 
 ## D-056. Editor de paradas sin dependencias nuevas
 Fecha: 2026-11-18
