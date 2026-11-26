@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-061. Una rama por sprint
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: Cada sprint se trabaja en una sola rama, `sprint-N`, que nace de `main`. Los commits son pequeños y por tema, y la rama se sube al terminar cada bloque de trabajo para que el CI corra seguido. Al cierre se abre un solo PR, que se integra a `main` con merge commit, y después se borra la rama. Una tarea experimental, que puede descartarse, va en su propia rama desde `sprint-N` y vuelve a ella solo si se queda. Reemplaza a D-035.
+Motivo: En el sprint 3, las ramas por tarea de D-035 habrían sido una cadena lineal con un único PR al final: agregaban nombres sin aislar nada. Lo que sí sirve, el CI sobre cada bloque y la revisión del sprint completo, se conserva.
+Consecuencias: Actualizados `06-convenciones.md`, `CLAUDE.md`, el prompt de cierre y `/cierre`.
+
 ## D-063. Caché pública de categorías y ciudades por versión
 Fecha: 2026-11-25
 Estado: Vigente
@@ -243,7 +250,7 @@ Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido
 
 ## D-035. Una rama por tarea y un PR por sprint
 Fecha: 2026-10-21
-Estado: Vigente
+Estado: Reemplazada por D-061
 Decisión: Cada tarea va en su rama `s{sprint}/{tarea-corta}`, y dentro de un sprint cada rama nace de la anterior. Después del cierre, la última rama del sprint se integra a `main` en un solo PR, con merge commit para conservar los commits pequeños, y luego se borran todas las ramas del sprint. Reemplaza a D-018.
 Motivo: Las tareas de un sprint dependen unas de otras; un PR por tarea obligaba a integrar en cadena sin ganar revisión real, y el cierre se hace sobre el sprint completo.
 Consecuencias: Actualizados `06-convenciones.md` y el prompt de cierre, que verifica el CI de la última rama del sprint.

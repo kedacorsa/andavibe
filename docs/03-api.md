@@ -233,7 +233,7 @@ Las transiciones, los permisos, la bitácora (`route.create`, `route.update`, `r
 | --- | --- | --- |
 | POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary, en la carpeta de la ciudad y solo para JPG, PNG y WebP |
 | POST | `/media` | Registra la imagen ya subida, con crédito, licencia y tipo (`photo` o `illustration`) |
-| GET | `/media` | Biblioteca de la ciudad |
+| GET | `/media` | Biblioteca de la ciudad. Cada imagen dice quién la subió (`createdBy`), para la regla de "propio" del panel |
 | PATCH | `/media/{id}` | Edita crédito, licencia, fuente, tipo y texto alternativo; ninguno puede quedar vacío. Permiso `media.edit` |
 | DELETE | `/media/{id}` | Borra la fila y luego la imagen en Cloudinary, solo si ningún lugar ni ruta la usa; si no, 409. El editor solo borra las que subió (`media.deleteOwn`, contra `created_by`); admin y superadmin, cualquiera (`media.deleteAny`). Responde 204 |
 

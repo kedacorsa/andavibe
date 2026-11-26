@@ -168,6 +168,12 @@ Reglas:
 
 **Seguridad de este sprint:** rutina de cierre completa sobre los endpoints nuevos.
 
+**Cierre (2026-11-25)**
+
+- Los cinco criterios se cumplen. Evidencia: `admin-routes.test.ts` (publicar con menos de tres paradas o una sin publicar responde 422; el orden nuevo sale en la ruta pública), `members.test.ts` (el propio rol, 403; el último admin, 409), `city-panel.test.ts` y `shell.test.tsx` (el editor no ve ni llama equipo, zonas ni ajustes), `platform.test.ts` y el recorrido `sprint-3.spec.ts` (la segunda ciudad nace vacía, también en el panel).
+- La suite completa pasó tres veces seguidas sin fallas ni pruebas saltadas. El escaneo de secretos no encontró nada en el historial. La auditoría sigue con los dos avisos moderados de D-026 y D-057.
+- Después de probar el panel se ajustaron la invitación (D-059), los datos de los recorridos y los logs (D-060), el tope de las listas cortas (D-062) y la caché pública de categorías y ciudades (D-063). El sprint se trabajó en una sola rama, y así quedó la regla (D-061).
+
 ---
 
 ## Sprint 4: web, inicio, lugares y mapa
