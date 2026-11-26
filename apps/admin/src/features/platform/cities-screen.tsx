@@ -53,7 +53,7 @@ export function cityInputOf(values: CityValues): Record<string, unknown> {
 /** /plataforma/ciudades: every city in any status; create one and change its status. */
 export function CitiesScreen() {
   const t = messages.platform;
-  const { state, reload, loadMore } = usePagedList<PlatformTenant>(`${BASE}?limit=100`);
+  const { state, reload, loadMore } = usePagedList<PlatformTenant>(`${BASE}?limit=50`);
   const [created, setCreated] = useState<PlatformTenant[]>([]);
   const [changed, setChanged] = useState<Record<string, PlatformTenant>>({});
   const [values, setValues] = useState<CityValues>(EMPTY);

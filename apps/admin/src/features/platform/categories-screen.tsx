@@ -112,7 +112,7 @@ function CategoryForm({
 /** /plataforma/categorias: the global catalog, with names in both languages. */
 export function CategoriesScreen() {
   const t = messages.platform;
-  const { state, reload, loadMore } = usePagedList<PlatformCategory>(`${BASE}?limit=100`);
+  const { state, reload, loadMore } = usePagedList<PlatformCategory>(`${BASE}?limit=50`);
   const [created, setCreated] = useState<PlatformCategory[]>([]);
   const [changed, setChanged] = useState<Record<string, PlatformCategory>>({});
   const [editing, setEditing] = useState<string | null>(null);
