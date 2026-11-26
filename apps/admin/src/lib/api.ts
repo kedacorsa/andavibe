@@ -23,6 +23,8 @@ export interface ApiClient {
   post: <T>(path: string, body?: unknown) => Promise<T>;
   patch: <T>(path: string, body: unknown) => Promise<T>;
   put: <T>(path: string, body: unknown) => Promise<T>;
+  /** DELETE answers 204 with no body. */
+  delete: (path: string) => Promise<void>;
 }
 
 interface ErrorBody {
@@ -88,5 +90,6 @@ export function createApiClient(options: { baseUrl: string; fetchFn?: typeof fet
     post: (path, body) => request('POST', path, body),
     patch: (path, body) => request('PATCH', path, body),
     put: (path, body) => request('PUT', path, body),
+    delete: (path) => request<undefined>('DELETE', path),
   };
 }

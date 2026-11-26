@@ -4,6 +4,8 @@ import {
   placeMedia,
   places,
   placeTranslations,
+  routes,
+  routeStops,
   type Tx,
   zones,
 } from '@andavibe/db';
@@ -11,6 +13,8 @@ import type { AdminPlacesQuery, ContentStatus, Locale } from '@andavibe/shared';
 import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm';
 
 // Every query here runs inside withTenant: RLS scopes it to the city, drafts included.
+// Correlated subqueries name the outer table in plain text: in a select without joins,
+// Drizzle writes ${table.id} as a bare "id", which would point to the inner table.
 
 export type PlaceRow = typeof places.$inferSelect;
 export type PlaceInsert = typeof places.$inferInsert;
@@ -18,7 +22,15 @@ export type PlaceTextsRow = typeof placeTranslations.$inferSelect;
 export type PlaceTextsValues = Partial<
   Pick<
     PlaceTextsRow,
-    'name' | 'summary' | 'whyGo' | 'howToGet' | 'hoursText' | 'costText' | 'bestTime' | 'safetyTip'
+    | 'name'
+    | 'summary'
+    | 'whyGo'
+    | 'howToGet'
+    | 'whatToDo'
+    | 'hoursText'
+    | 'costText'
+    | 'bestTime'
+    | 'safetyTip'
   >
 >;
 
@@ -40,14 +52,14 @@ export function listPlacesForPanel(
 ) {
   const { query, after } = input;
   const es = sql`(SELECT name FROM place_translations t
-    WHERE t.place_id = ${places.id} AND t.locale = 'es')`;
+    WHERE t.place_id = places.id AND t.locale = 'es')`;
   const en = sql`(SELECT name FROM place_translations t
-    WHERE t.place_id = ${places.id} AND t.locale = 'en')`;
+    WHERE t.place_id = places.id AND t.locale = 'en')`;
   let search: SQL | undefined;
   if (query.q) {
     const pattern = containsPattern(query.q);
     search = sql`EXISTS (SELECT 1 FROM place_translations t
-      WHERE t.place_id = ${places.id} AND t.name ILIKE ${pattern})`;
+      WHERE t.place_id = places.id AND t.name ILIKE ${pattern})`;
   }
   return tx
     .select({
@@ -215,3 +227,14 @@ export async function setStatus(
 
 /** Keeps the date of the first publication: it orders "newest" and locks the slug. */
 export const firstPublishedAt = sql`coalesce(${places.publishedAt}, now())`;
+
+/** Whether the place is a stop of a published route, which must keep it published (D-052). */
+export async function isStopOfPublishedRoute(tx: Tx, placeId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: routeStops.id })
+    .from(routeStops)
+    .innerJoin(routes, eq(routes.id, routeStops.routeId))
+    .where(and(eq(routeStops.placeId, placeId), eq(routes.status, 'published')))
+    .limit(1);
+  return rows.length > 0;
+}

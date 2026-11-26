@@ -15,7 +15,7 @@ export const ARGON2_OPTIONS = {
   parallelism: 1,
 } as const;
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .max(254)
@@ -45,6 +45,13 @@ export const resetPasswordInputSchema = z.strictObject({
 });
 
 export const verifyEmailInputSchema = z.strictObject({ token: tokenSchema });
+
+/** Accepts an invitation to a city team: sets name and password (D-054). */
+export const acceptInviteInputSchema = z.strictObject({
+  token: tokenSchema,
+  name: z.string().trim().min(1).max(100),
+  password: passwordSchema,
+});
 
 /** Where the session stands on two-factor (D-037). */
 export const MFA_STATUSES = [

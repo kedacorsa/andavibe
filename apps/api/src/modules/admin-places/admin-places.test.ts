@@ -552,3 +552,63 @@ describe('creating the same name at once', () => {
     ]);
   });
 });
+
+describe('getaways and stops (D-052, D-053)', () => {
+  const GETAWAY_TEXTS = { summary: 'Viento y agua', howToGet: 'En carro', whatToDo: 'Kitesurf' };
+
+  it('creates a getaway, which has its own publish rule', async () => {
+    const getaway = await createDraft('Lago Calima', {
+      kind: 'getaway',
+      categoryId: placeCategoryId,
+      location: { lat: 3.88, lng: -76.52 },
+      translations: {
+        es: { name: 'Lago Calima', ...GETAWAY_TEXTS },
+        en: { name: 'Lake Calima', ...GETAWAY_TEXTS },
+      },
+    });
+    await call('PUT', `${base()}/${getaway.id}/media`, cookies.editor, {
+      items: [{ mediaId: photos.photo, isCover: true }],
+    });
+
+    const early = await call('POST', `${base()}/${getaway.id}/publish`, cookies.editor, {});
+    const issues = (await json<{ error: { details: Issue[] } }>(early)).error.details;
+    await call('PATCH', `${base()}/${getaway.id}`, cookies.editor, { travelMinutes: 90 });
+    const published = await call('POST', `${base()}/${getaway.id}/publish`, cookies.editor, {});
+
+    expect(getaway).toMatchObject({ kind: 'getaway' });
+    expect(early.status).toBe(422);
+    // "Why go" is not asked of a getaway.
+    expect(issues).toEqual([{ path: 'travelMinutes', code: 'required' }]);
+    expect(published.status).toBe(200);
+  });
+
+  it('keeps the time from the city for getaways only', async () => {
+    const place = await createDraft('Sin viaje');
+
+    const onCreate = await call('POST', base(), cookies.editor, {
+      translations: { es: { name: 'Con viaje' } },
+      travelMinutes: 30,
+    });
+    const onUpdate = await call('PATCH', `${base()}/${place.id}`, cookies.editor, {
+      travelMinutes: 30,
+    });
+
+    expect(onCreate.status).toBe(400);
+    expect(onUpdate.status).toBe(400);
+  });
+
+  it('lists getaways apart from places', async () => {
+    const getaway = await createDraft('Escapada listada', { kind: 'getaway' });
+
+    const getaways = await json<{ data: { id: string; name: string }[] }>(
+      await call('GET', `${base()}?kind=getaway`, cookies.editor),
+    );
+    const placesOnly = await json<{ data: { id: string }[] }>(
+      await call('GET', `${base()}?kind=place`, cookies.editor),
+    );
+
+    // The list shows the Spanish name, not the slug.
+    expect(getaways.data.find((item) => item.id === getaway.id)?.name).toBe('Escapada listada');
+    expect(placesOnly.data.map((item) => item.id)).not.toContain(getaway.id);
+  });
+});

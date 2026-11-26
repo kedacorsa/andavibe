@@ -65,7 +65,7 @@ Las tres apps son proyectos independientes: cada una tiene su `package.json`, su
 
 1. Lee este archivo, el sprint en `docs/09-backlog.md` y los docs que ese sprint cita.
 2. Presenta un plan corto: tareas en orden, archivos que vas a crear y dudas. Espera el visto bueno.
-3. Trabaja una tarea a la vez. Commits pequeños con mensaje convencional.
+3. Trabaja una tarea a la vez en la rama del sprint, `sprint-N`. Commits pequeños con mensaje convencional, y sube la rama al terminar cada bloque (D-061).
 4. Antes de dar una tarea por terminada, corre `pnpm lint`, `pnpm typecheck` y `pnpm test`.
 5. Al cierre, recorre la lista de `docs/07-seguridad.md` que aplique al sprint y los criterios de aceptación. Reporta qué pasó y qué no, con evidencia.
 
@@ -104,6 +104,8 @@ pnpm test               Pruebas
 pnpm db:migrate         Aplica migraciones
 pnpm db:seed            Carga datos de prueba (tenant Cali)
 pnpm db:reset-2fa <correo>  Reinicia el doble factor de una cuenta (D-037)
+pnpm db:clean-e2e       Borra de la base local lo que dejan los recorridos de Playwright (D-060)
+pnpm mail:last          Muestra el último correo guardado en apps/api/.mail/ con sus enlaces (D-059)
 ```
 
 ## Entorno local

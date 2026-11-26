@@ -2,6 +2,7 @@ import {
   type AdminPlace,
   getPublishMissing,
   type Locale,
+  type PlaceKind,
   type PublishIssue,
 } from '@andavibe/shared';
 import { messages } from '../../lib/messages';
@@ -14,6 +15,7 @@ export const TEXT_FIELDS = [
   'summary',
   'whyGo',
   'howToGet',
+  'whatToDo',
   'hoursText',
   'costText',
   'bestTime',
@@ -21,6 +23,16 @@ export const TEXT_FIELDS = [
 ] as const;
 export type TextField = (typeof TEXT_FIELDS)[number];
 export type TextsDraft = Record<TextField, string>;
+
+/**
+ * The texts each kind shows, in order (docs/10-contenido.md). A getaway is a lighter card
+ * with what to do; a stop has a short card of its own (D-052).
+ */
+export const KIND_TEXT_FIELDS: Record<PlaceKind, readonly TextField[]> = {
+  place: ['name', 'summary', 'whyGo', 'howToGet', 'hoursText', 'costText', 'bestTime', 'safetyTip'],
+  getaway: ['name', 'summary', 'whatToDo', 'howToGet', 'bestTime', 'costText', 'safetyTip'],
+  stop: ['name', 'summary', 'hoursText', 'costText'],
+};
 
 export interface PhotoDraft {
   mediaId: string;
@@ -39,6 +51,8 @@ export interface PlaceDraft {
   lng: string;
   address: string;
   visitMinutes: string;
+  /** Getaways only. */
+  travelMinutes: string;
   websiteUrl: string;
   isIconic: boolean;
   isFree: boolean;
@@ -49,6 +63,7 @@ const EMPTY_TEXTS: TextsDraft = {
   summary: '',
   whyGo: '',
   howToGet: '',
+  whatToDo: '',
   hoursText: '',
   costText: '',
   bestTime: '',
@@ -64,6 +79,7 @@ export function emptyDraft(): PlaceDraft {
     lng: '',
     address: '',
     visitMinutes: '',
+    travelMinutes: '',
     websiteUrl: '',
     isIconic: false,
     isFree: false,
@@ -86,6 +102,7 @@ export function draftOf(place: AdminPlace): PlaceDraft {
     lng: place.location ? String(place.location.lng) : '',
     address: place.address ?? '',
     visitMinutes: place.visitMinutes === null ? '' : String(place.visitMinutes),
+    travelMinutes: place.travelMinutes === null ? '' : String(place.travelMinutes),
     websiteUrl: place.websiteUrl ?? '',
     isIconic: place.isIconic,
     isFree: place.isFree,
@@ -124,14 +141,15 @@ function hasText(texts: TextsDraft): boolean {
   return TEXT_FIELDS.some((field) => texts[field].trim() !== '');
 }
 
+const minutesOf = (text: string) => (text.trim() === '' ? null : Number(text.trim()));
+
 /**
  * The body for POST or PATCH /places. Every field is sent, so clearing one clears it in the
  * API too. English goes only when something was written in it: its row needs a name, and
- * the API says so if it is missing.
+ * the API says so if it is missing. The time from the city goes for getaways only.
  */
-export function inputOf(draft: PlaceDraft): Record<string, unknown> {
+export function inputOf(draft: PlaceDraft, kind: PlaceKind = 'place'): Record<string, unknown> {
   const location = locationOf(draft);
-  const minutes = draft.visitMinutes.trim();
   return {
     translations: {
       es: draft.translations.es,
@@ -141,18 +159,26 @@ export function inputOf(draft: PlaceDraft): Record<string, unknown> {
     zoneId: draft.zoneId || null,
     location: location === 'invalid' ? null : location,
     address: draft.address,
-    visitMinutes: minutes === '' ? null : Number(minutes),
+    visitMinutes: minutesOf(draft.visitMinutes),
+    ...(kind === 'getaway' ? { travelMinutes: minutesOf(draft.travelMinutes) } : {}),
     websiteUrl: draft.websiteUrl.trim() || null,
     isIconic: draft.isIconic,
     isFree: draft.isFree,
   };
 }
 
-/** What the place still needs to publish, from what is on screen right now (D-036). */
-export function missingOf(draft: PlaceDraft, photos: PhotoDraft[]): PublishIssue[] {
+/** What the place still needs to publish, from what is on screen right now (D-036, D-052). */
+export function missingOf(
+  draft: PlaceDraft,
+  photos: PhotoDraft[],
+  kind: PlaceKind = 'place',
+): PublishIssue[] {
   const location = locationOf(draft);
   const cover = photos.find((photo) => photo.isCover);
+  const travelMinutes = minutesOf(draft.travelMinutes);
   return getPublishMissing({
+    kind,
+    travelMinutes: Number.isFinite(travelMinutes) ? travelMinutes : null,
     categoryId: draft.categoryId || null,
     location: location === 'invalid' ? null : location,
     translations: draft.translations,
@@ -178,6 +204,7 @@ export function fieldLabel(path: string): string {
     zoneId: t.zone,
     address: t.address,
     visitMinutes: t.visitMinutes,
+    travelMinutes: t.travelMinutes,
     websiteUrl: t.websiteUrl,
   };
   return labels[clean] ?? clean;
@@ -186,7 +213,7 @@ export function fieldLabel(path: string): string {
 /** "Falta: Resumen (Inglés)" and the like, for the list next to the Publish button. */
 export function issueText(issue: PublishIssue): string {
   const t = messages.placeForm;
-  if (issue.code === 'real_photo_required') return t.pending.real_photo_required;
+  if (issue.code !== 'required') return t.pending[issue.code];
   return t.pending.required.replace('{field}', fieldLabel(issue.path));
 }
 

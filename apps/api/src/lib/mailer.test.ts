@@ -36,6 +36,23 @@ describe('Resend mailer', () => {
     });
   });
 
+  it('sends the HTML part too, when the message has one (D-059)', async () => {
+    const bodies: unknown[] = [];
+    const fetchFn = ((_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(init.body as string));
+      return Promise.resolve(new Response('{"id":"1"}', { status: 200 }));
+    }) as typeof fetch;
+    const mailer = createResendMailer({
+      apiKey: 'fake-api-key-for-tests',
+      from: 'a@b.co',
+      fetchFn,
+    });
+
+    await mailer.send({ ...MESSAGE, html: '<p>Hola</p>' });
+
+    expect(bodies[0]).toMatchObject({ text: MESSAGE.text, html: '<p>Hola</p>' });
+  });
+
   it('fails with only the status when Resend refuses', async () => {
     const fetchFn = (() =>
       Promise.resolve(new Response('{"to":"ana@example.com"}', { status: 422 }))) as typeof fetch;

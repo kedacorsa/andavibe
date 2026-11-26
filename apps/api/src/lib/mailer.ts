@@ -6,6 +6,8 @@ export interface MailMessage {
   to: string;
   subject: string;
   text: string;
+  /** The same message in HTML, with a button for its link (D-059). */
+  html?: string;
 }
 
 /**
@@ -41,6 +43,7 @@ export function createResendMailer(options: {
           to: [message.to],
           subject: message.subject,
           text: message.text,
+          ...(message.html ? { html: message.html } : {}),
         }),
         signal: AbortSignal.timeout(options.timeoutMs ?? SEND_TIMEOUT_MS),
       });

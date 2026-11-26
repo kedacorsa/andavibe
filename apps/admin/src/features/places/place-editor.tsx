@@ -1,6 +1,6 @@
 'use client';
 
-import type { AdminPlace } from '@andavibe/shared';
+import type { AdminPlace, PlaceKind } from '@andavibe/shared';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,6 +28,7 @@ import {
   photosOf,
   type PlaceDraft,
 } from './place-form-model';
+import { kindEditHref, kindListHref } from './place-list-query';
 import { PlacePreview } from './place-preview';
 import { type PlaceAction, PublishPanel } from './publish-panel';
 import type { Catalogs } from './use-catalogs';
@@ -43,6 +44,8 @@ interface Props {
   city: string;
   /** Null for a place that does not exist yet. */
   place: AdminPlace | null;
+  /** The kind of a new place; a saved one keeps its own (D-053). */
+  kind?: PlaceKind;
   catalogs: Catalogs;
   /** A message to show on arrival, such as the confirmation of the first save. */
   initialNotice?: string | null;
@@ -50,9 +53,20 @@ interface Props {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** The place form in one flow: data, texts, location, photos, preview and publishing. */
-export function PlaceEditor({ city, place: initial, catalogs, initialNotice = null }: Props) {
+/**
+ * The form of a place, getaway or stop in one flow: data, texts, location, photos, preview
+ * and publishing. Each kind shows its own texts and asks for its own rule (D-052).
+ */
+export function PlaceEditor({
+  city,
+  place: initial,
+  kind: newKind = 'place',
+  catalogs,
+  initialNotice = null,
+}: Props) {
   const t = messages.placeForm;
+  const kind = initial?.kind ?? newKind;
+  const k = messages.placeKinds[kind];
   const router = useRouter();
   const base = `/v1/${encodeURIComponent(city)}/admin/places`;
   const [place, setPlace] = useState(initial);
@@ -64,7 +78,7 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
   const [preview, setPreview] = useState(false);
 
   const point = locationOf(draft);
-  const missing = missingOf(draft, photos);
+  const missing = missingOf(draft, photos, kind);
   const draftDirty = place ? !same(draft, draftOf(place)) : !same(draft, emptyDraft());
   const photosDirty = place ? !same(photos, photosOf(place)) : false;
   const canSave = draft.translations.es.name.trim() !== '' && point !== 'invalid';
@@ -79,12 +93,16 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
   /** Saves what changed and returns the place as it is now. */
   async function save(): Promise<AdminPlace> {
     if (!place) {
-      const { data } = await api.post<{ data: AdminPlace }>(base, inputOf(draft));
+      const { data } = await api.post<{ data: AdminPlace }>(base, {
+        ...inputOf(draft, kind),
+        kind,
+      });
       return data;
     }
     let saved = place;
     if (draftDirty) {
-      saved = (await api.patch<{ data: AdminPlace }>(`${base}/${place.id}`, inputOf(draft))).data;
+      saved = (await api.patch<{ data: AdminPlace }>(`${base}/${place.id}`, inputOf(draft, kind)))
+        .data;
     }
     if (photosDirty) {
       const body = mediaInputOf(photos);
@@ -98,7 +116,7 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
       const saved = await save();
       if (!place) {
         // The confirmation travels with the address, since this screen is about to go.
-        router.replace(`/${city}/lugares/${saved.id}?guardado=1`);
+        router.replace(`${kindEditHref(city, kind, saved.id)}?guardado=1`);
         return t.saved;
       }
       show(saved);
@@ -109,18 +127,16 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
     show(current);
     const { data } = await api.post<{ data: AdminPlace }>(`${base}/${current.id}/${action}`);
     show(data);
-    return action === 'publish' ? t.published : t.saved;
+    return action === 'publish' ? k.published : t.saved;
   }
 
   function onAction(action: PlaceAction) {
-    if (action === 'publish' && missing.length > 0) {
-      document.getElementById('pending')?.focus();
+    // The panel already refused it and pointed at the list.
+    if (action === 'publish' && missing.length > 0) return;
+    if (action === 'unpublish' && place?.status === 'published' && !confirm(k.confirmUnpublish)) {
       return;
     }
-    if (action === 'unpublish' && place?.status === 'published' && !confirm(t.confirmUnpublish)) {
-      return;
-    }
-    if (action === 'archive' && !confirm(t.confirmArchive)) return;
+    if (action === 'archive' && !confirm(k.confirmArchive)) return;
     setBusy(action);
     setNotice(null);
     setError(null);
@@ -139,20 +155,22 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
   return (
     <div>
       <p className="mb-2">
-        <Link href={`/${city}/lugares`} className="text-sm underline">
-          {t.backToList}
+        <Link href={kindListHref(city, kind)} className="text-sm underline">
+          {k.backToList}
         </Link>
       </p>
       <h1 className="mb-6 font-heading text-2xl font-extrabold">
-        {place?.translations.es?.name ?? t.newTitle}
+        {place?.translations.es?.name ?? k.newTitle}
       </h1>
+      {kind === 'stop' ? <p className="mb-6 text-sm text-dark/80">{t.stopNote}</p> : null}
       <BasicFields
+        kind={kind}
         draft={draft}
         onChange={setDraft}
         categories={catalogs.categories}
         zones={catalogs.zones}
       />
-      <TextFields draft={draft} onChange={setDraft} />
+      <TextFields kind={kind} draft={draft} onChange={setDraft} />
       <LocationField
         draft={draft}
         onChange={setDraft}
@@ -172,6 +190,7 @@ export function PlaceEditor({ city, place: initial, catalogs, initialNotice = nu
         }
       />
       <PhotosField
+        emptyText={k.noPhotos}
         photos={photos}
         onChange={setPhotos}
         sources={

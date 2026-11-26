@@ -18,5 +18,5 @@ export async function runMigrations(connectionString: string): Promise<void> {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await runMigrations(requireEnv('DATABASE_MIGRATOR_URL'));
-  process.stdout.write('Migrations applied.\n');
+  process.stdout.write('Migraciones aplicadas.\n');
 }

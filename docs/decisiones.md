@@ -15,6 +15,122 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-061. Una rama por sprint
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: Cada sprint se trabaja en una sola rama, `sprint-N`, que nace de `main`. Los commits son pequeños y por tema, y la rama se sube al terminar cada bloque de trabajo para que el CI corra seguido. Al cierre se abre un solo PR, que se integra a `main` con merge commit, y después se borra la rama. Una tarea experimental, que puede descartarse, va en su propia rama desde `sprint-N` y vuelve a ella solo si se queda. Reemplaza a D-035.
+Motivo: En el sprint 3, las ramas por tarea de D-035 habrían sido una cadena lineal con un único PR al final: agregaban nombres sin aislar nada. Lo que sí sirve, el CI sobre cada bloque y la revisión del sprint completo, se conserva.
+Consecuencias: Actualizados `06-convenciones.md`, `CLAUDE.md`, el prompt de cierre y `/cierre`.
+
+## D-063. Caché pública de categorías y ciudades por versión
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: El catálogo público de categorías de cada ciudad (`GET /v1/{city}/categories`) guarda su caché bajo la versión de contenido de la ciudad, como lugares y rutas (D-043). Crear o editar una categoría sube, después de guardar, la versión de todas las ciudades, porque las fichas y listas de lugares también la muestran. La lista pública de ciudades (`GET /v1/tenants`) guarda su caché bajo una versión de la plataforma, `platform:cities-version`, que sube al editar el nombre o el estado de una ciudad.
+Motivo: Hasta ahora, un cambio en una categoría o una ciudad pausada seguían viéndose hasta 10 minutos, el TTL del catálogo.
+Consecuencias: Actualizado `03-api.md`.
+
+## D-062. Tope en las listas cortas del panel
+Fecha: 2026-11-25
+Estado: Vigente
+Decisión: Las listas del panel que no se paginan (`GET /members`, `GET /zones` y las categorías y zonas de `GET /catalogs`) devuelven como máximo 200 elementos (`MAX_SHORT_LIST` de `packages/shared`). Saber si alguien ya tiene rol en la ciudad no depende de esa lista, sino de una consulta directa.
+Motivo: El control 17 pide que ninguna respuesta crezca sin límite. Una ciudad tiene pocas zonas y un equipo pequeño, y los formularios necesitan el catálogo completo de una vez; paginarlos complicaría el panel sin ganancia en el piloto.
+Consecuencias: Actualizado `03-api.md`. Si una ciudad llega a 200 elementos en alguna de esas listas, se paginan con su propia decisión.
+
+## D-060. Recorridos que no dejan datos y logs con la ruta completa
+Fecha: 2026-11-20
+Estado: Vigente
+Decisión: Todo lo que crean los recorridos de Playwright lleva el prefijo `E2E` en su nombre, y la ciudad de prueba es `prueba-e2e`. `pnpm db:clean-e2e` borra, con el rol de migraciones y solo contra una base local, esos lugares, paradas y rutas, también los de corridas anteriores ("Recorrido 1794…", "Uno 1795…", "Ruta de prueba …"), y la ciudad de prueba con todo lo suyo. Playwright lo corre antes y después de cada corrida. La bitácora conserva sus filas, porque solo se inserta. Los logs de la API registran la ruta completa de la petición (`req.originalUrl` sin la consulta), no lo que queda dentro de un router montado.
+Motivo: Los recorridos usan la base de desarrollo cuando reutilizan `pnpm dev`, y la llenaban de restos sin forma de borrarlos por la API. Una base aparte exigiría otra API y otro admin en otros puertos. En los logs, casi todo salía como `"path":"/"`.
+Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug.
+
+## D-059. Invitación más fácil de aceptar
+Fecha: 2026-11-20
+Estado: Vigente
+Decisión:
+- `POST /v1/auth/invite/accept` valida el formato del token antes de cualquier tope: un enlace mal formado responde 400 sin gastar nada. Después cuenta 5 intentos por hora por enlace (por el hash del token) y 20 enlaces inválidos por hora por IP; los intentos con un enlace válido no gastan el tope de la IP. Un enlace mal copiado nunca bloquea el bueno.
+- El error distingue `invalid_token` (no existe), `token_used` (ya se usó) y `token_expired` (venció), en `body.token`. El panel revisa el formato al abrir la página y, si no sirve, dice "Este enlace no es válido. Ábrelo directo desde el correo de invitación." sin llamar a la API.
+- Los correos de equipo llevan, además del texto, una versión HTML hecha a partir del mismo texto, con el enlace como botón ("Aceptar invitación" o "Entrar al panel") y escrito debajo. Todo el texto va escapado.
+- `pnpm mail:last` muestra en la terminal el último correo de `apps/api/.mail/`, con sus enlaces completos, uno por línea, y las tildes bien. No escribe en los logs.
+Motivo: En la prueba de punta a punta, un enlace mal copiado gastaba el tope por IP de recuperación y bloqueaba el enlace correcto, y el mensaje no decía qué pasaba.
+Consecuencias: Actualizados `03-api.md` y `CLAUDE.md`. Topes nuevos `inviteByToken` e `inviteFailuresByIp`.
+
+## D-058. Catálogos del panel en una sola petición
+Fecha: 2026-11-19
+Estado: Vigente
+Decisión: `GET /v1/{city}/admin/catalogs`, con permiso `content.viewDrafts`, devuelve lo que necesitan los formularios del panel: las categorías de lugar con su nombre en español, las zonas de la ciudad y el centro y el zoom del mapa. Responde en una ciudad en cualquier estado. Los formularios de lugar, escapada y ruta dejan de leer `/v1/{city}/categories`, `/v1/{city}/zones` y `/v1/{city}`.
+Motivo: Esos tres endpoints son públicos y responden 404 en una ciudad en `draft`, así que el panel no podía llenar una ciudad nueva (D-050). Una sola petición, además, carga el formulario más rápido.
+Consecuencias: Actualizado `03-api.md`. Prueba sobre una ciudad en `draft`.
+
+## D-057. Aviso moderado de minimatch aceptado en desarrollo
+Fecha: 2026-11-18
+Estado: Vigente. Revisión: 2026-12-18
+Decisión: Se acepta GHSA-g3hv-75wg-m249, una denegación de servicio moderada en `minimatch >=7.0.0 <11.0.1`. No se agrega a `auditConfig.ignoreGhsas`: `pnpm audit` la sigue mostrando, y no bloquea el CI porque este falla desde el nivel alto. Llega por un solo camino: `typescript-eslint > @typescript-eslint/typescript-estree@8.72.2 > minimatch@10.2.6`. `pnpm why minimatch --prod --recursive` no la encuentra en ningún paquete: es solo de desarrollo, y los patrones de glob los escribe el proyecto. El aviso de `esbuild` sigue cubierto por D-026; su camino no cambió.
+Motivo: `typescript-eslint` 8.73.0 ya usa `minimatch ^11.0.1`, pero Dependabot aún no lo propone. El PR #6 (`eslint`) no lo corrigió porque el paquete vulnerable no llega por `eslint`.
+Consecuencias: Se integra el PR de Dependabot de `typescript-eslint` cuando llegue, y entonces esta decisión se cierra. Si el 2026-12-18 sigue abierto, se actualiza a mano, con su propio PR.
+
+## D-056. Editor de paradas sin dependencias nuevas
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: Las paradas se reordenan con el arrastre nativo de HTML5, más botones de subir y bajar que también sirven con teclado. El mapa del editor une las paradas con líneas rectas, en orden; sin API de direcciones. Sin `NEXT_PUBLIC_MAPBOX_TOKEN` no hay mapa, igual que en el formulario de lugar.
+Motivo: Una librería de arrastre sería una dependencia nueva para una sola lista. Los botones hacen accesible el reordenamiento. El trazado real por calles no hace falta para el piloto y costaría otra API.
+Consecuencias: Actualizado `04-pantallas.md`.
+
+## D-055. Tablero y bitácora global
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: El tablero (`/{city}`) lee `GET /v1/{city}/admin/dashboard`, con permiso `dashboard.view`: borradores sin terminar (lugares de cualquier tipo y rutas) y lugares y escapadas sin portada de foto real, sin archivados. Cada grupo trae su total y los 10 cambiados más recientemente. Los eventos por revisar llegan con la agenda (sprint 6) y las fichas más vistas con las estadísticas (sprint 7). La bitácora global queda solo como endpoint, `GET /v1/admin/audit`, sin pantalla en el piloto. `/stats` sigue en el sprint 7.
+Motivo: `03-api.md` no tenía de dónde sacar el tablero, y `GET /places` no filtra por foto. La bitácora global se puede consultar sin pantalla mientras haya un solo superadmin.
+Consecuencias: Actualizados `03-api.md` y `04-pantallas.md`. La API gana `SELECT` sobre `admin_audit_log`.
+
+## D-054. Equipo: invitaciones, roles y sesiones
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión:
+- `POST /members` con `{ email, role }`, donde el rol es `admin` o `editor`. Si la cuenta existe y tiene contraseña, recibe la membresía y un correo de aviso. Si no existe, se crea sin contraseña, y si existe sin contraseña, se conserva; en los dos casos recibe un enlace de invitación. El enlace es un token de `auth_tokens` con `kind = 'invite'`, de un solo uso, que vence a las 72 horas y del que solo se guarda el hash. Ya tener rol en la ciudad responde 409.
+- `POST /v1/auth/invite/accept` con `{ token, name, password }` fija nombre y contraseña, marca el correo como verificado y responde 204. Un token inválido, usado o vencido responde 400 `invalid_token`. El panel lo abre en `/ingresar/invitacion`. En el primer ingreso se configura el doble factor, como en cualquier cuenta de equipo (D-037).
+- Un admin no puede cambiar su propio rol: 403. No se puede bajar de rol ni quitar al último admin de la ciudad: 409. Quitarse a sí mismo sí se puede si queda otro admin. Nadie da la marca de superadmin por la API.
+- Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona, en la misma transacción, para que su nueva duración aplique (D-029).
+Motivo: `03-api.md` decía "invita por correo" sin decir qué pasa con quien no tiene cuenta.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `04-pantallas.md`. Migración que suma `invite` a `auth_tokens.kind`. Variable nueva `ADMIN_URL` en `apps/api`, para los enlaces al panel.
+
+## D-053. Cómo se crean escapadas y paradas
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: `POST /v1/{city}/admin/places` acepta `kind`: `place` (por defecto), `getaway` o `stop`. El tipo no cambia después. Las escapadas tienen su lista y su formulario en `/{city}/escapadas`, con el mismo editor del lugar y sus campos propios. Las paradas se crean desde el editor de ruta, y se editan y publican con el mismo formulario del lugar, en `/{city}/lugares/{id}`. No salen en las listas de lugares ni de escapadas del panel.
+Motivo: El plano decía qué son las escapadas y las paradas, pero no cómo se crean.
+Consecuencias: Actualizado `03-api.md`.
+
+## D-052. Reglas de publicación de escapadas, paradas y rutas
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión:
+- **Escapada:** nombre, resumen, "cómo llegar" y "qué hacer" en español y en inglés; tiempo desde la ciudad (`travel_minutes`); categoría, ubicación y una portada que sea foto real.
+- **Parada:** nombre y resumen en español y en inglés, categoría y ubicación. La foto es opcional. Lleva resumen porque tiene ficha pública (D-031).
+- **Ruta:** nombre, resumen y descripción en español y en inglés; modo; al menos tres paradas, todas con lugares publicados y cada una con su nota en español y en inglés. La portada es opcional y puede ser ilustración.
+- Las tres reglas viven en `getPublishMissing` y `getRoutePublishMissing` de `packages/shared`, que usan la API y el panel. En una ruta publicada, un cambio que rompa la regla responde 422 y no guarda nada.
+- Despublicar o archivar un lugar que es parada de una ruta publicada responde 409: primero se saca de la ruta o se despublica la ruta.
+Motivo: El plano solo fijaba la regla del lugar y el mínimo de paradas. Sin la última regla, despublicar una parada dejaría una ruta publicada rota.
+Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido.md`.
+
+## D-051. Paradas con orden diferible
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: La migración `0008` vuelve `route_stops_tenant_route_position_unique` `DEFERRABLE INITIALLY DEFERRED`. `PUT /routes/{id}/stops` conserva las filas de las paradas que siguen en la ruta (con sus notas), les cambia la posición, borra las que salen y crea las nuevas, todo en una transacción. Un mismo lugar no puede estar dos veces en una ruta: 400.
+Motivo: Cambiar posiciones fila por fila choca con la unicidad mientras la transacción no termina. Conservar las filas guarda las notas.
+Consecuencias: La restricción se declara a mano en la migración: Drizzle no genera `DEFERRABLE`.
+
+## D-050. Escritura en tenants por funciones
+Fecha: 2026-11-18
+Estado: Vigente
+Decisión: `andavibe_app` sigue con solo `SELECT` sobre `tenants`. Escribe por tres funciones `SECURITY DEFINER`, dueñas del rol de migraciones, con `SET search_path = pg_catalog, public, pg_temp`, `EXECUTE` revocado a `PUBLIC` y concedido solo a `andavibe_app`:
+- `create_tenant(...)`: crea la ciudad en `draft` y devuelve su id. Valida el formato del slug y rechaza los de `RESERVED_CITY_SLUGS`.
+- `update_tenant(id, name, status, timezone)`: lo que edita el superadmin.
+- `update_tenant_settings(id, theme, center, default_zoom, locales, default_locale)`: los ajustes de la ciudad que cambia su admin.
+Cada una toca solo sus columnas y valida sus entradas; un parámetro nulo deja la columna igual. Quién puede llamarlas lo decide la API. Crear y editar ciudades queda en `admin_audit_log`; los ajustes, en el `audit_log` de la ciudad.
+- `/v1/{city}/admin/*` abre la ciudad en cualquier estado, para poder llenar una ciudad nueva en `draft`; lo público sigue respondiendo 404 a una ciudad que no está activa. Al cambiar una ciudad, la API borra sus entradas de caché.
+Motivo: El backlog pide crear ciudades sin dar a la API escritura general sobre `tenants`. `PATCH /settings` también escribe en `tenants`, y el plano no lo había visto. Una función solo deja pasar sus columnas, aunque haya una inyección SQL en la API.
+Consecuencias: Migración `0009`. Una prueba confirma que `andavibe_app` no puede hacer `INSERT` ni `UPDATE` directo, que solo él puede ejecutar las funciones y que la lista de slugs reservados de la función coincide con `RESERVED_CITY_SLUGS`. Actualizados `02-modelo-de-datos.md` y `03-api.md`.
+
 ## D-049. Lectura económica y nota de pausa
 Fecha: 2026-11-18
 Estado: Vigente
@@ -134,7 +250,7 @@ Consecuencias: Actualizados `02-modelo-de-datos.md`, `03-api.md` y `10-contenido
 
 ## D-035. Una rama por tarea y un PR por sprint
 Fecha: 2026-10-21
-Estado: Vigente
+Estado: Reemplazada por D-061
 Decisión: Cada tarea va en su rama `s{sprint}/{tarea-corta}`, y dentro de un sprint cada rama nace de la anterior. Después del cierre, la última rama del sprint se integra a `main` en un solo PR, con merge commit para conservar los commits pequeños, y luego se borran todas las ramas del sprint. Reemplaza a D-018.
 Motivo: Las tareas de un sprint dependen unas de otras; un PR por tarea obligaba a integrar en cadena sin ganar revisión real, y el cierre se hace sobre el sprint completo.
 Consecuencias: Actualizados `06-convenciones.md` y el prompt de cierre, que verifica el CI de la última rama del sprint.

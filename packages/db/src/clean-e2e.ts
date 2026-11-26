@@ -1,0 +1,85 @@
+import { fileURLToPath } from 'node:url';
+import { eq, inArray, sql } from 'drizzle-orm';
+import { assertSafeToSeed } from '../seeds/seed';
+import { createDbClient, type DbClient } from './client';
+import { requireEnv } from './env';
+import { routes, routeStops, places, tenants } from './schema';
+
+/**
+ * What the Playwright walkthroughs leave behind in a local database (D-060): places,
+ * stops and routes named by them, and the test city. The patterns also catch the rows of
+ * runs from before they were cleaned: "Recorrido 1794…", "Uno 1795…", "Ruta de prueba …".
+ */
+export const E2E_CITY = 'prueba-e2e';
+const PLACE_NAMES = String.raw`^(E2E .+|Recorrido \d{13}|(Uno|Dos|Tres) \d{13})$`;
+const ROUTE_NAMES = String.raw`^(E2E .+|Ruta de prueba \d{13})$`;
+
+/** Tables of the test city, children first, so composite foreign keys never block. */
+const CITY_TABLES = [
+  'route_stop_translations',
+  'route_stops',
+  'route_translations',
+  'routes',
+  'place_media',
+  'place_translations',
+  'places',
+  'media',
+  'zone_translations',
+  'zones',
+  'memberships',
+  'audit_log',
+] as const;
+
+export interface CleanResult {
+  places: number;
+  routes: number;
+  cityRemoved: boolean;
+}
+
+/** Removes the walkthrough rows of every city, and the test city with all its rows. */
+export async function cleanE2e(client: DbClient): Promise<CleanResult> {
+  const result: CleanResult = { places: 0, routes: 0, cityRemoved: false };
+  const cities = await client.db.select({ id: tenants.id, slug: tenants.slug }).from(tenants);
+  for (const city of cities) {
+    await client.withTenant({ tenantId: city.id }, async (tx) => {
+      if (city.slug === E2E_CITY) {
+        for (const table of CITY_TABLES)
+          await tx.execute(sql`DELETE FROM ${sql.identifier(table)}`);
+        await tx.delete(tenants).where(eq(tenants.id, city.id));
+        result.cityRemoved = true;
+        return;
+      }
+      const routeRows = await tx.execute<{ id: string }>(sql`
+        SELECT DISTINCT route_id AS id FROM route_translations WHERE name ~ ${ROUTE_NAMES}`);
+      const routeIds = routeRows.rows.map((row) => row.id);
+      if (routeIds.length > 0) await tx.delete(routes).where(inArray(routes.id, routeIds));
+      const placeRows = await tx.execute<{ id: string }>(sql`
+        SELECT DISTINCT place_id AS id FROM place_translations WHERE name ~ ${PLACE_NAMES}`);
+      const placeIds = placeRows.rows.map((row) => row.id);
+      if (placeIds.length > 0) {
+        // A walkthrough stop may sit in a route someone made by hand: it leaves that route.
+        await tx.delete(routeStops).where(inArray(routeStops.placeId, placeIds));
+        await tx.delete(places).where(inArray(places.id, placeIds));
+      }
+      result.routes += routeIds.length;
+      result.places += placeIds.length;
+    });
+  }
+  return result;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const url = requireEnv('DATABASE_MIGRATOR_URL');
+  // Only ever against a local database, as the seed (D-033).
+  assertSafeToSeed(process.env.NODE_ENV, url);
+  const client = createDbClient(url, { max: 1 });
+  try {
+    const { places: placeCount, routes: routeCount, cityRemoved } = await cleanE2e(client);
+    process.stdout.write(
+      `Borrados: ${String(placeCount)} lugares y paradas, ${String(routeCount)} rutas` +
+        `${cityRemoved ? `, y la ciudad ${E2E_CITY}` : ''}.\n`,
+    );
+  } finally {
+    await client.close();
+  }
+}

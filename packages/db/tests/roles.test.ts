@@ -62,7 +62,13 @@ describe('andavibe_app', () => {
       app.withTenant({ tenantId }, (tx) => tx.execute(sql`DELETE FROM audit_log`)),
       PERMISSION_DENIED,
     );
-    await expectPgError(app.db.execute(sql`SELECT * FROM admin_audit_log`), PERMISSION_DENIED);
+    // The global log is read by GET /v1/admin/audit, but never changed (D-055).
+    await expect(app.db.execute(sql`SELECT * FROM admin_audit_log LIMIT 1`)).resolves.toBeDefined();
+    await expectPgError(
+      app.db.execute(sql`UPDATE admin_audit_log SET action = 'x'`),
+      PERMISSION_DENIED,
+    );
+    await expectPgError(app.db.execute(sql`DELETE FROM admin_audit_log`), PERMISSION_DENIED);
   });
 });
 

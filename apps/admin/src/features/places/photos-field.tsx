@@ -9,18 +9,18 @@ interface Props {
   onChange: (photos: PhotoDraft[]) => void;
   /** The library picker and the upload form. Null until the draft is saved once. */
   sources: ReactNode | null;
+  /** Shown when there are no photos yet. */
+  emptyText: string;
 }
 
 /** The photos of the place, in the order of the page, with one cover. */
-export function PhotosField({ photos, onChange, sources }: Props) {
+export function PhotosField({ photos, onChange, sources, emptyText }: Props) {
   const t = messages.placeForm;
   return (
     <fieldset className="mb-8" id="field-media-cover">
       <legend className="mb-4 font-heading text-xl font-extrabold">{t.photos}</legend>
       {sources === null ? <p className="text-sm text-dark/80">{t.photosAfterSave}</p> : null}
-      {sources !== null && photos.length === 0 ? (
-        <p className="mb-4 text-sm">{t.noPhotos}</p>
-      ) : null}
+      {sources !== null && photos.length === 0 ? <p className="mb-4 text-sm">{emptyText}</p> : null}
       <ol className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map((photo, index) => (
           <li key={photo.mediaId} className="rounded-md border border-dark/15 bg-white p-3">

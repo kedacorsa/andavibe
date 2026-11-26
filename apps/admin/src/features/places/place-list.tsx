@@ -5,7 +5,7 @@ import { Field } from '../../components/field';
 import { ErrorNotice, Loading } from '../../components/status';
 import { errorText } from '../../lib/errors';
 import { messages } from '../../lib/messages';
-import { hasFilters, type PlaceFilters } from './place-list-query';
+import { hasFilters, kindEditHref, type PlaceFilters } from './place-list-query';
 import type { PlaceListState } from './use-place-list';
 
 const STATUS_STYLES: Record<ContentStatus, string> = {
@@ -18,6 +18,8 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeS
 
 interface Props {
   city: string;
+  /** Places or getaways: each has its own screen (D-053). */
+  kind: 'place' | 'getaway';
   state: PlaceListState;
   filters: PlaceFilters;
   onFilters: (filters: PlaceFilters) => void;
@@ -70,8 +72,9 @@ function Filters({ filters, onFilters }: Pick<Props, 'filters' | 'onFilters'>) {
   );
 }
 
-function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props) {
+function Results({ city, kind, state, filters, onFilters, onRetry, onLoadMore }: Props) {
   const t = messages.places;
+  const k = messages.placeKinds[kind];
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <ErrorNotice error={state.error} onRetry={onRetry} />;
 
@@ -79,7 +82,7 @@ function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props
     // "Nothing here yet" and "nothing matches" are different states (docs/04-pantallas.md).
     return hasFilters(filters) ? (
       <div className="p-8 text-center">
-        <p className="mb-4">{t.noResults}</p>
+        <p className="mb-4">{k.noResults}</p>
         <Button
           variant="plain"
           onClick={() => {
@@ -90,7 +93,7 @@ function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props
         </Button>
       </div>
     ) : (
-      <p className="p-8 text-center">{t.empty}</p>
+      <p className="p-8 text-center">{k.empty}</p>
     );
   }
 
@@ -114,7 +117,7 @@ function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props
           {state.places.map((place) => (
             <tr key={place.id} className="border-b border-dark/5 last:border-0">
               <th scope="row" className="px-4 py-3 font-semibold">
-                <Link href={`/${city}/lugares/${place.id}`} className="underline">
+                <Link href={kindEditHref(city, kind, place.id)} className="underline">
                   {place.name}
                 </Link>
               </th>
@@ -148,17 +151,18 @@ function Results({ city, state, filters, onFilters, onRetry, onLoadMore }: Props
   );
 }
 
-/** The places of a city: search by name, filter by status, and the list or its state. */
+/** Places or getaways of a city: search by name, filter by status, and the list or its state. */
 export function PlaceList(props: Props) {
+  const k = messages.placeKinds[props.kind];
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-2xl font-extrabold">{messages.places.title}</h1>
+        <h1 className="font-heading text-2xl font-extrabold">{k.title}</h1>
         <Link
-          href={`/${props.city}/lugares/nuevo`}
+          href={`/${props.city}/${props.kind === 'getaway' ? 'escapadas/nueva' : 'lugares/nuevo'}`}
           className="rounded-md bg-primary px-4 py-2 font-semibold text-white hover:bg-dark"
         >
-          {messages.places.new}
+          {k.new}
         </Link>
       </div>
       <Filters filters={props.filters} onFilters={props.onFilters} />

@@ -101,6 +101,7 @@ jobs:
       SESSION_COOKIE_NAME: av_session
       CSRF_SECRET: development-only-csrf-secret-for-localhost
       WEB_URL: http://localhost:3000
+      ADMIN_URL: http://localhost:3001
       MAIL_TRANSPORT: memory
       MAIL_FROM: AndaVibe <no-reply@andavibe.test>
       MEDIA_TRANSPORT: memory

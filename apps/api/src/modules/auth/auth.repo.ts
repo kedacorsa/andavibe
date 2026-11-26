@@ -38,6 +38,20 @@ export async function replaceAuthToken(
   });
 }
 
+/** Why a token did not work: unknown, already used or expired (D-059). */
+export async function tokenProblem(
+  db: Database,
+  tokenHash: string,
+  kind: AuthTokenKind,
+): Promise<'invalid_token' | 'token_used' | 'token_expired'> {
+  const [row] = await db
+    .select({ usedAt: authTokens.usedAt, expiresAt: authTokens.expiresAt })
+    .from(authTokens)
+    .where(and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.kind, kind)));
+  if (!row) return 'invalid_token';
+  return row.usedAt ? 'token_used' : 'token_expired';
+}
+
 /**
  * Marks a valid token as used and returns its user, in one statement: two requests with
  * the same token can never both succeed.
@@ -68,6 +82,18 @@ export async function setPasswordHash(
   passwordHash: string,
 ): Promise<void> {
   await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+}
+
+/** Completes an invited account: its name, its first password and a verified email (D-054). */
+export async function completeInvitedAccount(
+  db: Database,
+  userId: string,
+  values: { name: string; passwordHash: string },
+): Promise<void> {
+  await db
+    .update(users)
+    .set({ ...values, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+    .where(eq(users.id, userId));
 }
 
 export async function markEmailVerified(db: Database, userId: string): Promise<void> {

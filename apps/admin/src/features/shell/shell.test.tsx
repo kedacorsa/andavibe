@@ -52,6 +52,29 @@ describe('PanelNav', () => {
     expect(html).toContain(`aria-label="${messages.nav.label}"`);
   });
 
+  it('hides team, zones, settings and audit from an editor (criterion), and shows them to an admin', () => {
+    const adminOnly = ['/cali/equipo', '/cali/zonas', '/cali/ajustes', '/cali/bitacora'];
+    const editor = nav();
+    const admin = nav({ city: { ...CALI, role: 'admin' } });
+
+    for (const href of adminOnly) {
+      expect(editor).not.toContain(`href="${href}"`);
+      expect(admin).toContain(`href="${href}"`);
+    }
+    for (const href of ['/cali', '/cali/escapadas', '/cali/rutas', '/cali/medios']) {
+      expect(editor).toContain(`href="${href}"`);
+    }
+    expect(editor).not.toContain('href="/plataforma/ciudades"');
+    expect(nav({ city: { ...CALI, role: 'superadmin' } })).toContain('href="/plataforma/ciudades"');
+  });
+
+  it('marks the dashboard only on its own address', () => {
+    const dashboardLink = (html: string) => /<a [^>]*href="\/cali"[^>]*>/.exec(html)?.[0] ?? '';
+
+    expect(dashboardLink(nav({ currentPath: '/cali' }))).toContain('aria-current="page"');
+    expect(dashboardLink(nav({ currentPath: '/cali/lugares' }))).not.toContain('aria-current');
+  });
+
   it('offers to change city only to users with more than one', () => {
     expect(nav()).not.toContain(messages.nav.changeCity);
     expect(nav({ canChangeCity: true })).toContain(messages.nav.changeCity);

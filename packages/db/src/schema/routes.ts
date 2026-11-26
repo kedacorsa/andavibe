@@ -88,7 +88,9 @@ export const routeStops = pgTable(
     ...timestamps,
   },
   (t) => [
+    // DEFERRABLE INITIALLY DEFERRED since migration 0008, written by hand (D-051).
     unique('route_stops_tenant_route_position_unique').on(t.tenantId, t.routeId, t.position),
+    unique('route_stops_tenant_route_place_unique').on(t.tenantId, t.routeId, t.placeId),
     unique('route_stops_tenant_id_unique').on(t.tenantId, t.id),
     foreignKey({
       name: 'route_stops_route_fk',

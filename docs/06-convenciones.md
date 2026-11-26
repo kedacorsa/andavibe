@@ -31,7 +31,8 @@ src/
   config.ts                 Variables de entorno validadas al arrancar
   app.ts                    createApp(deps): recibe base, Redis, logger y correo, para poder probarla
   server.ts                 Arranque y apagado ordenado
-tests/                      Ayudantes y preparación de las pruebas de integración
+  mail-last.ts              pnpm mail:last: el último correo guardado en .mail/ (D-059)
+tests/                      Ayudantes y preparación de las pruebas de integración; panel.ts arma el panel de una ciudad
 ```
 
 Un módulo por recurso. Los módulos no se importan entre sí por dentro: si uno necesita a otro, usa su servicio.
@@ -47,6 +48,7 @@ src/
   lib/                      Cliente de API, i18n, utilidades
   messages/                 es.json, en.json
   architecture.test.ts      Falla si la app alcanza packages/db
+e2e/                        Recorridos de Playwright del admin; clean.ts corre pnpm db:clean-e2e antes y después (D-060)
 ```
 
 `packages/db`
@@ -56,6 +58,8 @@ src/schema/                 Un archivo por grupo de tablas; columns.ts con tipos
 src/client.ts               Conexión y withTenant
 src/env.ts                  Variables obligatorias, sin valores por defecto
 src/migrate.ts              Aplica migraciones con el rol de migraciones
+src/reset-2fa.ts            pnpm db:reset-2fa: reinicia el doble factor de una cuenta (D-037)
+src/clean-e2e.ts            pnpm db:clean-e2e: borra lo que dejan los recorridos, solo en una base local (D-060)
 src/index.ts                Lo que importa la API
 migrations/                 SQL numerado
 seeds/                      Seed de desarrollo; seeds/data con sus datos
@@ -102,8 +106,9 @@ scripts/                    write-tokens.ts genera tokens.css
 ## Git
 
 - Rama principal: `main`, siempre desplegable.
-- Una rama por tarea: `s{sprint}/{tarea-corta}`, por ejemplo `s2/place-form`. Dentro de un sprint, cada rama nace de la anterior.
-- Un PR por sprint: después del cierre, la última rama del sprint se integra a `main` con merge commit, para conservar los commits pequeños. Luego se borran todas las ramas del sprint (D-035). El sprint 0 usó una sola rama, `s0/foundations` (D-018).
+- Una rama por sprint: `sprint-N`, por ejemplo `sprint-4`, que nace de `main`. Se sube al terminar cada bloque de trabajo, para que el CI corra seguido (D-061).
+- Una tarea experimental, que puede descartarse, va en su propia rama desde `sprint-N` y vuelve a ella solo si se queda.
+- Un PR por sprint: después del cierre, la rama del sprint se integra a `main` con merge commit, para conservar los commits pequeños, y luego se borra. Los sprints 1 y 2 usaron una rama por tarea (D-035).
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.

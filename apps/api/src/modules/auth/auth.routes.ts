@@ -1,4 +1,5 @@
 import {
+  acceptInviteInputSchema,
   emptyBodySchema,
   forgotPasswordInputSchema,
   loginInputSchema,
@@ -25,6 +26,10 @@ export function authRoutes(deps: AppDeps): Router {
     createLimiter(deps.redis, 'recovery-account', deps.rateLimits.recoveryEmailsByAccount),
     // 5 wrong codes per 15 minutes per account, with a growing wait (D-037).
     createBlockingLimit(deps, 'mfa-account', deps.rateLimits.mfaByAccount, { grows: true }),
+    {
+      byToken: createLimiter(deps.redis, 'invite-token', deps.rateLimits.inviteByToken),
+      failuresByIp: createLimiter(deps.redis, 'invite-ip', deps.rateLimits.inviteFailuresByIp),
+    },
   );
   // Recovery and verification: 5 per hour per IP (docs/03-api.md).
   const recovery = rateLimit(createLimiter(deps.redis, 'recovery', deps.rateLimits.recovery));
@@ -46,6 +51,12 @@ export function authRoutes(deps: AppDeps): Router {
     recovery,
     validate({ body: resetPasswordInputSchema }),
     controller.resetWithToken,
+  );
+  // A malformed link answers 400 before any limit; limits count per link, then per IP (D-059).
+  router.post(
+    '/invite/accept',
+    validate({ body: acceptInviteInputSchema }),
+    controller.acceptInvitation,
   );
   router.post(
     '/email/verify',

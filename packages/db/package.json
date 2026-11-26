@@ -27,6 +27,7 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "seed": "tsx --env-file-if-exists=.env seeds/index.ts",
-    "reset-2fa": "tsx --env-file-if-exists=.env src/reset-2fa.ts"
+    "reset-2fa": "tsx --env-file-if-exists=.env src/reset-2fa.ts",
+    "clean-e2e": "tsx --env-file-if-exists=.env src/clean-e2e.ts"
   }
 }

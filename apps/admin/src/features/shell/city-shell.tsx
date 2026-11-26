@@ -3,13 +3,23 @@
 import type { Me } from '@andavibe/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { ErrorNotice, Loading, Notice } from '../../components/status';
 import { api } from '../../lib/client';
 import { messages } from '../../lib/messages';
+import type { PanelCity } from '../../lib/access';
 import { useSession } from '../../lib/session';
 import { usePanelCities } from '../cities/use-panel-cities';
 import { PanelNav } from './panel-nav';
+
+/** The city on screen and who is looking at it, for the screens that adapt to the role. */
+const CityContext = createContext<{ city: PanelCity; me: Me } | null>(null);
+
+export function useCity(): { city: PanelCity; me: Me } {
+  const value = useContext(CityContext);
+  if (!value) throw new Error('useCity needs the CityShell above it');
+  return value;
+}
 
 /**
  * The frame of every screen under /{city}: checks that the user has that city, then draws
@@ -55,7 +65,9 @@ export function CityShell({ me, slug, children }: { me: Me; slug: string; childr
         currentPath={pathname}
         onSignOut={signOut}
       />
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <CityContext value={{ city, me }}>{children}</CityContext>
+      </main>
     </>
   );
 }

@@ -18,8 +18,8 @@ try {
   });
   process.stdout.write(
     result === 'created'
-      ? 'Seed loaded: Cali, categories, zones, dev superadmin and 5 sample places.\n'
-      : 'Seed skipped: the cali tenant already exists. Superadmin password and two-factor updated.\n',
+      ? 'Seed cargado: Cali, categorías, zonas, superadmin de desarrollo y 5 lugares de muestra.\n'
+      : 'Seed omitido: la ciudad cali ya existe. Se actualizaron la contraseña y el doble factor del superadmin.\n',
   );
 } finally {
   await client.close();

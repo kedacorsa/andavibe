@@ -125,6 +125,7 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | POST | `/v1/auth/email/verify` | Confirma el correo con un token |
 | POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
 | POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
+| POST | `/v1/auth/invite/accept` | Acepta una invitación al equipo: `{ token, name, password }`. Fija nombre y contraseña, marca el correo como verificado y responde 204 (D-054). Un enlace que no sirve responde 400 en `body.token` con `invalid_token`, `token_used` o `token_expired` (D-059) |
 | POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
 | POST | `/v1/auth/2fa/verify` | Activa o valida el doble factor con un código |
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
@@ -143,7 +144,7 @@ Respuestas de autenticación:
 - `POST /v1/auth/login` devuelve los mismos datos que `GET /v1/me` y deja la cookie de sesión. Correo desconocido, contraseña errada y cuenta deshabilitada responden el mismo 401, después del mismo trabajo.
 - Los fallos se cuentan en tres niveles (D-034): la pareja IP y cuenta (5 en 15 minutos), la IP (20 en 15 minutos) y la cuenta desde cualquier IP (50 por hora). Pasado un tope responde 429 con `Retry-After`. En los dos primeros niveles cada bloqueo nuevo dura el doble que el anterior, hasta 32 veces la ventana; el de cuenta dura siempre 15 minutos. Así nadie puede dejar a otra persona fuera de su cuenta desde una IP distinta. Un inicio correcto borra los fallos de la pareja y de la cuenta.
 - `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder. A la misma cuenta llegan como máximo 3 correos por hora.
-- `POST /v1/auth/logout`, `/password/reset` y `/email/verify` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
+- `POST /v1/auth/logout`, `/password/reset`, `/email/verify` e `/invite/accept` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
 
 ### Sesiones, contraseñas y CSRF
 
@@ -155,6 +156,7 @@ Respuestas de autenticación:
 | Contraseña | De 10 a 128 caracteres; Argon2id |
 | Token de recuperación | 1 hora, un solo uso |
 | Token de verificación de correo | 24 horas, un solo uso |
+| Token de invitación | 72 horas, un solo uso (D-054) |
 | CSRF | `GET /v1/auth/csrf` deja una cookie `httpOnly` y devuelve un token firmado. Toda escritura, incluido el inicio de sesión, lo manda en `X-CSRF-Token` con un `Origin` permitido |
 
 Ver D-029 y D-030.
@@ -172,7 +174,7 @@ No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide
 
 ## Administración de ciudad
 
-Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
+Prefijo `/v1/{city}/admin`. Exigen sesión con doble factor validado y membresía en esa ciudad. Abren la ciudad en cualquier estado, también en `draft` o `paused`, para poder prepararla antes de activarla (D-050). Los permisos por rol están en `05-permisos.md`. Ninguna respuesta se guarda en caché.
 
 Toda escritura deja una fila en `audit_log` dentro de la misma transacción del cambio, con `recordAudit` de `apps/api/src/lib/audit.ts`: si una de las dos falla, no se guarda ninguna. El autor sale siempre de la sesión. La acción se escribe `{entidad}.{verbo}`, por ejemplo `place.create`, `place.update`, `place.publish`, `place.unpublish`, `place.archive` o `media.create`, y `changes` lleva los campos que llegaron en la petición. Las acciones de superadmin fuera de una ciudad van a `admin_audit_log` con `recordPlatformAudit`.
 
@@ -181,7 +183,7 @@ Toda escritura deja una fila en `audit_log` dentro de la misma transacción del 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | GET | `/places` | Lista con todos los estados, del cambio más reciente al más viejo; filtros `status`, `kind` y `q` (busca en el nombre en ambos idiomas) |
-| POST | `/places` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036). Si otro editor toma el mismo slug al mismo tiempo, se prueba el sufijo siguiente, hasta 10 veces: los dos reciben 201 con slugs distintos |
+| POST | `/places` | Crea en borrador y responde 201. `kind` es `place` (por defecto), `getaway` o `stop`, y no cambia después (D-053). Basta el nombre en español; el slug sale de ese nombre, sin tildes, con `-2`, `-3`... si ya existe (D-036). Si otro editor toma el mismo slug al mismo tiempo, se prueba el sufijo siguiente, hasta 10 veces: los dos reciben 201 con slugs distintos |
 | GET | `/places/{id}` | Detalle con ambas traducciones, sus fotos y `missing`: lo que falta para publicar |
 | PATCH | `/places/{id}` | Edita datos y traducciones; un texto vacío borra el campo. El slug solo cambia si el lugar nunca se publicó; si no, 409. Textos en inglés sin nombre en inglés, 400. En un lugar publicado, un cambio que rompa la regla de publicación responde 422 y no guarda nada |
 | POST | `/places/{id}/publish` | Publica, si cumple la regla de publicación de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |
@@ -189,20 +191,22 @@ Toda escritura deja una fila en `audit_log` dentro de la misma transacción del 
 | POST | `/places/{id}/archive` | Archiva, desde borrador o publicado |
 | PUT | `/places/{id}/media` | Reemplaza las fotos: `{ "items": [{ "mediaId", "isCover" }] }` en orden, hasta 20, una portada como máximo y solo medios de la ciudad. En un lugar publicado, 422 si deja de cumplir la regla |
 
-Publicar solo se puede desde borrador; las otras transiciones, desde los estados que dice la tabla. Desde otro estado responde 409 `conflict`. `published_at` guarda la primera publicación. Categoría o zona que no existen en el catálogo o en la ciudad responden 400 con `invalid_reference` en el campo. Los permisos son `content.viewDrafts` para leer, `content.edit` para crear, editar y definir fotos, `content.publish` para publicar y despublicar, y `content.archive` para archivar (`permissions.ts`).
+Publicar solo se puede desde borrador; las otras transiciones, desde los estados que dice la tabla. Desde otro estado responde 409 `conflict`. Despublicar o archivar un lugar que es parada de una ruta publicada también responde 409 `conflict` (D-052). `published_at` guarda la primera publicación. La regla de publicación depende de `kind`: lugar, escapada o parada (`10-contenido.md`, D-052). `travelMinutes` solo se acepta en escapadas; en otro tipo, 400. Categoría o zona que no existen en el catálogo o en la ciudad responden 400 con `invalid_reference` en el campo. Los permisos son `content.viewDrafts` para leer, `content.edit` para crear, editar y definir fotos, `content.publish` para publicar y despublicar, y `content.archive` para archivar (`permissions.ts`).
 
 ### Rutas
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/routes` | Lista con todos los estados |
-| POST | `/routes` | Crea en borrador |
-| GET | `/routes/{id}` | Detalle con paradas |
-| PATCH | `/routes/{id}` | Edita datos y traducciones |
-| PUT | `/routes/{id}/stops` | Reemplaza la lista ordenada de paradas |
-| POST | `/routes/{id}/publish` | Publica |
-| POST | `/routes/{id}/unpublish` | Vuelve a borrador |
-| POST | `/routes/{id}/archive` | Archiva |
+| GET | `/routes` | Lista con todos los estados, del cambio más reciente al más viejo; filtros `status` y `q` |
+| POST | `/routes` | Crea en borrador y responde 201. Basta el nombre en español; el slug sale como en lugares |
+| GET | `/routes/{id}` | Detalle con ambas traducciones, paradas en orden (con su lugar, estado y notas) y `missing` |
+| PATCH | `/routes/{id}` | Edita modo, duración, distancia, portada, slug y traducciones, con las mismas reglas de `PATCH /places/{id}` |
+| PUT | `/routes/{id}/stops` | Reemplaza la lista ordenada: `{ "items": [{ "placeId", "note": { "es", "en" } }] }`, hasta 30, sin lugares repetidos y solo lugares de la ciudad que no estén archivados. Conserva las filas de las paradas que siguen (D-051). En una ruta publicada, 422 si deja de cumplir la regla |
+| POST | `/routes/{id}/publish` | Publica si cumple la regla de `02-modelo-de-datos.md`; si no, 422 `not_publishable` |
+| POST | `/routes/{id}/unpublish` | Vuelve a borrador, desde publicada o archivada |
+| POST | `/routes/{id}/archive` | Archiva, desde borrador o publicada |
+
+Las transiciones, los permisos, la bitácora (`route.create`, `route.update`, `route.stops`, `route.publish`...) y la invalidación de caché siguen las reglas de lugares.
 
 ### Agenda
 
@@ -229,9 +233,9 @@ Publicar solo se puede desde borrador; las otras transiciones, desde los estados
 | --- | --- | --- |
 | POST | `/media/sign` | Devuelve la firma para subir directo a Cloudinary, en la carpeta de la ciudad y solo para JPG, PNG y WebP |
 | POST | `/media` | Registra la imagen ya subida, con crédito, licencia y tipo (`photo` o `illustration`) |
-| GET | `/media` | Biblioteca de la ciudad |
-| PATCH | `/media/{id}` | Edita crédito, licencia y texto alternativo. Sprint 3 |
-| DELETE | `/media/{id}` | Borra, solo si nadie la usa. Sprint 3 |
+| GET | `/media` | Biblioteca de la ciudad. Cada imagen dice quién la subió (`createdBy`), para la regla de "propio" del panel |
+| PATCH | `/media/{id}` | Edita crédito, licencia, fuente, tipo y texto alternativo; ninguno puede quedar vacío. Permiso `media.edit` |
+| DELETE | `/media/{id}` | Borra la fila y luego la imagen en Cloudinary, solo si ningún lugar ni ruta la usa; si no, 409. El editor solo borra las que subió (`media.deleteOwn`, contra `created_by`); admin y superadmin, cualquiera (`media.deleteAny`). Responde 204 |
 
 Reglas de subida (D-038):
 
@@ -244,16 +248,21 @@ Reglas de subida (D-038):
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/zones` | Zonas |
-| POST | `/zones` | Crea una zona |
+| GET | `/catalogs` | Lo que necesitan los formularios del panel: categorías de lugar y zonas con su nombre en español, y el centro y el zoom del mapa. También en una ciudad en `draft` (D-058). Permiso `content.viewDrafts` |
+| GET | `/dashboard` | Pendientes del tablero: borradores y lugares sin foto real, con su total y los 10 más recientes (D-055). Permiso `dashboard.view` |
+| GET | `/zones` | Zonas, con nombre en los dos idiomas |
+| POST | `/zones` | Crea una zona: `slug`, `position` y nombre en español e inglés |
 | PATCH | `/zones/{id}` | Edita |
 | GET | `/members` | Personas con rol en la ciudad |
-| POST | `/members` | Invita por correo y asigna rol |
-| PATCH | `/members/{id}` | Cambia el rol |
-| DELETE | `/members/{id}` | Quita el acceso |
-| GET | `/audit` | Bitácora de cambios |
-| GET | `/stats` | Vistas e interacciones por ficha y por día |
-| PATCH | `/settings` | Tema, centro del mapa, idiomas |
+| POST | `/members` | Invita por correo y asigna rol `admin` o `editor` (D-054). Responde 201 |
+| PATCH | `/members/{id}` | Cambia el rol. El propio, 403; el último admin, 409 |
+| DELETE | `/members/{id}` | Quita el acceso. El último admin, 409. Responde 204 |
+| GET | `/audit` | Bitácora de cambios, de la más nueva a la más vieja, con autor; filtro `entityType` |
+| GET | `/stats` | Vistas e interacciones por ficha y por día. Sprint 7 |
+| GET | `/settings` | Ajustes actuales, también de una ciudad en `draft` |
+| PATCH | `/settings` | Tema, centro del mapa, zoom e idiomas, por `update_tenant_settings` (D-050) |
+
+Las listas de zonas, miembros y catálogos no se paginan y devuelven como máximo 200 elementos (D-062). Zonas usan `zones.manage`, miembros `members.manage`, bitácora `audit.view` y ajustes `settings.manage`. Dar, cambiar o quitar una membresía cierra todas las sesiones de esa persona en la misma transacción (D-054).
 
 ## Superadmin
 
@@ -263,11 +272,13 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 | --- | --- | --- |
 | GET | `/tenants` | Todas las ciudades |
 | POST | `/tenants` | Crea una ciudad |
-| PATCH | `/tenants/{id}` | Edita o cambia de estado |
-| GET | `/categories` | Catálogo global |
-| POST | `/categories` | Crea una categoría |
-| PATCH | `/categories/{id}` | Edita |
-| GET | `/audit` | Bitácora global |
+| PATCH | `/tenants/{id}` | Edita nombre, zona horaria o estado (`draft`, `active`, `paused`). El slug no cambia |
+| GET | `/categories` | Catálogo global, con filtro `kind` |
+| POST | `/categories` | Crea una categoría: `kind`, `slug`, `icon`, `position` y nombre en español e inglés |
+| PATCH | `/categories/{id}` | Edita; `kind` no cambia |
+| GET | `/audit` | Bitácora global, de la más nueva a la más vieja. Sin pantalla en el piloto (D-055) |
+
+`POST /tenants` recibe `slug`, `name`, `timezone`, centro, zoom, idiomas y tema, y crea la ciudad en `draft`, vacía: sin zonas, lugares ni miembros. Un slug reservado (`RESERVED_CITY_SLUGS`) o con formato inválido responde 400; uno que ya existe, 409. La API escribe en `tenants` solo por las funciones de D-050. Crear y editar ciudades y categorías queda en `admin_audit_log`.
 
 ## Raíz
 
@@ -289,6 +300,7 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
+   Crear o editar una categoría sube la versión de todas las ciudades, y el catálogo de categorías de cada ciudad también se guarda bajo su versión. La lista pública de ciudades se guarda bajo `platform:cities-version`, que sube al cambiar el nombre o el estado de una ciudad (D-063).
 2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
 
 ## Topes de peticiones
@@ -303,6 +315,8 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
 | Registro y recuperación | 5 por hora por IP |
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
+| Aceptar invitación, por enlace | 5 intentos por hora por token; un token mal formado responde 400 antes (D-059) |
+| Aceptar invitación, por IP | 20 enlaces inválidos por hora; los intentos con un enlace válido no cuentan (D-059) |
 | Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |
 | Formulario de eventos | 3 por hora por IP |
 | Admin, por IP | 1.200 por minuto por IP, sumando `/v1/{city}/admin` y `/v1/admin`. Corre antes de buscar la sesión y alcanza para una oficina con varios editores (D-042) |

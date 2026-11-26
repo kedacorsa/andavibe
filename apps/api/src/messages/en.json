@@ -2,5 +2,15 @@
   "passwordReset": {
     "subject": "Reset your AndaVibe password",
     "text": "Hi {name},\n\nTo set a new password, open this link. It expires in {minutes} minutes and works only once.\n\n{link}\n\nIf you did not ask for this, ignore this email: your password stays the same."
+  },
+  "teamInvite": {
+    "subject": "You were invited to the AndaVibe {city} team",
+    "text": "Hi,\n\nYou were invited to edit AndaVibe {city} as {role}. To get in, open this link, type your name and create your password. It expires in {hours} hours and works only once.\n\n{link}\n\nThe first time you sign in, you will set up two-factor with an authenticator app.\n\nIf you did not expect this invitation, ignore this email.",
+    "button": "Accept invitation"
+  },
+  "teamAdded": {
+    "subject": "You now have access to AndaVibe {city}",
+    "text": "Hi {name},\n\nYou can now edit AndaVibe {city} as {role}. Sign in to the panel with your usual account:\n\n{link}\n\nIf you did not expect this access, let the AndaVibe team know.",
+    "button": "Go to the panel"
   }
 }

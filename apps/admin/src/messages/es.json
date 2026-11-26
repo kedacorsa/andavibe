@@ -8,7 +8,14 @@
     "loading": "Cargando…",
     "retry": "Reintentar",
     "signOut": "Salir",
-    "signInAgain": "Ingresar de nuevo"
+    "signInAgain": "Ingresar de nuevo",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado.",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…"
   },
   "login": {
     "title": "Ingresar al panel",
@@ -48,7 +55,16 @@
   "nav": {
     "label": "Secciones del panel",
     "places": "Lugares",
-    "changeCity": "Cambiar de ciudad"
+    "getaways": "Escapadas",
+    "routes": "Rutas",
+    "changeCity": "Cambiar de ciudad",
+    "dashboard": "Tablero",
+    "media": "Medios",
+    "zones": "Zonas",
+    "team": "Equipo",
+    "audit": "Bitácora",
+    "settings": "Ajustes",
+    "platform": "Plataforma"
   },
   "city": {
     "notFoundTitle": "No tienes acceso a esta ciudad",
@@ -56,7 +72,6 @@
     "backToCities": "Ver mis ciudades"
   },
   "places": {
-    "title": "Lugares",
     "search": "Buscar por nombre",
     "status": "Estado",
     "statusAll": "Todos",
@@ -70,12 +85,9 @@
       "status": "Estado",
       "updated": "Último cambio"
     },
-    "empty": "Todavía no hay lugares en esta ciudad.",
-    "noResults": "Ningún lugar coincide con la búsqueda o el filtro.",
     "clearFilters": "Quitar filtros",
     "loadMore": "Cargar más",
-    "loadingMore": "Cargando más…",
-    "new": "Nuevo lugar"
+    "loadingMore": "Cargando más…"
   },
   "errors": {
     "validation_failed": "Revisa los datos e intenta de nuevo.",
@@ -93,8 +105,6 @@
     "network": "No pudimos conectar con el servidor. Revisa tu conexión."
   },
   "placeForm": {
-    "newTitle": "Nuevo lugar",
-    "backToList": "Volver a lugares",
     "basics": "Datos básicos",
     "category": "Categoría",
     "zone": "Zona",
@@ -112,6 +122,7 @@
       "summary": "Resumen",
       "whyGo": "Por qué ir",
       "howToGet": "Cómo llegar",
+      "whatToDo": "Qué hacer",
       "hoursText": "Horario",
       "costText": "Costo",
       "bestTime": "Mejor momento",
@@ -126,7 +137,6 @@
     "locationInvalid": "Escribe latitud y longitud válidas, o deja las dos vacías.",
     "photos": "Fotos",
     "photosAfterSave": "Guarda el borrador para poder agregar fotos.",
-    "noPhotos": "Este lugar todavía no tiene fotos.",
     "cover": "Portada",
     "makeCover": "Usar como portada",
     "moveUp": "Subir",
@@ -172,21 +182,21 @@
     "unsaved": "Hay cambios sin guardar.",
     "publish": "Publicar",
     "publishing": "Publicando…",
-    "published": "El lugar quedó publicado.",
     "unpublish": "Despublicar",
     "archive": "Archivar",
     "restore": "Volver a borrador",
-    "confirmUnpublish": "¿Despublicar este lugar? Dejará de verse en el sitio.",
-    "confirmArchive": "¿Archivar este lugar? Dejará de verse en el sitio y en las listas.",
     "pendingTitle": "Falta para publicar",
     "pendingNone": "Listo para publicar.",
     "pending": {
       "required": "Falta: {field}",
-      "real_photo_required": "Falta una foto real como portada"
+      "real_photo_required": "Falta una foto real como portada",
+      "min_stops": "Faltan paradas: una ruta necesita al menos tres",
+      "stop_not_published": "Hay una parada sin publicar"
     },
     "pendingFields": {
       "categoryId": "Categoría",
-      "location": "Ubicación"
+      "location": "Ubicación",
+      "travelMinutes": "Tiempo desde la ciudad"
     },
     "preview": "Vista previa",
     "hidePreview": "Ocultar vista previa",
@@ -198,6 +208,292 @@
     "altEs": "Texto alternativo (Español)",
     "altEn": "Texto alternativo (Inglés)",
     "altHint": "Describe la foto para quien no puede verla.",
-    "altRequired": "Escribe el texto alternativo en español y en inglés."
+    "altRequired": "Escribe el texto alternativo en español y en inglés.",
+    "travelMinutes": "Tiempo desde la ciudad (minutos en carro)",
+    "stopNote": "Esta parada solo existe dentro de una ruta. Necesita nombre y resumen en los dos idiomas, categoría y ubicación.",
+    "cannotPublishOne": "No se puede publicar todavía: falta 1 dato.",
+    "cannotPublishMany": "No se puede publicar todavía: faltan {n} datos."
+  },
+  "placeKinds": {
+    "place": {
+      "title": "Lugares",
+      "new": "Nuevo lugar",
+      "newTitle": "Nuevo lugar",
+      "backToList": "Volver a lugares",
+      "empty": "Todavía no hay lugares en esta ciudad.",
+      "noResults": "Ningún lugar coincide con la búsqueda o el filtro.",
+      "published": "El lugar quedó publicado.",
+      "confirmUnpublish": "¿Despublicar este lugar? Dejará de verse en el sitio.",
+      "confirmArchive": "¿Archivar este lugar? Dejará de verse en el sitio y en las listas.",
+      "noPhotos": "Este lugar todavía no tiene fotos."
+    },
+    "getaway": {
+      "title": "Escapadas",
+      "new": "Nueva escapada",
+      "newTitle": "Nueva escapada",
+      "backToList": "Volver a escapadas",
+      "empty": "Todavía no hay escapadas en esta ciudad.",
+      "noResults": "Ninguna escapada coincide con la búsqueda o el filtro.",
+      "published": "La escapada quedó publicada.",
+      "confirmUnpublish": "¿Despublicar esta escapada? Dejará de verse en el sitio.",
+      "confirmArchive": "¿Archivar esta escapada? Dejará de verse en el sitio y en las listas.",
+      "noPhotos": "Esta escapada todavía no tiene fotos."
+    },
+    "stop": {
+      "newTitle": "Nueva parada",
+      "backToList": "Volver a rutas",
+      "published": "La parada quedó publicada.",
+      "confirmUnpublish": "¿Despublicar esta parada? Dejará de verse en el sitio.",
+      "confirmArchive": "¿Archivar esta parada? Dejará de verse en el sitio.",
+      "noPhotos": "Esta parada no tiene fotos. Son opcionales."
+    }
+  },
+  "routes": {
+    "title": "Rutas",
+    "new": "Nueva ruta",
+    "empty": "Todavía no hay rutas en esta ciudad.",
+    "noResults": "Ninguna ruta coincide con la búsqueda o el filtro.",
+    "columns": {
+      "name": "Nombre",
+      "status": "Estado",
+      "stops": "Paradas",
+      "updated": "Último cambio"
+    },
+    "modes": {
+      "walk": "A pie",
+      "car": "En carro",
+      "mixed": "Mixta"
+    }
+  },
+  "routeForm": {
+    "newTitle": "Nueva ruta",
+    "backToList": "Volver a rutas",
+    "basics": "Datos de la ruta",
+    "mode": "Modo",
+    "durationMinutes": "Duración (minutos)",
+    "distanceKm": "Distancia (km)",
+    "numbersInvalid": "La duración y la distancia deben ser números mayores que cero, o quedar vacías.",
+    "texts": "Textos",
+    "fields": {
+      "name": "Nombre",
+      "summary": "Resumen",
+      "description": "Descripción"
+    },
+    "cover": "Portada",
+    "coverHint": "Puede ser una foto o una ilustración. Es opcional.",
+    "noCover": "La ruta no tiene portada.",
+    "removeCover": "Quitar portada",
+    "coverAfterSave": "Guarda el borrador para poder elegir la portada.",
+    "stops": "Paradas",
+    "stopsHint": "Arrastra una parada para cambiar el orden, o usa los botones Subir y Bajar.",
+    "stopsAfterSave": "Guarda el borrador para poder agregar paradas.",
+    "noStops": "La ruta todavía no tiene paradas. Necesita al menos tres para publicarse.",
+    "stopNumber": "Parada {n}",
+    "dragHandle": "Arrastrar para mover",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "remove": "Quitar",
+    "editStop": "Editar la ficha",
+    "note": "Nota",
+    "noteHint": "Qué pedir o qué mirar en esta parada.",
+    "noteOf": "Nota de la parada {stop}",
+    "search": "Buscar un lugar para agregar",
+    "searchHint": "Escribe al menos dos letras.",
+    "searching": "Buscando…",
+    "noMatches": "Ningún lugar coincide. Puedes crear una parada nueva abajo.",
+    "add": "Agregar",
+    "added": "Ya está en la ruta",
+    "newStop": "Crear una parada que solo existe en esta ruta",
+    "newStopName": "Nombre de la parada (Español)",
+    "createStop": "Crear y agregar",
+    "creatingStop": "Creando…",
+    "newStopHint": "Se crea como borrador. Complétala y publícala desde su ficha antes de publicar la ruta.",
+    "kinds": {
+      "place": "Lugar",
+      "getaway": "Escapada",
+      "stop": "Parada"
+    },
+    "map": "Mapa de la ruta",
+    "noMap": "El mapa no está disponible. El orden de la lista es el orden de la ruta.",
+    "noLocation": "Sin ubicación: no sale en el mapa.",
+    "published": "La ruta quedó publicada.",
+    "confirmUnpublish": "¿Despublicar esta ruta? Dejará de verse en el sitio.",
+    "confirmArchive": "¿Archivar esta ruta? Dejará de verse en el sitio y en las listas.",
+    "minStops": "Faltan paradas: una ruta necesita al menos tres.",
+    "stopNotPublished": "La parada {stop} no está publicada."
+  },
+  "dashboard": {
+    "title": "Tablero",
+    "intro": "Lo que pide acción en la ciudad.",
+    "drafts": "Borradores sin terminar",
+    "draftsEmpty": "No hay borradores pendientes.",
+    "withoutRealPhoto": "Lugares y escapadas sin foto real de portada",
+    "withoutRealPhotoEmpty": "Todos los lugares y escapadas tienen foto real de portada.",
+    "total": "{n} en total",
+    "showing": "Se muestran los 10 más recientes.",
+    "types": {
+      "place": "Lugar",
+      "getaway": "Escapada",
+      "stop": "Parada",
+      "route": "Ruta"
+    },
+    "noName": "Sin nombre",
+    "coverIllustration": "Portada: ilustración",
+    "coverNone": "Sin portada"
+  },
+  "media": {
+    "title": "Medios",
+    "intro": "La biblioteca de la ciudad. Para subir fotos, usa el formulario de un lugar.",
+    "empty": "La biblioteca de esta ciudad está vacía.",
+    "filter": "Tipo",
+    "filterAll": "Todos",
+    "source": "Fuente (enlace)",
+    "delete": "Borrar",
+    "confirmDelete": "¿Borrar esta imagen? No se puede deshacer.",
+    "deleted": "La imagen se borró.",
+    "inUse": "No se puede borrar: un lugar o una ruta la usa.",
+    "notOwn": "Solo puedes borrar las imágenes que subiste."
+  },
+  "zones": {
+    "title": "Zonas",
+    "empty": "La ciudad todavía no tiene zonas.",
+    "new": "Nueva zona",
+    "slug": "Identificador (slug)",
+    "slugHint": "Minúsculas y guiones, sin tildes: centro, oeste, sur.",
+    "position": "Orden",
+    "nameEs": "Nombre (Español)",
+    "nameEn": "Nombre (Inglés)",
+    "create": "Crear zona",
+    "created": "La zona quedó creada."
+  },
+  "team": {
+    "title": "Equipo",
+    "empty": "La ciudad todavía no tiene equipo.",
+    "invite": "Invitar a alguien",
+    "inviteHint": "Si la persona no tiene cuenta, le llega un enlace para crear su contraseña. Vence en 72 horas.",
+    "email": "Correo",
+    "role": "Rol",
+    "roles": {
+      "admin": "Administrador",
+      "editor": "Editor",
+      "business": "Negocio",
+      "guide": "Guía"
+    },
+    "send": "Enviar invitación",
+    "sent": "La invitación quedó enviada.",
+    "pending": "Invitación pendiente",
+    "you": "Tú",
+    "remove": "Quitar",
+    "confirmRemove": "¿Quitar el acceso de {email} a esta ciudad?",
+    "removed": "El acceso quedó quitado.",
+    "roleChanged": "El rol quedó cambiado. Esa persona debe ingresar de nuevo.",
+    "ownRole": "No puedes cambiar tu propio rol.",
+    "lastAdmin": "La ciudad no puede quedarse sin administrador."
+  },
+  "audit": {
+    "title": "Bitácora",
+    "empty": "Todavía no hay cambios registrados.",
+    "noResults": "No hay cambios de ese tipo.",
+    "filter": "Qué cambió",
+    "filterAll": "Todo",
+    "entities": {
+      "place": "Lugares",
+      "route": "Rutas",
+      "media": "Medios",
+      "zone": "Zonas",
+      "member": "Equipo",
+      "tenant": "Ajustes"
+    },
+    "columns": {
+      "when": "Cuándo",
+      "who": "Quién",
+      "what": "Qué"
+    },
+    "unknownActor": "Cuenta borrada",
+    "details": "Ver campos"
+  },
+  "settings": {
+    "title": "Ajustes de la ciudad",
+    "map": "Mapa",
+    "lat": "Latitud del centro",
+    "lng": "Longitud del centro",
+    "zoom": "Zoom inicial (1 a 20)",
+    "locales": "Idiomas",
+    "defaultLocale": "Idioma por defecto",
+    "localeNames": {
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "theme": "Tema",
+    "colors": {
+      "primary": "Color principal",
+      "accent": "Color de acento",
+      "dark": "Color oscuro",
+      "background": "Color de fondo",
+      "cta": "Color de llamado a la acción"
+    },
+    "fonts": {
+      "heading": "Fuente de títulos",
+      "body": "Fuente de texto"
+    },
+    "fontWeight": "Peso",
+    "invalid": "Revisa los datos: el centro, el zoom y los idiomas deben ser válidos."
+  },
+  "platform": {
+    "title": "Plataforma",
+    "cities": "Ciudades",
+    "categories": "Categorías",
+    "backToPanel": "Volver al panel",
+    "onlySuperadmin": "Esta sección es solo para el superadmin.",
+    "cityList": "Ciudades de la plataforma",
+    "citiesEmpty": "No hay ciudades todavía.",
+    "newCity": "Nueva ciudad",
+    "newCityHint": "Se crea en borrador, vacía y con el tema por defecto. Actívala cuando esté lista.",
+    "slug": "Identificador (slug)",
+    "name": "Nombre",
+    "timezone": "Zona horaria",
+    "lat": "Latitud del centro",
+    "lng": "Longitud del centro",
+    "zoom": "Zoom inicial",
+    "createCity": "Crear ciudad",
+    "cityCreated": "La ciudad quedó creada en borrador.",
+    "status": "Estado",
+    "statuses": {
+      "draft": "Borrador",
+      "active": "Activa",
+      "paused": "Pausada"
+    },
+    "open": "Abrir en el panel",
+    "categoryList": "Categorías globales",
+    "categoriesEmpty": "No hay categorías todavía.",
+    "kind": "Tipo",
+    "kinds": {
+      "place": "Lugar",
+      "event": "Evento"
+    },
+    "icon": "Icono",
+    "position": "Orden",
+    "nameEs": "Nombre (Español)",
+    "nameEn": "Nombre (Inglés)",
+    "newCategory": "Nueva categoría",
+    "createCategory": "Crear categoría",
+    "categoryCreated": "La categoría quedó creada."
+  },
+  "invite": {
+    "title": "Acepta tu invitación",
+    "intro": "Escribe tu nombre y crea tu contraseña para entrar al panel.",
+    "name": "Tu nombre",
+    "password": "Contraseña",
+    "passwordHint": "De 10 a 128 caracteres.",
+    "submit": "Crear mi contraseña",
+    "submitting": "Guardando…",
+    "done": "Listo. Ahora ingresa con tu correo y tu contraseña; la primera vez vas a configurar el doble factor.",
+    "goToLogin": "Ir a ingresar",
+    "missingToken": "Falta el enlace de invitación. Ábrelo desde el correo que recibiste.",
+    "problems": {
+      "invalid": "Este enlace no es válido. Ábrelo directo desde el correo de invitación.",
+      "expired": "Este enlace venció: dura 72 horas. Pide a quien administra tu ciudad que te invite de nuevo.",
+      "used": "Este enlace ya se usó. Si ya creaste tu contraseña, ingresa con tu correo."
+    }
   }
 }

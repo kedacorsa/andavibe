@@ -19,12 +19,13 @@ export function stepFor(me: Me | null): Step {
 }
 
 /**
- * The cities a user can open in the panel. The superadmin acts in every active city;
- * anyone else, where they are editor or admin. Business and guide have no panel yet.
+ * The cities a user can open in the panel. The superadmin acts in every city, also those
+ * still in draft (D-050); anyone else, where they are editor or admin. Business and guide
+ * have no panel yet.
  */
-export function panelCities(me: Me, activeCities: { slug: string; name: string }[]): PanelCity[] {
+export function panelCities(me: Me, allCities: { slug: string; name: string }[]): PanelCity[] {
   if (me.isSuperadmin) {
-    return activeCities.map((city) => ({ slug: city.slug, name: city.name, role: 'superadmin' }));
+    return allCities.map((city) => ({ slug: city.slug, name: city.name, role: 'superadmin' }));
   }
   return me.cities.flatMap((city) =>
     city.role === 'admin' || city.role === 'editor'

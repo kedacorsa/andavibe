@@ -121,6 +121,7 @@ Reglas:
 - Falla intermitente en `admin-places.test.ts`: una vez, en `pnpm test` completo, el grupo "every endpoint answers 401, 403 and 404" saltó sus 6 pruebas, como cuando su `beforeAll` falla o se pasa del tiempo. No se repitió en 6 corridas más y no se guardó la salida. En el cierre, correr la suite completa al menos 5 veces seguidas y guardar la salida completa de cualquier falla. Si aparece, se investiga antes del PR. Si no aparece, se sube el tiempo de ese `beforeAll` como precaución y se anota aquí.
   - Resultado del cierre (2026-11-17): la suite completa pasó 5 de 5 veces seguidas, 434 de 434 cada vez, sin pruebas saltadas, y se subió a 30 segundos el tiempo de los dos `beforeAll` de `admin-places.test.ts`, como precaución. Después, al escribir otra prueba con el mismo patrón, apareció la causa real y se reprodujo a voluntad: corriendo `admin-places.test.ts` dos veces seguidas, la segunda falla con "13 passed | 6 skipped". La API guarda en Redis, por 5 minutos, el `tenant_id` de cada slug de ciudad; la prueba borra y crea de nuevo su ciudad con otro id, y el `beforeAll` anidado llama a la API antes del primer `beforeEach` que limpia Redis. Con el id viejo, la membresía del editor no aparece y la API responde 403. Se arregló limpiando Redis justo después de crear las ciudades, también en `authorize.test.ts` y `empty-bodies.test.ts`; los tres archivos pasan 3 de 3 veces seguidas.
 - PRs de Dependabot abiertos, sin integrar: #4 (`next` 16.4.2 a 16.4.3), #5 (`typescript-eslint` 8.72.0 a 8.72.1) y #6 (`eslint` 10.13.0 a 10.14.0). En el cierre se revisa cada uno, incluido si el #6 corrige el aviso moderado de `minimatch` que llega por `eslint`, y se integran después del PR del sprint 2.
+  - Resultado (2026-11-18): integrados después del PR del sprint 2 el #5 (`typescript-eslint` 8.72.2), el #6 (`eslint` 10.15.0), el #7 (`pnpm/action-setup` 6.1.1), el #8 (`next` 16.4.6, que reemplazó al #4, cerrado), el #9 (`cookie` 2.0.2) y el #10 (`vitest` 5.1.0). El #6 no corrigió el aviso de `minimatch`: llega por `typescript-eslint`, no por `eslint` (D-057).
 
 **Criterios de aceptación**
 
@@ -166,6 +167,12 @@ Reglas:
 - El superadmin crea una segunda ciudad de prueba desde el panel y aparece vacía, sin datos de Cali.
 
 **Seguridad de este sprint:** rutina de cierre completa sobre los endpoints nuevos.
+
+**Cierre (2026-11-25)**
+
+- Los cinco criterios se cumplen. Evidencia: `admin-routes.test.ts` (publicar con menos de tres paradas o una sin publicar responde 422; el orden nuevo sale en la ruta pública), `members.test.ts` (el propio rol, 403; el último admin, 409), `city-panel.test.ts` y `shell.test.tsx` (el editor no ve ni llama equipo, zonas ni ajustes), `platform.test.ts` y el recorrido `sprint-3.spec.ts` (la segunda ciudad nace vacía, también en el panel).
+- La suite completa pasó tres veces seguidas sin fallas ni pruebas saltadas. El escaneo de secretos no encontró nada en el historial. La auditoría sigue con los dos avisos moderados de D-026 y D-057.
+- Después de probar el panel se ajustaron la invitación (D-059), los datos de los recorridos y los logs (D-060), el tope de las listas cortas (D-062) y la caché pública de categorías y ciudades (D-063). El sprint se trabajó en una sola rama, y así quedó la regla (D-061).
 
 ---
 

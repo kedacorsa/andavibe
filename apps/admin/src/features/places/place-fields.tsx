@@ -1,7 +1,13 @@
-import { type Locale, LOCALES, PLACE_NAME_MAX, PLACE_SUMMARY_MAX } from '@andavibe/shared';
+import {
+  type Locale,
+  LOCALES,
+  PLACE_NAME_MAX,
+  PLACE_SUMMARY_MAX,
+  type PlaceKind,
+} from '@andavibe/shared';
 import { Field, Select, TextArea } from '../../components/field';
 import { messages } from '../../lib/messages';
-import { fieldId, type PlaceDraft, TEXT_FIELDS, type TextField } from './place-form-model';
+import { fieldId, KIND_TEXT_FIELDS, type PlaceDraft, type TextField } from './place-form-model';
 
 export interface Option {
   id: string;
@@ -9,16 +15,17 @@ export interface Option {
 }
 
 interface Props {
+  kind: PlaceKind;
   draft: PlaceDraft;
   onChange: (draft: PlaceDraft) => void;
   categories: Option[];
   zones: Option[];
 }
 
-const LONG_FIELDS = new Set<TextField>(['whyGo', 'howToGet', 'safetyTip']);
+const LONG_FIELDS = new Set<TextField>(['whyGo', 'howToGet', 'whatToDo', 'safetyTip']);
 
 /** Category, zone and the other data that is the same in every language. */
-export function BasicFields({ draft, onChange, categories, zones }: Props) {
+export function BasicFields({ kind, draft, onChange, categories, zones }: Props) {
   const t = messages.placeForm;
   const set = (values: Partial<PlaceDraft>) => {
     onChange({ ...draft, ...values });
@@ -80,6 +87,20 @@ export function BasicFields({ draft, onChange, categories, zones }: Props) {
             set({ visitMinutes: event.target.value });
           }}
         />
+        {kind === 'getaway' ? (
+          <Field
+            label={t.travelMinutes}
+            name="travelMinutes"
+            id={fieldId('travelMinutes')}
+            type="number"
+            min={1}
+            max={1440}
+            value={draft.travelMinutes}
+            onChange={(event) => {
+              set({ travelMinutes: event.target.value });
+            }}
+          />
+        ) : null}
         <Field
           label={t.websiteUrl}
           name="websiteUrl"
@@ -108,7 +129,7 @@ export function BasicFields({ draft, onChange, categories, zones }: Props) {
 }
 
 /** Spanish and English side by side, field by field (docs/04-pantallas.md). */
-export function TextFields({ draft, onChange }: Pick<Props, 'draft' | 'onChange'>) {
+export function TextFields({ kind, draft, onChange }: Pick<Props, 'kind' | 'draft' | 'onChange'>) {
   const t = messages.placeForm;
   const set = (locale: Locale, field: TextField, value: string) => {
     onChange({
@@ -128,7 +149,7 @@ export function TextFields({ draft, onChange }: Pick<Props, 'draft' | 'onChange'
             {locale === 'es' ? t.spanish : t.english}
           </p>
         ))}
-        {TEXT_FIELDS.flatMap((field) =>
+        {KIND_TEXT_FIELDS[kind].flatMap((field) =>
           LOCALES.map((locale) => {
             const key = `${locale}-${field}`;
             const common = {

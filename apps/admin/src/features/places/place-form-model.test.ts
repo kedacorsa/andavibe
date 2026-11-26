@@ -6,6 +6,7 @@ import {
   emptyDraft,
   fieldId,
   inputOf,
+  KIND_TEXT_FIELDS,
   issueText,
   locationOf,
   mediaInputOf,
@@ -21,6 +22,7 @@ const TEXTS = {
   summary: 'Mirador',
   whyGo: 'La vista',
   howToGet: 'En carro',
+  whatToDo: null,
   hoursText: null,
   costText: 'Gratis',
   bestTime: null,
@@ -38,6 +40,7 @@ const PLACE: AdminPlace = {
   isIconic: true,
   isFree: true,
   visitMinutes: 60,
+  travelMinutes: null,
   websiteUrl: null,
   publishedAt: null,
   createdAt: '2026-11-01T00:00:00.000Z',
@@ -78,7 +81,9 @@ describe('draftOf and inputOf', () => {
     expect(draft.translations.es.hoursText).toBe('');
     expect(draft.translations.en.name).toBe('');
     expect(inputOf(draft)).toEqual({
-      translations: { es: { ...TEXTS, hoursText: '', bestTime: '', safetyTip: '' } },
+      translations: {
+        es: { ...TEXTS, whatToDo: '', hoursText: '', bestTime: '', safetyTip: '' },
+      },
       categoryId: PLACE.categoryId,
       zoneId: null,
       location: { lat: 3.4358, lng: -76.5647 },
@@ -161,5 +166,36 @@ describe('photos', () => {
         { mediaId: 'c', isCover: false },
       ],
     });
+  });
+});
+
+describe('kinds (D-052, D-053)', () => {
+  it('shows each kind its own texts', () => {
+    expect(KIND_TEXT_FIELDS.getaway).toContain('whatToDo');
+    expect(KIND_TEXT_FIELDS.getaway).not.toContain('whyGo');
+    expect(KIND_TEXT_FIELDS.place).not.toContain('whatToDo');
+    expect(KIND_TEXT_FIELDS.stop).toEqual(['name', 'summary', 'hoursText', 'costText']);
+  });
+
+  it('sends the time from the city for getaways only', () => {
+    const draft = { ...draftOf(PLACE), travelMinutes: '90' };
+
+    expect(inputOf(draft, 'getaway')).toMatchObject({ travelMinutes: 90 });
+    expect(inputOf(draft, 'place')).not.toHaveProperty('travelMinutes');
+  });
+
+  it('asks a getaway for what to do and the time, and a stop for no photo', () => {
+    const getaway = draftOf({ ...PLACE, kind: 'getaway', translations: { es: TEXTS, en: TEXTS } });
+    const paths = missingOf(getaway, [photo('a', { isCover: true })], 'getaway').map(
+      (issue) => issue.path,
+    );
+    const stop = draftOf({ ...PLACE, kind: 'stop', translations: { es: TEXTS, en: TEXTS } });
+
+    expect(paths).toEqual([
+      'translations.es.whatToDo',
+      'translations.en.whatToDo',
+      'travelMinutes',
+    ]);
+    expect(missingOf(stop, [], 'stop')).toEqual([]);
   });
 });

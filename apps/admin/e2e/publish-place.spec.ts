@@ -11,11 +11,13 @@ test('create a place, save it as a draft, come back, complete it and publish it'
   page,
   request,
 }) => {
-  const name = `Recorrido ${String(Date.now())}`;
-  const slug = name.toLowerCase().replace(' ', '-');
+  // The E2E prefix lets pnpm db:clean-e2e find it (D-060).
+  const name = `E2E Recorrido ${String(Date.now())}`;
+  const slug = name.toLowerCase().replaceAll(' ', '-');
 
   await signIn(page);
-  await expect(page).toHaveURL(/\/cali\/lugares$/);
+  // The superadmin may have more than one city (sprint 3): go straight to Cali's places.
+  await page.goto('/cali/lugares');
 
   // Create: only the Spanish name, then save as a draft.
   await page.getByRole('link', { name: 'Nuevo lugar' }).click();
@@ -41,7 +43,7 @@ test('create a place, save it as a draft, come back, complete it and publish it'
 
   // Complete it: category, texts in both languages, location and a real photo as cover.
   await page.getByLabel('Categoría').selectOption({ label: 'Miradores' });
-  await page.getByLabel('Nombre (Inglés)').fill(`Walkthrough ${name.slice(10)}`);
+  await page.getByLabel('Nombre (Inglés)').fill(`Walkthrough ${name.slice(14)}`);
   for (const [field, es, en] of [
     ['Resumen', 'Un mirador de prueba', 'A test viewpoint'],
     ['Por qué ir', 'Para ver la ciudad', 'To see the city'],
@@ -70,7 +72,7 @@ test('create a place, save it as a draft, come back, complete it and publish it'
   const publicPage = await request.get(`${API_URL}/v1/cali/places/${slug}?locale=en`);
   expect(publicPage.status()).toBe(200);
   expect(await publicPage.json()).toMatchObject({
-    data: { name: `Walkthrough ${name.slice(10)}`, summary: 'A test viewpoint' },
+    data: { name: `Walkthrough ${name.slice(14)}`, summary: 'A test viewpoint' },
   });
 
   // Clean up: archive it, which asks first, and it leaves the public site.

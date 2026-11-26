@@ -6,7 +6,7 @@ import { PlaceList } from './place-list';
 import { hasFilters, NO_FILTERS, type PlaceFilters, placeListPath } from './place-list-query';
 import type { PlaceListState } from './use-place-list';
 
-const t = messages.places;
+const t = { ...messages.places, ...messages.placeKinds.place };
 const noop = () => undefined;
 
 const PLACE: AdminPlaceSummary = {
@@ -34,6 +34,7 @@ function render(state: PlaceListState, filters: PlaceFilters = NO_FILTERS) {
   return renderToStaticMarkup(
     <PlaceList
       city="cali"
+      kind="place"
       state={state}
       filters={filters}
       onFilters={noop}
