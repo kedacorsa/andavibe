@@ -23,7 +23,7 @@ import {
   writeHeaders,
 } from '../../../tests/helpers';
 import { type AppDeps, createApp } from '../../app';
-import type { MemoryMailer } from '../../lib/mailer';
+import { MemoryMailer } from '../../lib/mailer';
 import { hashToken, PENDING_MFA_SECONDS, PUBLIC_SESSION_SECONDS } from '../../lib/sessions';
 
 const PASSWORD = 'a-good-test-password';
@@ -42,9 +42,11 @@ let deps: AppDeps;
 let migrator: DbClient;
 let server: RunningServer;
 let csrf: CsrfPair;
+// Built here and handed to the app, so the tests read it without casting deps.mailer.
+const mailer = new MemoryMailer();
 
 beforeAll(async () => {
-  deps = createTestDeps();
+  deps = createTestDeps({ mailer });
   migrator = createMigrator();
   await createUser(migrator, { email: EMAILS.visitor, password: PASSWORD });
   const editorId = await createUser(migrator, { email: EMAILS.editor, password: PASSWORD });
@@ -248,8 +250,7 @@ describe('POST /v1/auth/logout and GET /v1/me', () => {
 });
 
 describe('password recovery', () => {
-  const mailer = () => deps.mailer as MemoryMailer;
-  const mailsTo = (email: string) => mailer().messages.filter((m) => m.to === email);
+  const mailsTo = (email: string) => mailer.messages.filter((m) => m.to === email);
 
   it('answers the same whether the account exists or not, and mails only real accounts', async () => {
     const known = await post('/v1/auth/password/forgot', { email: EMAILS.reset });
@@ -264,7 +265,7 @@ describe('password recovery', () => {
 
   it('resets the password with the mailed link, closes old sessions and burns the token', async () => {
     const oldSession = await signIn(EMAILS.reset);
-    mailer().messages.length = 0;
+    mailer.messages.length = 0;
     await post('/v1/auth/password/forgot', { email: EMAILS.reset });
     await expect.poll(() => mailsTo(EMAILS.reset).length).toBe(1);
     const mail = mailsTo(EMAILS.reset)[0];
@@ -355,6 +356,7 @@ describe('POST /v1/auth/email/verify', () => {
 
 describe('limits with real values, from several IPs (D-034)', () => {
   let strict: AppDeps;
+  const memory = new MemoryMailer();
   let strictServer: RunningServer;
   let pair: CsrfPair;
 
@@ -363,6 +365,7 @@ describe('limits with real values, from several IPs (D-034)', () => {
     strict = createTestDeps({
       config: { ...testConfig(), trustProxy: 1 },
       rateLimits: DEFAULT_RATE_LIMITS,
+      mailer: memory,
     });
     strictServer = await startServer(createApp(strict));
   });
@@ -407,7 +410,6 @@ describe('limits with real values, from several IPs (D-034)', () => {
   });
 
   it('answers recovery with the same 202 every time and mails one account at most 3 times an hour', async () => {
-    const memory = strict.mailer as MemoryMailer;
     memory.messages.length = 0;
     const bodies: unknown[] = [];
     for (let i = 0; i < 5; i += 1) {
