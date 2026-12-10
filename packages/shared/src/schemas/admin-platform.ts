@@ -16,7 +16,7 @@ export const citySlugSchema = z
   .max(40)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .refine((slug) => !(RESERVED_CITY_SLUGS as readonly string[]).includes(slug), {
-    message: 'reserved',
+    error: 'reserved',
   });
 
 const cityNameSchema = z.string().trim().min(1).max(100);
@@ -26,7 +26,7 @@ const localesSchema = z
   .array(localeSchema)
   .min(1)
   .max(LOCALES.length)
-  .refine((locales) => new Set(locales).size === locales.length, { message: 'repeated' });
+  .refine((locales) => new Set(locales).size === locales.length, { error: 'repeated' });
 
 /** A new city starts in draft and empty (D-050). */
 export const createTenantInputSchema = z
@@ -41,7 +41,7 @@ export const createTenantInputSchema = z
     theme: tenantThemeSchema,
   })
   .refine((input) => input.locales.includes(input.defaultLocale), {
-    message: 'default locale not in locales',
+    error: 'default locale not in locales',
     path: ['defaultLocale'],
   });
 
@@ -51,7 +51,7 @@ export const updateTenantInputSchema = z
     timezone: timezoneSchema.optional(),
     status: z.enum(TENANT_STATUSES).optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 export const platformTenantOutputSchema = z.object({
   id: z.uuid(),
@@ -89,7 +89,7 @@ export const updateCategoryInputSchema = z
       .strictObject({ es: categoryNameSchema.optional(), en: categoryNameSchema.optional() })
       .optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 export const platformCategoriesQuerySchema = paginationSchema.extend({
   kind: z.enum(CATEGORY_KINDS).optional(),

@@ -27,7 +27,7 @@ export const updateZoneInputSchema = z
       .strictObject({ es: zoneNameSchema.optional(), en: zoneNameSchema.optional() })
       .optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 export const adminZoneOutputSchema = z.object({
   id: z.uuid(),
@@ -87,11 +87,11 @@ export const updateSettingsInputSchema = z
       .array(localeSchema)
       .min(1)
       .max(LOCALES.length)
-      .refine((locales) => new Set(locales).size === locales.length, { message: 'repeated' })
+      .refine((locales) => new Set(locales).size === locales.length, { error: 'repeated' })
       .optional(),
     defaultLocale: localeSchema.optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 export const settingsOutputSchema = z.object({
   slug: z.string(),
