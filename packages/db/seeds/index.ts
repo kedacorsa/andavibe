@@ -18,8 +18,8 @@ try {
   });
   process.stdout.write(
     result === 'created'
-      ? 'Seed cargado: Cali, categorías, zonas, superadmin de desarrollo y 5 lugares de muestra.\n'
-      : 'Seed omitido: la ciudad cali ya existe. Se actualizaron la contraseña y el doble factor del superadmin.\n',
+      ? 'Seed cargado: Cali, categorías, zonas, superadmin de desarrollo, 5 lugares, 2 escapadas y 1 ruta de muestra, con imágenes de prueba.\n'
+      : 'La ciudad cali ya existe: se actualizaron la contraseña y el doble factor del superadmin, y se agregó el contenido de muestra que faltaba.\n',
   );
 } finally {
   await client.close();
