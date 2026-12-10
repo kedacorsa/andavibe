@@ -19,7 +19,7 @@ export const registerMediaInputSchema = z.strictObject({
     .min(1)
     .max(255)
     .regex(/^[\w\-./ ]+$/)
-    .refine((id) => !id.includes('..'), { message: 'invalid public id' }),
+    .refine((id) => !id.includes('..'), { error: 'invalid public id' }),
   kind: z.enum(MEDIA_KINDS),
   credit: z.string().trim().min(1).max(CREDIT_MAX),
   license: z.enum(MEDIA_LICENSES),
@@ -46,7 +46,7 @@ export const updateMediaInputSchema = z
     altEs: z.string().trim().min(1).max(MEDIA_ALT_MAX).optional(),
     altEn: z.string().trim().min(1).max(MEDIA_ALT_MAX).optional(),
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 export const adminMediaQuerySchema = paginationSchema.extend({
   kind: z.enum(MEDIA_KINDS).optional(),

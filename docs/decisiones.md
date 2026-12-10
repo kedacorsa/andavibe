@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-064. Aviso de cross-spawn corregido con el lockfile
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f (altos), tres inyecciones de comandos en Windows en `cross-spawn >=7.0.0 <7.1.0`, con `pnpm update -r cross-spawn`: el lockfile pasa de 7.0.6 a 7.1.2, que cabe en el rango que pide `eslint`. No hace falta override. `pnpm why cross-spawn --prod -r` no lo encuentra: llega solo por `eslint`, en desarrollo. Queda anotado, sin corregir, GHSA-3924-r96c-gp9w, un aviso bajo en `minimatch >=11.0.6 <=11.0.9` (la 11.0.8 llega por `eslint` y `typescript-eslint`, solo en desarrollo). El aviso de `esbuild` sigue cubierto por D-026.
+Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
+Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
+
 ## D-061. Una rama por sprint
 Fecha: 2026-11-25
 Estado: Vigente
