@@ -273,6 +273,7 @@ Reglas:
 10. Aviso diario de eventos pendientes.
 11. Limpieza de todo texto que llega de fuera antes de guardarlo.
 12. Limpieza diaria de sesiones y tokens vencidos, como trabajo de la cola (`08-escalabilidad.md`). Hoy una sesión vencida solo se borra cuando alguien la presenta.
+13. Que el tope de `POST /api/revalidate` de la web (D-077) no frene las llamadas legítimas de la API cuando se publica mucho seguido, por ejemplo al cargar o aprobar muchos eventos en poco tiempo. Hoy cuenta todas las llamadas, con o sin secreto correcto, y la 31 del minuto responde 429. Opciones: contar solo las peticiones con secreto inválido, o que la API reintente ante un 429 respetando `Retry-After`. Elegir una, anotarla en `decisiones.md` y probarla.
 
 **Criterios de aceptación**
 
@@ -282,6 +283,7 @@ Reglas:
 - Un evento enviado con una etiqueta `script` se muestra como texto inofensivo.
 - El cuarto envío del formulario en una hora desde la misma IP responde 429.
 - Revisar y aprobar diez eventos extraídos toma pocos minutos.
+- Cuarenta publicaciones seguidas en un minuto invalidan la caché de la web todas, sin perder ninguna por el tope de revalidación, y hay una prueba que lo demuestra.
 
 **Seguridad de este sprint:** controles 12 y 15 en el formulario; contenido para IA tratado como dato.
 

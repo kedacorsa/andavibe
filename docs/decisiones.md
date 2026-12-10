@@ -27,7 +27,7 @@ Fecha: 2026-12-10
 Estado: Vigente
 Decisión: `POST /api/revalidate` de la web acepta 30 llamadas por minuto por IP y responde 429 con `Retry-After` a partir de la 31. Cuenta todas las llamadas antes de revisar el secreto, con o sin secreto correcto. La IP es la primera de `x-forwarded-for`, que pone el proveedor de hosting. El contador vive en la memoria del servidor de la web (`src/lib/request-limit.ts`), con ventanas de un minuto, y borra las IPs vencidas cuando guarda mil.
 Motivo: La rutina de cierre pide tope en todo endpoint nuevo. La web no tiene Redis, y la API llama a este endpoint una vez por cambio publicado, muy por debajo de 30 por minuto. El tope frena a quien intente adivinar el secreto.
-Consecuencias: Cada instancia del servidor de la web cuenta por su lado. Basta contra un intento de adivinar el secreto, pero no es un tope compartido. Si el hosting que se elija en el sprint 7 no pone `x-forwarded-for`, hay que revisarlo. Actualizado `03-api.md`.
+Consecuencias: Cada instancia del servidor de la web cuenta por su lado. Basta contra un intento de adivinar el secreto, pero no es un tope compartido. Si el hosting que se elija en el sprint 7 no pone `x-forwarded-for`, hay que revisarlo. Actualizado `03-api.md`. Pendiente para el sprint 6 (tarea 13): como cuenta también las llamadas con el secreto correcto, publicar más de 30 cambios en un minuto puede dejar sin revalidar los que pasen de 30.
 
 ## D-076. Portada de la ficha y estados de carga sin saltos
 Fecha: 2026-12-10
