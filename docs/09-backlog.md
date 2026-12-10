@@ -189,8 +189,8 @@ Reglas:
 3. Tema de la ciudad aplicado desde `tenants.theme`.
 4. Inicio de ciudad con el orden definido: icónicos, agenda (espacio reservado hasta el sprint 6), rutas, escapadas.
 5. Lista de lugares con filtros y ficha de lugar completa.
-6. Mapa con Mapbox cargado bajo demanda y "cerca de mí".
-7. Búsqueda.
+6. Mapa con MapLibre y OpenFreeMap cargado bajo demanda y "cerca de mí" (D-065). Cambiar también los mapas del admin y quitar `mapbox-gl` y `NEXT_PUBLIC_MAPBOX_TOKEN`.
+7. Búsqueda: el endpoint `GET /v1/{city}/search` en la API, sobre lugares y rutas, y la página de la web (D-067).
 8. Generación en servidor con caché, el endpoint de revalidación de la web y la llamada a ese endpoint desde la API al publicar (D-039).
 9. Base de SEO: títulos, descripciones, `hreflang`, datos estructurados, Open Graph y sitemap por ciudad e idioma.
 10. Cabeceras de seguridad de la web, con CSP.

@@ -91,7 +91,7 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden |
 | GET | `/v1/{city}/events` | Eventos publicados y vigentes |
 | GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
-| GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, rutas y eventos; `?q=` |
+| GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, escapadas y rutas; `?q=`. Eventos desde el sprint 6 (D-067) |
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
 | POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
 
@@ -110,6 +110,8 @@ Filtros de `/places`:
 | `free` | `true` o `false` |
 | `near` | `lat,lng`; ordena por distancia |
 | `radius` | metros, máximo 50.000; requiere `near` |
+
+`/search` recibe `q` (de 2 a 80 caracteres), `locale` y `limit` (por defecto 20, máximo 50), sin paginación por cursor. Busca en el idioma pedido y en el de la ciudad, por parte del nombre o por parecido de palabra con `pg_trgm`, y ordena por parecido. Cada resultado trae `type` (`place` o `route`), `slug`, `kind` de los lugares, `name`, `summary`, `cover` y `fallback`. No pasa por Redis y tiene su propio tope (ver Topes de peticiones). Se construyó en el sprint 4: el contrato lo listaba desde el sprint 1, pero ningún sprint lo tenía como tarea.
 
 Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, devuelve desde hoy hasta 30 días.
 

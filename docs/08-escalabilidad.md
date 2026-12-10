@@ -16,7 +16,7 @@ AndaVibe es casi todo lectura. No se cae si la mayoría de las visitas se respon
 | Caché | Redis para respuestas públicas frecuentes y resolución de ciudad | Repetir la misma consulta mil veces |
 | Trabajo pesado | Cola para extracción de agenda, correos y conteo de interacciones | Que una tarea lenta frene a los visitantes |
 | Imágenes | Cloudinary por CDN, con tamaños y formato automáticos | Páginas pesadas |
-| Mapas | Mapbox se carga solo cuando se abre el mapa | Consumo de mapas que nadie vio |
+| Mapas | MapLibre se carga solo cuando se abre el mapa (D-065) | Descargar un mapa que nadie vio |
 | Límites | Tope de peticiones, paginación y tiempos máximos | Que un bot o un abuso tumbe el servicio |
 
 ## Reglas de caché

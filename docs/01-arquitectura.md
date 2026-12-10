@@ -46,7 +46,7 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env` (con s
 | Acceso a datos | Drizzle ORM con migraciones en SQL |
 | Validación | Zod, esquemas en `packages/shared` |
 | Caché, límites y cola | Redis; cola con BullMQ |
-| Mapas | Mapbox GL JS, cargado solo cuando se abre el mapa |
+| Mapas | MapLibre GL JS con teselas de OpenFreeMap, sin token, cargado solo cuando se abre el mapa (D-065) |
 | Imágenes | Cloudinary con subida firmada |
 | Pruebas | Vitest para unidad e integración; Playwright para recorridos críticos |
 | Logs y errores | pino para logs; Sentry para errores |

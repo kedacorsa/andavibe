@@ -22,6 +22,48 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-070. Diseño de la web pública y fotos de prueba
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: La web sigue la propuesta visual aprobada al iniciar el sprint 4. En celular lleva una barra inferior fija con Inicio, Lugares, Mapa y Rutas. En escritorio la navegación va arriba. El selector de idioma resalta el idioma actual. En el inicio de escritorio, rutas y escapadas llevan tarjetas con imagen a la altura de los icónicos. En la ficha, Guardar, Ya fui y Compartir llevan texto, y "Cerca de aquí" son tarjetas pequeñas con foto. El bloque de agenda del inicio dice que llega pronto, y en el sprint 6 muestra eventos reales. Mientras no haya fotos reales, el seed usa imágenes de prueba cuyo crédito dice "Imagen de prueba" y cuyo texto alternativo lo repite, en los dos idiomas. El contenido real las reemplaza (`10-contenido.md`).
+Motivo: Es el primer sprint que ve el público. Medir el presupuesto de imágenes de `08-escalabilidad.md` necesita fotos de verdad, y marcarlas evita que una imagen de prueba se confunda con contenido.
+Consecuencias: Actualizado `04-pantallas.md`. Antes del lanzamiento no puede quedar ninguna imagen de prueba publicada; lo revisa la carga de contenido real del sprint 7.
+
+## D-069. Lighthouse y axe para el presupuesto y la accesibilidad
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Se agregan como dependencias de desarrollo de `apps/web` `lighthouse` (Apache-2.0), para medir la ficha con celular simulado contra el presupuesto de `08-escalabilidad.md`, y `@axe-core/playwright` (MPL-2.0), para revisar contraste, teclado y texto alternativo dentro de los recorridos de Playwright.
+Motivo: Dos criterios del sprint 4 piden la carga en celular simulado y cero errores de contraste. Medirlos a ojo no deja evidencia repetible.
+Consecuencias: No llegan al paquete compilado. Lighthouse exige Node 22.19 o más, y `.nvmrc` ya lo cumple.
+
+## D-068. Contraste del tema: texto oscuro sobre verde y naranja
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Sobre el primario y el llamado a la acción, el texto va en el color oscuro del tema, nunca en blanco. El primario y el acento nunca se usan como color de texto sobre el fondo claro. Una prueba de `packages/ui` calcula el contraste WCAG de cada par permitido para cualquier tema y exige 4,5:1. Con Verde Pacífico, el oscuro sobre el primario da 4,93:1 y sobre el llamado a la acción 5,36:1. El blanco sobre esos mismos colores daba 3,08 y 2,84, y el verde y el acento sobre el fondo, 2,89 y 1,65.
+Motivo: "Sin errores de contraste" es criterio del sprint 4. Un tema nuevo de otra ciudad debe fallar en la prueba, no en producción.
+Consecuencias: Los números de las paradas del mapa de rutas del admin pasan a texto oscuro. Si un tema no cumple, el tema se corrige: el esquema no cambia.
+
+## D-067. Búsqueda pública sobre lugares y rutas
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: `GET /v1/{city}/search?q=` se construye en el sprint 4 y no en el 1, como sugería `03-api.md`. Busca por nombre en lugares, escapadas y rutas publicados, en el idioma pedido y en el de la ciudad, con `pg_trgm`: coincidencia por parte del nombre o por parecido de palabra, que tolera tildes y errores pequeños. Las paradas solo salen si están publicadas, como en su ficha. Los eventos se suman en el sprint 6. Lleva el tope de 30 por minuto por IP y no pasa por Redis: cada consulta es distinta.
+Motivo: El endpoint estaba en el contrato desde el sprint 1, pero ningún sprint lo tenía como tarea, y la búsqueda de la web lo necesita.
+Consecuencias: Una migración agrega el índice trigram sobre `route_translations.name`. Actualizado `03-api.md`.
+
+## D-066. Web con next-intl y Tailwind 4
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: `apps/web` usa `next-intl` (MIT) para las rutas por idioma con segmentos traducidos (`/es/cali/lugares` y `/en/cali/places`), los mensajes, el cambio de idioma que conserva la página y los enlaces `hreflang`. Para los estilos usa Tailwind CSS 4 con `@tailwindcss/postcss`, igual que el admin (D-040), con los colores y las fuentes de los tokens de `packages/ui`.
+Motivo: La web necesita dos idiomas con rutas traducidas, cosa que el admin no tiene. Escribir eso a mano es más código para mantener que la librería. Tailwind ya está probado en el admin.
+Consecuencias: Se cierra la decisión abierta de la librería de i18n de la web.
+
+## D-065. Mapas con MapLibre y OpenFreeMap
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Los mapas de la web y del admin usan MapLibre GL JS (`maplibre-gl`, BSD de 3 cláusulas) con el estilo Liberty de OpenFreeMap, `https://tiles.openfreemap.org/styles/liberty`. No hay token ni cuenta. Se quitan `mapbox-gl` y `NEXT_PUBLIC_MAPBOX_TOKEN`. El mapa sigue cargándose solo cuando se abre o aparece en pantalla. Créditos: el mapa muestra siempre la atribución del estilo, "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", con sus enlaces. MapLibre la pone sola desde la fuente de teselas y no se oculta. El navegador habla con `tiles.openfreemap.org`, que la CSP permite en `connect-src` e `img-src`. MapLibre necesita `worker-src blob:`.
+Motivo: El token de Mapbox no se podía restringir por dominio sin poner una tarjeta, y el control 1 lo exige. OpenFreeMap es gratis, no pone límite de vistas y permite uso comercial (condiciones consultadas el 2026-12-09). Sus condiciones de descargas grandes (3.000 teselas, 4 peticiones en paralelo y User-Agent propio) aplican a descargas sin conexión, que el piloto no hace. Se presta "tal como está", sin SLA y sostenido por donaciones.
+Consecuencias: Se cierra la tarea 13 del sprint 7 y el pendiente del control 1. Si OpenFreeMap falla o deja de servir, la salida es MapTiler pago o servir las teselas propias con el código abierto de OpenFreeMap, cambiando solo la URL del estilo. Actualizados `01-arquitectura.md`, `04-pantallas.md`, `08-escalabilidad.md`, `07-seguridad.md` y `09-backlog.md`.
+
 ## D-061. Una rama por sprint
 Fecha: 2026-11-25
 Estado: Vigente
@@ -542,7 +584,7 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | |
+| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | D-066 |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |
