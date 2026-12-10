@@ -50,6 +50,7 @@ Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas
 | Detalle de evento | Título, fecha, lugar, precio, descripción, enlace a la fuente, mapa si tiene ubicación | 5 minutos |
 | Publica tu evento | Formulario con captcha. Avisa que pasa por revisión | Sin caché |
 | Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | Datos 10 minutos |
+| Buscar | Campo de búsqueda y resultados de lugares, escapadas y rutas con foto, nombre y tipo; avisos de escribir al menos 2 letras, sin resultados y demasiadas búsquedas. Los resultados los pide el navegador del visitante (D-072) y la página no se indexa | Sin caché |
 | Guardados | Favoritos y "ya fui". Requiere sesión | Sin caché |
 
 ### Reglas de la web

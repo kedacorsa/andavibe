@@ -209,6 +209,13 @@ Reglas:
 
 **Seguridad de este sprint:** control 18 en la web; verificación del control 1 sobre el paquete compilado.
 
+**Cierre (2026-12-10)**
+
+- Se cumplen cinco de los seis criterios. Evidencia: `apps/web/e2e/public-site.spec.ts` en escritorio y celular (la ficha en los dos idiomas con `hreflang`, el mapa que no se descarga hasta abrirlo, axe sin violaciones en cada página y el teclado que llega a las acciones de la ficha antes que a las rutas y los cercanos). Una publicación desde el admin se vio en la lista de la web a los 0,56 s, y `cache-invalidation.test.ts` y `route.test.ts` prueban las dos mitades. La búsqueda de textos fijos en web y admin no encontró ninguno.
+- Pendiente: la ficha no cumple el presupuesto de carga. Con el 4G lento de Lighthouse queda en 2,9–3,2 s frente a 2,5 s. Lo que frena es la conexión con `res.cloudinary.com`, no el peso de la foto, y ni `preconnect` ni `dns-prefetch` lo mejoraron (D-076). Pasa a la tarea 14 del sprint 7.
+- La suite completa pasó tres veces seguidas sin fallas. El escaneo de secretos no encontró nada en el historial. La auditoría sigue con dos avisos, ninguno alto: el moderado de `esbuild` (D-026) y el bajo de `minimatch`, que se va cuando `eslint` suba a `minimatch` 11.0.10 (D-064). Las cabeceras de seguridad (control 18) están en web, admin y API, y los paquetes compilados de web y admin no llevan claves (control 1).
+- Antes del cierre se agregaron las lecturas firmadas de la web (D-074), la caché que sigue a las fotos editadas (D-075), la portada más liviana y los estados de carga sin saltos (D-076) y el tope del endpoint de revalidación (D-077). Dependabot no tiene PRs abiertos; el #27 y el #30 quedaron integrados en `main`.
+
 ---
 
 ## Sprint 5: web, rutas, escapadas, cuentas y SEO
@@ -301,6 +308,7 @@ Reglas:
 11. Guía corta de operación: cómo desplegar, volver atrás, restaurar un respaldo y abrir una ciudad nueva.
 12. Decidir cómo se compila y arranca la API en producción (hoy corre con `tsx` y los paquetes exportan TypeScript sin compilar) y anotarlo en `decisiones.md`.
 13. ~~Decidir el proveedor de mapas antes del lanzamiento.~~ Cerrada en el sprint 4: MapLibre GL JS con OpenFreeMap, sin token, en la web y el admin (D-065).
+14. Decidir cómo se sirven las fotos desde un dominio de AndaVibe, junto con la elección del hosting (tarea 2): proxy de la web, dominio propio de Cloudinary u otra opción. Comparar costo mensual y efecto en el LCP de la ficha con el 4G lento de Lighthouse, medidos con fotos reales, y anotarlo en `decisiones.md`. Con las fotos en `res.cloudinary.com`, la ficha queda en 2,9–3,2 s frente a la meta de 2,5 s; servidas desde el dominio de la web, una prueba dio 1,1 s (D-076).
 
 **Criterios de aceptación**
 
