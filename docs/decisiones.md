@@ -22,6 +22,13 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-073. Recorridos de la web y espera de la primera carga
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Los recorridos de la web viven en `apps/web/e2e`, con su propia configuración de Playwright, y corren en escritorio (Desktop Chrome) y en celular (Pixel 7). Recorren el inicio, la lista de lugares filtrada y la ficha, en español e inglés, y pasan cada página por axe. También comprueban que el mapa de la ficha no descarga nada hasta abrirlo y que una ficha que no existe responde 404. `pnpm e2e` corre los del admin y los de la web uno detrás del otro, nunca a la vez, porque comparten la API. Para la primera compilación de `next dev`, solo la primera comprobación después de llegar a una página nueva espera hasta 45 segundos (`FIRST_LOAD`, en `e2e/first-load.ts` de cada app). El resto conserva los 5 segundos por defecto. Los estados de carga (`loading.tsx`) del inicio y de la lista de lugares van en grupos de rutas, `(home)` y `places/(list)`, para que no envuelvan la ficha.
+Motivo: Subir todos los tiempos de espera escondería esperas reales. La espera larga solo hace falta la primera vez que se compila cada página. Un `loading.tsx` por encima de la ficha hace que Next empiece a enviar la respuesta antes de saber si el lugar existe, y entonces una ficha inexistente responde 200 con `noindex` en vez de 404.
+Consecuencias: El job `e2e` de CI instala Chromium una vez y corre los dos grupos de recorridos con el build de producción de cada app. axe encontró cuatro fallas que quedaron corregidas: el nombre del enlace de la marca no empezaba por el texto visible, faltaba un `h2` antes de las tarjetas de la lista, el carrusel de fotos en celular no se alcanzaba con teclado y había dos regiones con el mismo nombre. El recorrido en celular encontró otra: un texto `sr-only` del carrusel ensanchaba la ficha 16 px. Actualizado `06-convenciones.md`.
+
 ## D-072. Búsqueda desde el navegador y parecido de palabra en 0,45
 Fecha: 2026-12-10
 Estado: Vigente
