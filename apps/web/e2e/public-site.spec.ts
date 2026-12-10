@@ -18,6 +18,32 @@ async function expectAccessible(page: Page) {
   ).toEqual([]);
 }
 
+/**
+ * Layout shift of the page so far: Google's threshold for good is 0.1. A first visit shows the
+ * loading blocks while `next dev` compiles, so this also checks the switch to the page.
+ */
+async function expectStableLayout(page: Page) {
+  const shift = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        new PerformanceObserver((list) => {
+          resolve(
+            list
+              .getEntries()
+              .reduce(
+                (sum, entry) => sum + (entry as PerformanceEntry & { value: number }).value,
+                0,
+              ),
+          );
+        }).observe({ type: 'layout-shift', buffered: true });
+        setTimeout(() => {
+          resolve(0);
+        }, 1_000);
+      }),
+  );
+  expect(shift).toBeLessThan(0.1);
+}
+
 /** The section links live in the header on desktop and in the bottom bar on phones. */
 function section(page: Page, name: string) {
   return page
@@ -35,11 +61,13 @@ test('home, filtered places and a place page, in Spanish and English', async ({ 
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.getByRole('heading', { name: 'Los icónicos' })).toBeVisible();
   await expect(page.getByRole('link', { name: /La Ermita/ }).first()).toBeVisible();
+  await expectStableLayout(page);
   await expectAccessible(page);
 
   // Filter: downtown and free.
   await section(page, 'Lugares').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lugares en Cali', FIRST_LOAD);
+  await expectStableLayout(page);
   await page.getByLabel('Zona').selectOption('downtown');
   await page.getByLabel('Solo gratis').check();
   await page.getByRole('button', { name: 'Filtrar' }).click();

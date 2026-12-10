@@ -46,7 +46,9 @@ export function Photo({
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
       decoding="async"
-      className={`object-cover ${className}`}
+      // Its space is kept by width, height and the slot's aspect ratio; the color shows while
+      // it loads.
+      className={`bg-dark/10 object-cover ${className}`}
     />
   );
 }

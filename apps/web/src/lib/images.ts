@@ -1,7 +1,11 @@
 import { CLOUDINARY_CLOUD_NAME } from './config';
 
-/** Widths offered to the browser; it picks one by the slot size (docs/08-escalabilidad.md). */
-export const IMAGE_WIDTHS = [320, 480, 640, 960, 1280] as const;
+/**
+ * Widths offered to the browser; it picks one by the slot size (docs/08-escalabilidad.md).
+ * 800 covers a full-width phone photo at 1.75x (412 px wide needs 721), so the phone does not
+ * download the 960 one.
+ */
+export const IMAGE_WIDTHS = [320, 480, 640, 800, 960, 1280] as const;
 
 /**
  * The Cloudinary address of an image at a width, in the best format and quality for the

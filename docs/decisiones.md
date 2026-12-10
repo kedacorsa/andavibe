@@ -22,6 +22,13 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-076. Portada de la ficha y estados de carga sin saltos
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El presupuesto de 2,5 segundos de `08-escalabilidad.md` se mide con el 4G lento de Lighthouse (celular simulado, 150 ms de ida y vuelta, 1,6 Mb/s). La meta no cambia. La portada de la ficha carga con `fetchpriority="high"` y precarga, con `srcset` y `sizes`, con `f_auto,q_auto`, y con su espacio reservado y un color de fondo mientras llega. Se agrega el ancho de 800 px, el que pide un celular de 412 px a densidad 1,75; antes bajaba el de 960. `@andavibe/shared/locales` exporta solo las constantes de idioma, y la navegación de la web la usa en vez del índice del paquete, que metía todos los esquemas de Zod en el JavaScript de cada página. Los estados de carga ocupan al menos una pantalla (`min-h-[100svh]`).
+Motivo: Muchos visitantes van a usar AndaVibe en la calle, con señal regular. Con la API lenta, el esqueleto de carga dejaba el pie de página a la vista y este bajaba al llegar la página: CLS de 0,163 en la primera visita al inicio y a la lista.
+Consecuencias: Medido con el build de producción y fotos de prueba de la nube `demo`. La ficha pasó de 3,2–3,8 s a 2,9–3,2 s, y bajó 34 KB de JavaScript y 17 KB de foto. No llega a 2,5 s, y el peso de la foto ya no es lo que frena: con una portada de 15 KB da 2,9–3,0 s, y sin las demás fotos de la página, 3,1 s. Lo que frena es abrir la conexión con un segundo dominio (`res.cloudinary.com`) en 4G lento. En una prueba que sirvió las fotos desde el dominio de la web, el LCP bajó a 1,1 s; ese cambio toca la arquitectura y queda para decidir con estos números. El CLS de la primera visita quedó en 0, medido con la API retrasada 1,5 s, y los recorridos lo vigilan.
+
 ## D-073. Recorridos de la web y espera de la primera carga
 Fecha: 2026-12-10
 Estado: Vigente

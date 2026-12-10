@@ -77,6 +77,8 @@ Hasta el sprint 6 los correos se envían sin cola, con un tiempo máximo y sin b
 | Respuesta de la API sin caché | Menos de 400 milisegundos en el percentil 95 |
 | Peso de imágenes en una ficha | Tamaños adaptados; ninguna por encima de 300 KB |
 
+La carga del contenido principal se mide con Lighthouse, celular simulado y su 4G lento (150 ms de ida y vuelta, 1,6 Mb/s), sobre el build de producción. La última medición y lo que falta para llegar están en D-076.
+
 ## Prueba de carga
 
 Se hace en el sprint 7, antes de lanzar, contra un entorno igual a producción.

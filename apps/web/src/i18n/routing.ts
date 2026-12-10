@@ -1,4 +1,5 @@
-import { LOCALES } from '@andavibe/shared';
+// Only the constants: the package index brings every Zod schema into the browser bundle.
+import { LOCALES } from '@andavibe/shared/locales';
 import { defineRouting } from 'next-intl/routing';
 
 /**
