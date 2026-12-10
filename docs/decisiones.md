@@ -22,6 +22,13 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-071. Revalidación de la web por etiquetas de ciudad
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Las lecturas de la web a la API llevan una de tres etiquetas por ciudad: `{city}:content` (lugares y rutas, en listas y fichas), `{city}:catalogs` (categorías y zonas) y `{city}:city` (configuración y tema). Las etiquetas se arman con `cacheTag` de `packages/shared`, igual en las dos apps. Después de guardar un cambio público, la API llama a `POST {web}/api/revalidate` con `Authorization: Bearer REVALIDATE_SECRET` y las etiquetas que el cambio toca: publicar, despublicar, archivar o editar un lugar o una ruta publicados expira `content`; una categoría expira `content` y `catalogs` de todas las ciudades; una zona, `catalogs`; los ajustes o el estado de la ciudad, `city`. La web valida el cuerpo con el esquema compartido y expira cada etiqueta con `revalidateTag(tag, { expire: 0 })`, así la siguiente visita ya ve el cambio. La llamada tiene un tope de 3 segundos y, si falla, solo queda en el log: las páginas siguen su tiempo de caché. Sin secreto, el endpoint responde 401 a todo; la API exige el secreto en producción.
+Motivo: Es la misma idea de la versión de contenido en Redis (D-043): un cambio publicado deja atrás todo el contenido de su ciudad. Etiquetas por lugar obligarían a rastrear qué páginas muestran cada cosa (cercanos, rutas que lo incluyen, tarjetas del inicio) y es fácil que se escape una. Con 30 lugares en el piloto, regenerar las páginas de una ciudad cuesta poco.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. Los `.env.example` de `api` y `web` traen un secreto de desarrollo que solo sirve en local (D-016). Editar el crédito o el texto alternativo de una foto todavía no invalida ninguna caché, ni Redis ni la web: se ve al vencer el tiempo de caché.
+
 ## D-070. Diseño de la web pública y fotos de prueba
 Fecha: 2026-12-09
 Estado: Vigente

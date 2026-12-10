@@ -77,6 +77,7 @@ describe('loadConfig', () => {
         CLOUDINARY_CLOUD_NAME: 'demo',
         CLOUDINARY_API_KEY: 'key',
         CLOUDINARY_API_SECRET: 'secret',
+        REVALIDATE_SECRET: 'x'.repeat(32),
       }).mail.transport,
     ).toBe('resend');
   });
@@ -117,5 +118,30 @@ describe('media transport (D-038)', () => {
         RESEND_API_KEY: 'k',
       }),
     ).toThrow(/MEDIA_TRANSPORT/);
+  });
+});
+
+describe('web revalidation (D-071)', () => {
+  const PRODUCTION = {
+    ...VALID,
+    NODE_ENV: 'production',
+    MAIL_TRANSPORT: 'resend',
+    RESEND_API_KEY: 'k',
+    MEDIA_TRANSPORT: 'cloudinary',
+    CLOUDINARY_CLOUD_NAME: 'demo',
+    CLOUDINARY_API_KEY: 'key',
+    CLOUDINARY_API_SECRET: 'secret',
+  };
+
+  it('is optional in development and required in production', () => {
+    expect(loadConfig({ ...VALID, REVALIDATE_SECRET: '' }).revalidateSecret).toBeUndefined();
+    expect(() => loadConfig(PRODUCTION)).toThrow(/REVALIDATE_SECRET/);
+    expect(loadConfig({ ...PRODUCTION, REVALIDATE_SECRET: 'x'.repeat(32) }).revalidateSecret).toBe(
+      'x'.repeat(32),
+    );
+  });
+
+  it('refuses a short secret', () => {
+    expect(() => loadConfig({ ...VALID, REVALIDATE_SECRET: 'short' })).toThrow(/REVALIDATE_SECRET/);
   });
 });

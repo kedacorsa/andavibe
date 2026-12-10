@@ -1,4 +1,5 @@
 import type { AppDeps } from '../app';
+import { cacheTag, type CacheTagKind } from '@andavibe/shared';
 import { cacheKey } from './cache';
 
 /** Where a city keeps the version that its place and route cache keys carry (D-043). */
@@ -63,4 +64,21 @@ export async function bumpCitiesVersion(deps: Pick<AppDeps, 'redis' | 'logger'>)
       'cities version was not bumped; cache entries expire by TTL',
     );
   }
+}
+
+/**
+ * A published place or route changed: its Redis entries and the web pages of the city go
+ * (D-043, D-071). Call it after the change is saved. `extra` names other tags the change
+ * reaches, such as the catalogs for a category.
+ */
+export async function contentChanged(
+  deps: Pick<AppDeps, 'redis' | 'logger' | 'webCache'>,
+  city: string,
+  extra: CacheTagKind[] = [],
+): Promise<void> {
+  await bumpContentVersion(deps, city);
+  await deps.webCache.revalidate([
+    cacheTag(city, 'content'),
+    ...extra.map((kind) => cacheTag(city, kind)),
+  ]);
 }

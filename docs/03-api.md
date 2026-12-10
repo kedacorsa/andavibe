@@ -303,7 +303,7 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
    Crear o editar una categoría sube la versión de todas las ciudades, y el catálogo de categorías de cada ciudad también se guarda bajo su versión. La lista pública de ciudades se guarda bajo `platform:cities-version`, que sube al cambiar el nombre o el estado de una ciudad (D-063).
-2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
+2. Llama a `POST {web}/api/revalidate` con `Authorization: Bearer REVALIDATE_SECRET` y las etiquetas de ciudad que el cambio toca (D-071): `cali:content` para lugares y rutas, `cali:catalogs` para categorías y zonas, `cali:city` para los ajustes y el estado de la ciudad. Cuerpo: `{ "tags": ["cali:content"] }`. La web responde 200, 400 si el cuerpo no cumple el esquema o 401 si el secreto no coincide. Si la web no responde en 3 segundos, la API sigue y lo anota en el log.
 
 ## Topes de peticiones
 

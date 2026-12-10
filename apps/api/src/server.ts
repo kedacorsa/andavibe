@@ -6,6 +6,7 @@ import { createLogger } from './lib/logger';
 import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from './lib/mailer';
 import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
 import { createRedis } from './lib/redis';
+import { createHttpWebCache, MemoryWebCache, type WebCache } from './lib/web-cache';
 
 // Limits from docs/08-escalabilidad.md: no query or request runs forever.
 const STATEMENT_TIMEOUT_MS = 5_000;
@@ -33,6 +34,14 @@ function createMediaStore(): MediaStore {
   return media.transport === 'cloudinary' ? createCloudinaryStore(media) : new MemoryMediaStore();
 }
 
+/** Without a secret (local work) the API keeps the tags to itself; production requires one. */
+function createWebCache(): WebCache {
+  const secret = config.revalidateSecret;
+  return secret
+    ? createHttpWebCache({ webUrl: config.webUrl, secret, logger })
+    : new MemoryWebCache();
+}
+
 const server = createApp({
   config,
   db,
@@ -41,6 +50,7 @@ const server = createApp({
   rateLimits: DEFAULT_RATE_LIMITS,
   mailer: createMailer(),
   media: createMediaStore(),
+  webCache: createWebCache(),
 }).listen(config.port, () => {
   logger.info({ port: config.port }, 'api listening');
 });

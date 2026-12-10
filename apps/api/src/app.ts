@@ -2,6 +2,7 @@ import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
 import type { MediaStore } from './lib/cloudinary';
+import type { WebCache } from './lib/web-cache';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
 import { createLimiter, type RateLimits } from './lib/rate-limit';
@@ -49,6 +50,7 @@ export interface AppDeps {
   rateLimits: RateLimits;
   mailer: Mailer;
   media: MediaStore;
+  webCache: WebCache;
 }
 
 export function createApp(deps: AppDeps): express.Express {

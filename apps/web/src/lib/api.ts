@@ -1,4 +1,5 @@
 import {
+  cacheTag,
   categoryOutputSchema,
   cityConfigOutputSchema,
   dataEnvelope,
@@ -11,20 +12,11 @@ import {
 import { apiUrl } from './config';
 
 // The web only reads from the API (docs/01-arquitectura.md). Every answer is checked with the
-// shared output schema, and every request carries the cache time of its page and tags that
-// the API revalidates on publish (docs/08-escalabilidad.md, D-039).
+// shared output schema, and every request carries the cache time of its page and the tag of
+// its city that the API expires on publish (docs/08-escalabilidad.md, D-071).
 
 /** Seconds a page and its data stay cached (docs/04-pantallas.md). */
 export const CACHE_SECONDS = { list: 600, detail: 3600 } as const;
-
-/** Cache tags, always starting with the city, as the API sends them on publish. */
-export const cacheTags = {
-  city: (city: string) => `${city}:city`,
-  catalogs: (city: string) => `${city}:catalogs`,
-  places: (city: string) => `${city}:places`,
-  place: (city: string, slug: string) => `${city}:place:${slug}`,
-  routes: (city: string) => `${city}:routes`,
-};
 
 export class ApiError extends Error {
   constructor(readonly status: number) {
@@ -60,7 +52,7 @@ function query(params: Record<string, string | number | boolean | undefined>): s
 export function getCity(city: string) {
   return read(`/v1/${city}`, dataEnvelope(cityConfigOutputSchema), {
     revalidate: CACHE_SECONDS.list,
-    tags: [cacheTags.city(city)],
+    tags: [cacheTag(city, 'city')],
   });
 }
 
@@ -75,7 +67,7 @@ export async function getCategories(
   const rows = await read(
     `/v1/${city}/categories?${query({ kind: 'place', locale, limit: 100 })}`,
     dataEnvelope(categoryOutputSchema.array()),
-    { revalidate: seconds, tags: [cacheTags.catalogs(city)] },
+    { revalidate: seconds, tags: [cacheTag(city, 'catalogs')] },
   );
   return rows ?? [];
 }
@@ -88,7 +80,7 @@ export async function getZones(
   const rows = await read(
     `/v1/${city}/zones?${query({ locale, limit: 100 })}`,
     dataEnvelope(zoneOutputSchema.array()),
-    { revalidate: seconds, tags: [cacheTags.catalogs(city)] },
+    { revalidate: seconds, tags: [cacheTag(city, 'catalogs')] },
   );
   return rows ?? [];
 }
@@ -111,7 +103,7 @@ export async function listPlaces(city: string, locale: Locale, filters: PlaceFil
   })}`;
   const rows = await read(path, dataEnvelope(placeSummaryOutputSchema.array()), {
     revalidate: cacheSeconds,
-    tags: [cacheTags.places(city)],
+    tags: [cacheTag(city, 'content')],
   });
   return rows ?? [];
 }
@@ -120,7 +112,7 @@ export function getPlace(city: string, slug: string, locale: Locale) {
   return read(
     `/v1/${city}/places/${encodeURIComponent(slug)}?${query({ locale })}`,
     dataEnvelope(placeDetailOutputSchema),
-    { revalidate: CACHE_SECONDS.detail, tags: [cacheTags.place(city, slug)] },
+    { revalidate: CACHE_SECONDS.detail, tags: [cacheTag(city, 'content')] },
   );
 }
 
@@ -128,7 +120,7 @@ export async function listRoutes(city: string, locale: Locale, limit = 6) {
   const rows = await read(
     `/v1/${city}/routes?${query({ locale, limit })}`,
     dataEnvelope(routeSummaryOutputSchema.array()),
-    { revalidate: CACHE_SECONDS.list, tags: [cacheTags.routes(city)] },
+    { revalidate: CACHE_SECONDS.list, tags: [cacheTag(city, 'content')] },
   );
   return rows ?? [];
 }
