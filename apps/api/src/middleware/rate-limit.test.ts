@@ -13,6 +13,7 @@ import {
   startServer,
   writeHeaders,
 } from '../../tests/helpers';
+import { signWebRequest, WEB_SIGNATURE_HEADER } from '@andavibe/shared/web-signature';
 import { type AppDeps, createApp } from '../app';
 
 describe('public rate limit', () => {
@@ -54,6 +55,60 @@ describe('public rate limit', () => {
   it('never limits the health checks', async () => {
     expect((await fetch(server.url('/healthz'))).status).toBe(200);
     expect((await fetch(server.url('/readyz'))).status).toBe(200);
+  });
+});
+
+describe('signed reads of the web server (D-074)', () => {
+  const SECRET = 'web-signing-secret-for-the-tests-only';
+  const POINTS = 3;
+  let deps: AppDeps;
+  let server: RunningServer;
+
+  const signed = (path: string, method = 'GET') => ({
+    method,
+    headers: { [WEB_SIGNATURE_HEADER]: signWebRequest(SECRET, method, path) },
+  });
+
+  beforeAll(async () => {
+    const base = createTestDeps({
+      rateLimits: { ...GENEROUS_LIMITS, publicRead: { points: POINTS, durationSeconds: 60 } },
+    });
+    deps = { ...base, config: { ...base.config, webSigningSecret: SECRET } };
+    await resetRedis(deps);
+    server = await startServer(createApp(deps));
+  });
+
+  afterAll(async () => {
+    await resetRedis(deps);
+    await server.close();
+    await closeDeps(deps);
+  });
+
+  it('never limits the web server, while the same IP without a signature gets 429', async () => {
+    const path = '/v1/anything?locale=es';
+    for (let i = 0; i < POINTS * 4; i += 1) {
+      expect((await fetch(server.url(path), signed(path))).status).toBe(404);
+    }
+
+    for (let i = 0; i < POINTS; i += 1) {
+      expect((await fetch(server.url(path))).status).toBe(404);
+    }
+    expect((await fetch(server.url(path))).status).toBe(429);
+    expect((await fetch(server.url(path), signed(path))).status).toBe(404);
+  });
+
+  it('limits a signature copied to another path, a wrong one and a write', async () => {
+    await resetRedis(deps);
+    const copied = signed('/v1/cali/places');
+    const wrong = { headers: { [WEB_SIGNATURE_HEADER]: 'made-up' } };
+    const write = signed('/v1/anything', 'POST');
+
+    for (let i = 0; i < POINTS; i += 1) {
+      expect((await fetch(server.url('/v1/anything'), copied)).status).toBe(404);
+    }
+    expect((await fetch(server.url('/v1/anything'), copied)).status).toBe(429);
+    expect((await fetch(server.url('/v1/anything'), wrong)).status).toBe(429);
+    expect((await fetch(server.url('/v1/anything'), write)).status).toBe(429);
   });
 });
 

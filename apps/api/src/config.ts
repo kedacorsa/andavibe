@@ -1,5 +1,6 @@
 import { parseSecretKey } from '@andavibe/shared/secret-box';
 import { z } from 'zod';
+import { MIN_WEB_SECRET_LENGTH } from '@andavibe/shared/web-signature';
 
 const originList = z
   .string()
@@ -48,6 +49,8 @@ const configSchema = z
     CLOUDINARY_API_SECRET: z.string().optional(),
     // Shared with apps/web to expire its page cache on publish (D-071). Empty: no call.
     REVALIDATE_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
+    // Shared with apps/web: its signed reads skip the per-IP public limit (D-074). Empty: none do.
+    WEB_SIGNING_SECRET: z.union([z.literal(''), z.string().min(MIN_WEB_SECRET_LENGTH)]).optional(),
   })
   .superRefine((vars, ctx) => {
     // Production only sends through Resend; files and memory are for development and tests.
@@ -59,6 +62,9 @@ const configSchema = z
     }
     if (vars.NODE_ENV === 'production' && !vars.REVALIDATE_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['REVALIDATE_SECRET'], message: 'required' });
+    }
+    if (vars.NODE_ENV === 'production' && !vars.WEB_SIGNING_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['WEB_SIGNING_SECRET'], message: 'required' });
     }
     if (vars.NODE_ENV === 'production' && vars.MEDIA_TRANSPORT !== 'cloudinary') {
       ctx.addIssue({ code: 'custom', path: ['MEDIA_TRANSPORT'], message: 'cloudinary required' });
@@ -92,6 +98,7 @@ export interface Config {
   webUrl: string;
   adminUrl: string;
   revalidateSecret: string | undefined;
+  webSigningSecret: string | undefined;
   mail: {
     transport: 'resend' | 'file' | 'memory';
     from: string;
@@ -128,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webUrl: new URL(vars.WEB_URL).origin,
     adminUrl: new URL(vars.ADMIN_URL).origin,
     revalidateSecret: vars.REVALIDATE_SECRET || undefined,
+    webSigningSecret: vars.WEB_SIGNING_SECRET || undefined,
     mail: {
       transport: vars.MAIL_TRANSPORT,
       from: vars.MAIL_FROM,

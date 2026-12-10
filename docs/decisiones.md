@@ -29,6 +29,13 @@ Decisión: El presupuesto de 2,5 segundos de `08-escalabilidad.md` se mide con e
 Motivo: Muchos visitantes van a usar AndaVibe en la calle, con señal regular. Con la API lenta, el esqueleto de carga dejaba el pie de página a la vista y este bajaba al llegar la página: CLS de 0,163 en la primera visita al inicio y a la lista.
 Consecuencias: Medido con el build de producción y fotos de prueba de la nube `demo`. La ficha pasó de 3,2–3,8 s a 2,9–3,2 s, y bajó 34 KB de JavaScript y 17 KB de foto. No llega a 2,5 s, y el peso de la foto ya no es lo que frena: con una portada de 15 KB da 2,9–3,0 s, y sin las demás fotos de la página, 3,1 s. Lo que frena es abrir la conexión con un segundo dominio (`res.cloudinary.com`) en 4G lento. En una prueba que sirvió las fotos desde el dominio de la web, el LCP bajó a 1,1 s; ese cambio toca la arquitectura y queda para decidir con estos números. El CLS de la primera visita quedó en 0, medido con la API retrasada 1,5 s, y los recorridos lo vigilan.
 
+## D-074. Lecturas firmadas del servidor de la web
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El servidor de la web firma cada lectura a la API con el encabezado `x-andavibe-web`: un HMAC-SHA256 del método y la ruta con su consulta, hecho con `WEB_SIGNING_SECRET`, que comparten la API y la web y que nunca llega al navegador. La API lo verifica en tiempo constante y, si coincide, no descuenta esa lectura del tope público por IP. Solo vale para `GET` y `HEAD`. Una firma de otra ruta, otra consulta, otro método u otro secreto cuenta como una petición más. Sin secreto, nada se salta el tope. En producción la API exige el secreto, de 32 caracteres o más. La firma vive en `@andavibe/shared/web-signature`, solo para Node.
+Motivo: Todas las páginas que ve el público las pide el mismo servidor, desde una sola IP. Con el tope de 120 por minuto por IP, una caché fría o un pico de visitas bloqueaban a la propia web. La firma no lleva marca de tiempo porque Next usa los encabezados en la llave de su caché de datos: una firma distinta en cada petición nunca acertaría. A cambio, una firma capturada solo abre esa misma URL, que es una lectura pública.
+Consecuencias: Los `.env.example` de `api` y `web` y el job `e2e` de CI traen un secreto de desarrollo que solo sirve en local (D-016). La búsqueda sigue saliendo del navegador (D-072), con el tope por visitante. Actualizado `03-api.md`.
+
 ## D-073. Recorridos de la web y espera de la primera carga
 Fecha: 2026-12-10
 Estado: Vigente

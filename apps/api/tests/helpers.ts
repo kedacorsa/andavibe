@@ -41,6 +41,7 @@ export function testConfig(): Config {
     totpKey: TEST_TOTP_KEY,
     webUrl: WEB_ORIGIN,
     revalidateSecret: undefined,
+    webSigningSecret: undefined,
     adminUrl: ADMIN_ORIGIN,
     mail: {
       transport: 'memory',

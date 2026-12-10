@@ -309,7 +309,7 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
 | Grupo | Tope inicial |
 | --- | --- |
-| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel |
+| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel. Las lecturas `GET` del servidor de la web, firmadas con `x-andavibe-web`, no cuentan (D-074) |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
 | Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |

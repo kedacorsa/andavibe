@@ -12,6 +12,7 @@ import { csrf } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
 import { rateLimit, rateLimitPerUser } from './middleware/rate-limit';
+import { signedByWeb } from './middleware/web-signature';
 import { requestLog } from './middleware/request-log';
 import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
@@ -64,7 +65,11 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(requestLog(deps.logger));
   app.use(express.json({ limit: MAX_BODY }));
 
-  const publicLimit = rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead));
+  const publicLimit = rateLimit(
+    createLimiter(deps.redis, 'public', deps.rateLimits.publicRead),
+    undefined,
+    signedByWeb(deps.config.webSigningSecret),
+  );
   app.use(healthRoutes(deps, publicLimit));
 
   const v1 = Router();

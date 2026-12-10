@@ -13,6 +13,7 @@ import {
   zoneOutputSchema,
 } from '@andavibe/shared';
 import { apiUrl } from './config';
+import { apiReadHeaders } from './api-headers';
 
 // The web only reads from the API (docs/01-arquitectura.md). Every answer is checked with the
 // shared output schema, and every request carries the cache time of its page and the tag of
@@ -43,8 +44,9 @@ async function readBody<T>(
   schema: Schema<T>,
   cache: CacheOptions,
 ): Promise<T | null> {
-  const res = await fetch(new URL(path, apiUrl()), {
-    headers: { accept: 'application/json' },
+  const url = new URL(path, apiUrl());
+  const res = await fetch(url, {
+    headers: apiReadHeaders(url),
     next: cache,
   });
   if (res.status === 404) return null;

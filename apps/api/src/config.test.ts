@@ -78,6 +78,7 @@ describe('loadConfig', () => {
         CLOUDINARY_API_KEY: 'key',
         CLOUDINARY_API_SECRET: 'secret',
         REVALIDATE_SECRET: 'x'.repeat(32),
+        WEB_SIGNING_SECRET: 'w'.repeat(32),
       }).mail.transport,
     ).toBe('resend');
   });
@@ -131,6 +132,7 @@ describe('web revalidation (D-071)', () => {
     CLOUDINARY_CLOUD_NAME: 'demo',
     CLOUDINARY_API_KEY: 'key',
     CLOUDINARY_API_SECRET: 'secret',
+    WEB_SIGNING_SECRET: 'w'.repeat(32),
   };
 
   it('is optional in development and required in production', () => {
@@ -143,5 +145,33 @@ describe('web revalidation (D-071)', () => {
 
   it('refuses a short secret', () => {
     expect(() => loadConfig({ ...VALID, REVALIDATE_SECRET: 'short' })).toThrow(/REVALIDATE_SECRET/);
+  });
+});
+
+describe('signed reads of the web (D-074)', () => {
+  const PRODUCTION = {
+    ...VALID,
+    NODE_ENV: 'production',
+    MAIL_TRANSPORT: 'resend',
+    RESEND_API_KEY: 'k',
+    MEDIA_TRANSPORT: 'cloudinary',
+    CLOUDINARY_CLOUD_NAME: 'demo',
+    CLOUDINARY_API_KEY: 'key',
+    CLOUDINARY_API_SECRET: 'secret',
+    REVALIDATE_SECRET: 'x'.repeat(32),
+  };
+
+  it('is optional in development and required in production', () => {
+    expect(loadConfig({ ...VALID, WEB_SIGNING_SECRET: '' }).webSigningSecret).toBeUndefined();
+    expect(() => loadConfig(PRODUCTION)).toThrow(/WEB_SIGNING_SECRET/);
+    expect(loadConfig({ ...PRODUCTION, WEB_SIGNING_SECRET: 'w'.repeat(32) }).webSigningSecret).toBe(
+      'w'.repeat(32),
+    );
+  });
+
+  it('refuses a short secret', () => {
+    expect(() => loadConfig({ ...VALID, WEB_SIGNING_SECRET: 'short' })).toThrow(
+      /WEB_SIGNING_SECRET/,
+    );
   });
 });
