@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "e2e": "pnpm --filter @andavibe/admin e2e",
+    "e2e": "pnpm --workspace-concurrency=1 --filter @andavibe/admin --filter @andavibe/web e2e",
     "db:migrate": "pnpm --filter @andavibe/db migrate",
     "db:seed": "pnpm --filter @andavibe/db seed",
     "db:reset-2fa": "pnpm --filter @andavibe/db reset-2fa",

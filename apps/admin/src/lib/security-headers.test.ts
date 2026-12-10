@@ -30,11 +30,11 @@ describe('security headers of the panel (control 18)', () => {
     expect(valueOf(headers, 'Strict-Transport-Security')).toBeUndefined();
   });
 
-  it('lets the panel call only itself, the API, Cloudinary and Mapbox', () => {
+  it('lets the panel call only itself, the API, Cloudinary and OpenFreeMap', () => {
     const csp = contentSecurityPolicy({ apiOrigin: API, production: true });
 
     expect(csp).toContain(
-      `connect-src 'self' ${API} https://api.cloudinary.com https://api.mapbox.com https://events.mapbox.com;`,
+      `connect-src 'self' ${API} https://api.cloudinary.com https://tiles.openfreemap.org;`,
     );
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");

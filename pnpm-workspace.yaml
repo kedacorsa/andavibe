@@ -17,6 +17,9 @@ saveExact: true
 allowBuilds:
   esbuild: false
   lefthook: false
+  # Both come with next-intl and ship prebuilt binaries; their scripts are not needed (D-066).
+  '@parcel/watcher': false
+  '@swc/core': false
 
 # Audit exceptions: one advisory each, never a whole package or severity. Each one has its
 # decision, its reason and its review date in docs/decisiones.md.

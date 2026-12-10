@@ -91,7 +91,7 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden |
 | GET | `/v1/{city}/events` | Eventos publicados y vigentes |
 | GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
-| GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, rutas y eventos; `?q=` |
+| GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, escapadas y rutas; `?q=`. Eventos desde el sprint 6 (D-067) |
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
 | POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
 
@@ -110,6 +110,8 @@ Filtros de `/places`:
 | `free` | `true` o `false` |
 | `near` | `lat,lng`; ordena por distancia |
 | `radius` | metros, máximo 50.000; requiere `near` |
+
+`/search` recibe `q` (de 2 a 80 caracteres), `locale` y `limit` (por defecto 20, máximo 50), sin paginación por cursor. Busca en el idioma pedido y en el de la ciudad, por parte del nombre o por parecido de palabra con `pg_trgm`, y ordena por parecido. Cada resultado trae `type` (`place` o `route`), `slug`, `kind` de los lugares, `name`, `summary`, `cover` y `fallback`. No pasa por Redis y tiene su propio tope (ver Topes de peticiones). Se construyó en el sprint 4: el contrato lo listaba desde el sprint 1, pero ningún sprint lo tenía como tarea.
 
 Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, devuelve desde hoy hasta 30 días.
 
@@ -299,15 +301,15 @@ Prefijo `/v1/admin`. Solo para `isSuperadmin`.
 
 Cuando se publica, despublica, archiva o edita algo publicado, la API:
 
-1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público.
+1. Invalida en Redis ese recurso y sus listas subiendo la versión de contenido de la ciudad (D-043). Lugares y rutas, en listas y fichas, guardan su caché bajo esa versión, así que un `INCR` deja fuera todas las entradas viejas y estas vencen solas por su TTL. La versión sube después de que la transacción guarda el cambio, nunca antes. Editar un borrador no la sube: no cambia nada público. Editar el crédito, la licencia o el texto alternativo de una foto que usa algún lugar o ruta sí la sube, y expira `{city}:content` en la web (D-075).
    Crear o editar una categoría sube la versión de todas las ciudades, y el catálogo de categorías de cada ciudad también se guarda bajo su versión. La lista pública de ciudades se guarda bajo `platform:cities-version`, que sube al cambiar el nombre o el estado de una ciudad (D-063).
-2. Llama a `POST {web}/api/revalidate` con `REVALIDATE_SECRET` y las etiquetas afectadas, por ejemplo `cali:place:cristo-rey` y `cali:places`. Este paso llega en el sprint 4, con el endpoint de la web; en el sprint 2 solo se invalida Redis (D-039).
+2. Llama a `POST {web}/api/revalidate` con `Authorization: Bearer REVALIDATE_SECRET` y las etiquetas de ciudad que el cambio toca (D-071): `cali:content` para lugares y rutas, `cali:catalogs` para categorías y zonas, `cali:city` para los ajustes y el estado de la ciudad. Cuerpo: `{ "tags": ["cali:content"] }`. La web responde 200, 400 si el cuerpo no cumple el esquema, 401 si el secreto no coincide o 429 después de 30 llamadas en un minuto desde una IP (D-077). Si la web no responde en 3 segundos, la API sigue y lo anota en el log.
 
 ## Topes de peticiones
 
 | Grupo | Tope inicial |
 | --- | --- |
-| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel |
+| Lectura pública | 120 por minuto por IP, en todo `/v1` menos el panel. Las lecturas `GET` del servidor de la web, firmadas con `x-andavibe-web`, no cuentan (D-074) |
 | Búsqueda | 30 por minuto por IP |
 | Interacciones | 60 por minuto por IP |
 | Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |

@@ -10,6 +10,7 @@ import {
   tenantSummaryOutputSchema,
   type UpdateSettingsInput,
   type UpdateTenantInput,
+  cacheTag,
 } from '@andavibe/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../../app';
@@ -69,11 +70,16 @@ export async function resolveTenant(
 }
 
 /**
- * After a city changes, its cached slug entries and public configuration go, so the change
- * shows at once. The public list of cities follows within its catalog TTL.
+ * After a city changes, its cached slug entries, public configuration and web pages go, so
+ * the change shows at once. The public list of cities follows within its catalog TTL.
  */
-async function forgetTenant(deps: Pick<AppDeps, 'redis'>, slug: string): Promise<void> {
+async function forgetTenant(
+  deps: Pick<AppDeps, 'redis' | 'webCache'>,
+  slug: string,
+): Promise<void> {
   await deps.redis.del([tenantCacheKey(slug), panelTenantCacheKey(slug), cacheKey(slug, 'config')]);
+  // Every page of the web reads its city: name, theme and status (D-071).
+  await deps.webCache.revalidate([cacheTag(slug, 'city')]);
 }
 
 /**
@@ -136,7 +142,7 @@ export async function getSettings(
 
 /** PATCH /v1/{city}/admin/settings, through update_tenant_settings, in the city audit log. */
 export async function updateSettings(
-  deps: Pick<AppDeps, 'db' | 'redis'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   input: UpdateSettingsInput,
@@ -179,7 +185,7 @@ export async function listPlatformTenants(deps: Pick<AppDeps, 'db'>, query: Pagi
  * used before by a city removed in local work may still be cached: it goes too.
  */
 export async function createPlatformTenant(
-  deps: Pick<AppDeps, 'db' | 'redis'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'webCache'>,
   actor: AuditActor,
   input: CreateTenantInput,
 ): Promise<PlatformTenant> {
@@ -205,7 +211,7 @@ export async function createPlatformTenant(
 
 /** PATCH /v1/admin/tenants/{id}: name, timezone or status. */
 export async function updatePlatformTenant(
-  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>,
   actor: AuditActor,
   id: string,
   input: UpdateTenantInput,

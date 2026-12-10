@@ -71,6 +71,8 @@ export const routeTranslations = pgTable(
       foreignColumns: [routes.tenantId, routes.id],
     }).onDelete('cascade'),
     check('route_translations_locale_check', oneOf(t.locale, LOCALES)),
+    // Public search by name (D-067), like place_translations.
+    index('route_translations_name_trgm_idx').using('gin', t.name.op('gin_trgm_ops')),
     tenantIsolation(t.tenantId),
   ],
 );

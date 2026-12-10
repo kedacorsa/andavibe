@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { FIRST_LOAD } from './first-load';
 import { signIn } from './sign-in';
 
 // Sprint 3 walkthroughs: the route editor with its stops, the refusal of Publish, and a
@@ -27,10 +28,12 @@ test('create a route, add stops, see why it cannot publish, reorder and keep the
   const stamp = String(Date.now());
   await page.goto('/cali/rutas');
   await page.getByRole('link', { name: 'Nueva ruta' }).click();
-  await expect(page.getByText('Guarda el borrador para poder agregar paradas.')).toBeVisible();
+  await expect(page.getByText('Guarda el borrador para poder agregar paradas.')).toBeVisible(
+    FIRST_LOAD,
+  );
   await page.getByLabel('Nombre (Español)').fill(`E2E Ruta ${stamp}`);
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
-  await expect(page).toHaveURL(/\/cali\/rutas\/[0-9a-f-]{36}\?guardado=1$/);
+  await expect(page).toHaveURL(/\/cali\/rutas\/[0-9a-f-]{36}\?guardado=1$/, FIRST_LOAD);
 
   // Three stops that only exist in this route, created from the editor.
   for (const name of ['E2E Uno', 'E2E Dos', 'E2E Tres']) {
@@ -74,7 +77,9 @@ test('create a route, add stops, see why it cannot publish, reorder and keep the
 
 test('the superadmin creates a second city from the panel and it starts empty', async () => {
   await page.goto('/plataforma/ciudades');
-  await expect(page.getByRole('heading', { name: 'Ciudades de la plataforma' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ciudades de la plataforma' })).toBeVisible(
+    FIRST_LOAD,
+  );
   const row = page.getByRole('listitem').filter({ hasText: CITY_SLUG });
 
   // The cleanup before the run removed any earlier copy (D-060).
@@ -89,14 +94,14 @@ test('the superadmin creates a second city from the panel and it starts empty', 
 
   // Opened in the panel, it has nothing of Cali.
   await row.getByRole('link', { name: 'Abrir en el panel' }).click();
-  await expect(page).toHaveURL(new RegExp(`/${CITY_SLUG}$`));
-  await expect(page.getByText('No hay borradores pendientes.')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/${CITY_SLUG}$`), FIRST_LOAD);
+  await expect(page.getByText('No hay borradores pendientes.')).toBeVisible(FIRST_LOAD);
   await page.goto(`/${CITY_SLUG}/lugares`);
-  await expect(page.getByText('Todavía no hay lugares en esta ciudad.')).toBeVisible();
+  await expect(page.getByText('Todavía no hay lugares en esta ciudad.')).toBeVisible(FIRST_LOAD);
   await page.goto(`/${CITY_SLUG}/rutas`);
-  await expect(page.getByText('Todavía no hay rutas en esta ciudad.')).toBeVisible();
+  await expect(page.getByText('Todavía no hay rutas en esta ciudad.')).toBeVisible(FIRST_LOAD);
 
   // The forms load in a city still in draft (D-058).
   await page.goto(`/${CITY_SLUG}/lugares/nuevo`);
-  await expect(page.getByLabel('Categoría')).toBeVisible();
+  await expect(page.getByLabel('Categoría')).toBeVisible(FIRST_LOAD);
 });

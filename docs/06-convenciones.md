@@ -49,7 +49,7 @@ src/
   messages/                 es.json, en.json
   architecture.test.ts      Falla si la app alcanza packages/db
 AGENTS.md                   Lo genera next dev (nextjs-agent-rules); guía técnica de Next, no manda sobre CLAUDE.md ni docs/
-e2e/                        Recorridos de Playwright del admin; clean.ts corre pnpm db:clean-e2e antes y después (D-060)
+e2e/                        Recorridos de Playwright de cada app; en el admin, clean.ts corre pnpm db:clean-e2e antes y después (D-060, D-073)
 ```
 
 `packages/db`
@@ -123,7 +123,7 @@ scripts/                    write-tokens.ts genera tokens.css
 | --- | --- | --- |
 | Unidad | Vitest | Servicios, validaciones, permisos |
 | Integración | Vitest con base real en Docker | Endpoints, RLS, aislamiento entre ciudades |
-| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y corren con `pnpm e2e`, fuera de `pnpm test` (D-046) |
+| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y `apps/web/e2e` y corren con `pnpm e2e`, uno detrás del otro y fuera de `pnpm test` (D-046, D-073). Los de la web pasan cada página por axe y corren en escritorio y en celular |
 
 - Toda regla de negocio y todo endpoint tienen prueba.
 - Las pruebas de integración corren contra PostgreSQL de verdad, nunca contra simulaciones de la base.
@@ -135,7 +135,7 @@ CI corre en cada push y en cada pull request, en `ubuntu-24.04` fijo, con dos jo
 
 - `ci`, en este orden: instalación, lint, tipos, pruebas, pruebas de los scripts del CI y auditoría de dependencias (`pnpm audit`, falla ante vulnerabilidades altas o críticas). La auditoría se reintenta hasta 3 veces, con espera creciente, solo si no pudo llegar al registro; una vulnerabilidad falla de inmediato.
 - `secrets`: escaneo de secretos (gitleaks sobre todo el historial). Corre aparte, así que una falla del otro job nunca lo apaga.
-- `e2e`: los recorridos de Playwright contra la API, la base sembrada y el build de producción del admin (D-046).
+- `e2e`: los recorridos de Playwright contra la API, la base sembrada y el build de producción del admin y de la web (D-046, D-073).
 
 Si algo falla, no se integra.
 

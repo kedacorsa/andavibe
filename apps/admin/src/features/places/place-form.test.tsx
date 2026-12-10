@@ -75,18 +75,7 @@ describe('TextFields', () => {
 });
 
 describe('LocationField', () => {
-  it('asks for typed coordinates when there is no map', () => {
-    const html = renderToStaticMarkup(
-      <LocationField draft={emptyDraft()} onChange={noop} map={null} />,
-    );
-
-    expect(html).toContain(t.noMap);
-    expect(html).toContain('name="lat"');
-    expect(html).toContain('name="lng"');
-    expect(html).not.toContain('role="alert"');
-  });
-
-  it('shows the map when there is one, and flags half a location', () => {
+  it('shows the map with the typed coordinates, and flags half a location', () => {
     const html = renderToStaticMarkup(
       <LocationField
         draft={draftWith((draft) => {
@@ -99,6 +88,8 @@ describe('LocationField', () => {
 
     expect(html).toContain(t.locationHint);
     expect(html).toContain('data-map');
+    expect(html).toContain('name="lat"');
+    expect(html).toContain('name="lng"');
     expect(html).toContain(t.locationInvalid);
   });
 });

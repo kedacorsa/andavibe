@@ -8,7 +8,7 @@ import {
 } from '@andavibe/shared';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit } from '../../lib/audit';
-import { bumpContentVersion } from '../../lib/content-version';
+import { contentChanged } from '../../lib/content-version';
 import type { TenantContext } from '../../lib/context';
 import { AppError, type ErrorDetail } from '../../lib/errors';
 import { uniqueViolationOf } from '../../lib/pg-errors';
@@ -29,7 +29,7 @@ import {
 } from './admin-routes.repo';
 
 type FieldsInput = Omit<UpdateRouteInput, 'slug' | 'translations'>;
-type Deps = Pick<AppDeps, 'db' | 'redis' | 'logger'>;
+type Deps = Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>;
 
 const invalid = (details: ErrorDetail[]) => new AppError('validation_failed', undefined, details);
 
@@ -170,7 +170,7 @@ export async function updatePanelRoute(
       return updated;
     },
   );
-  if (route.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  if (route.status === 'published') await contentChanged(deps, tenant.slug);
   return route;
 }
 
@@ -209,7 +209,7 @@ export async function setPanelRouteStops(
       return updated;
     },
   );
-  if (route.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  if (route.status === 'published') await contentChanged(deps, tenant.slug);
   return route;
 }
 
@@ -259,7 +259,7 @@ export async function changePanelRouteStatus(
     },
   );
   if (from === 'published' || route.status === 'published') {
-    await bumpContentVersion(deps, tenant.slug);
+    await contentChanged(deps, tenant.slug);
   }
   return route;
 }

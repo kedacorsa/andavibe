@@ -2,6 +2,7 @@ import { VERDE_PACIFICO } from '@andavibe/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetRedis } from '../../../tests/helpers';
 import { dataOf, type PanelContext, setupPanel } from '../../../tests/panel';
+import { MemoryWebCache } from '../../lib/web-cache';
 
 // Zones, audit log, settings and dashboard of the city panel (docs/03-api.md, "Ciudad").
 
@@ -23,6 +24,12 @@ interface Zone {
 
 let ctx: PanelContext<keyof typeof PEOPLE>;
 const at = (path: string, city = CITY) => `/v1/${city}/admin${path}`;
+// createTestDeps gives a MemoryWebCache: the tags the web would have expired (D-071).
+function webTags(): string[] {
+  const cache = ctx.deps.webCache;
+  if (!(cache instanceof MemoryWebCache)) throw new Error('expected the memory web cache');
+  return cache.tags;
+}
 
 beforeAll(async () => {
   ctx = await setupPanel({ city: CITY, other: OTHER, people: PEOPLE });
@@ -90,6 +97,7 @@ describe('zones', () => {
       await ctx.call('GET', `/v1/${CITY}/zones?locale=en`),
     );
 
+    expect(webTags()).toContain(`${CITY}:catalogs`);
     expect(created.names).toEqual({ es: 'Oeste', en: 'West' });
     expect(edited.names).toEqual({ es: 'Oeste', en: 'West side' });
     expect(publicZones).toContainEqual(
@@ -146,6 +154,7 @@ describe('settings', () => {
     expect(before.defaultZoom).toBe(12);
     expect(after).toMatchObject({ defaultZoom: 14, center: { lat: 3.45, lng: -76.53 } });
     expect(config.defaultZoom).toBe(14);
+    expect(webTags()).toContain(`${CITY}:city`);
   });
 
   it('refuses a default locale outside the locales, and a theme of another shape', async () => {

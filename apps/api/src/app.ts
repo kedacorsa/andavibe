@@ -2,6 +2,7 @@ import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
 import type { MediaStore } from './lib/cloudinary';
+import type { WebCache } from './lib/web-cache';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
 import { createLimiter, type RateLimits } from './lib/rate-limit';
@@ -11,6 +12,7 @@ import { csrf } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { securityHeaders } from './middleware/headers';
 import { rateLimit, rateLimitPerUser } from './middleware/rate-limit';
+import { signedByWeb } from './middleware/web-signature';
 import { requestLog } from './middleware/request-log';
 import { requireMfa, requireSession, session } from './middleware/session';
 import { tenant } from './middleware/tenant';
@@ -28,6 +30,7 @@ import { meRoutes } from './modules/me/me.routes';
 import { membersRoutes } from './modules/members/members.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
+import { searchRoutes } from './modules/search/search.routes';
 import {
   cityConfigRoutes,
   platformTenantsRoutes,
@@ -48,6 +51,7 @@ export interface AppDeps {
   rateLimits: RateLimits;
   mailer: Mailer;
   media: MediaStore;
+  webCache: WebCache;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -61,7 +65,11 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(requestLog(deps.logger));
   app.use(express.json({ limit: MAX_BODY }));
 
-  const publicLimit = rateLimit(createLimiter(deps.redis, 'public', deps.rateLimits.publicRead));
+  const publicLimit = rateLimit(
+    createLimiter(deps.redis, 'public', deps.rateLimits.publicRead),
+    undefined,
+    signedByWeb(deps.config.webSigningSecret),
+  );
   app.use(healthRoutes(deps, publicLimit));
 
   const v1 = Router();
@@ -116,6 +124,7 @@ export function createApp(deps: AppDeps): express.Express {
   city.use('/zones', zonesRoutes(deps));
   city.use('/places', placesRoutes(deps));
   city.use('/routes', routesRoutes(deps));
+  city.use('/search', searchRoutes(deps));
   city.use('/', cityConfigRoutes(deps));
   v1.use('/:city', tenant(deps), session(deps), csrf(deps), city);
   app.use('/v1', v1);

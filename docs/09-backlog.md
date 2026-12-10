@@ -189,8 +189,8 @@ Reglas:
 3. Tema de la ciudad aplicado desde `tenants.theme`.
 4. Inicio de ciudad con el orden definido: icónicos, agenda (espacio reservado hasta el sprint 6), rutas, escapadas.
 5. Lista de lugares con filtros y ficha de lugar completa.
-6. Mapa con Mapbox cargado bajo demanda y "cerca de mí".
-7. Búsqueda.
+6. Mapa con MapLibre y OpenFreeMap cargado bajo demanda y "cerca de mí" (D-065). Cambiar también los mapas del admin y quitar `mapbox-gl` y `NEXT_PUBLIC_MAPBOX_TOKEN`.
+7. Búsqueda: el endpoint `GET /v1/{city}/search` en la API, sobre lugares y rutas, y la página de la web (D-067).
 8. Generación en servidor con caché, el endpoint de revalidación de la web y la llamada a ese endpoint desde la API al publicar (D-039).
 9. Base de SEO: títulos, descripciones, `hreflang`, datos estructurados, Open Graph y sitemap por ciudad e idioma.
 10. Cabeceras de seguridad de la web, con CSP.
@@ -208,6 +208,13 @@ Reglas:
 - Navegable con teclado y sin errores de contraste.
 
 **Seguridad de este sprint:** control 18 en la web; verificación del control 1 sobre el paquete compilado.
+
+**Cierre (2026-12-10)**
+
+- Se cumplen cinco de los seis criterios. Evidencia: `apps/web/e2e/public-site.spec.ts` en escritorio y celular (la ficha en los dos idiomas con `hreflang`, el mapa que no se descarga hasta abrirlo, axe sin violaciones en cada página y el teclado que llega a las acciones de la ficha antes que a las rutas y los cercanos). Una publicación desde el admin se vio en la lista de la web a los 0,56 s, y `cache-invalidation.test.ts` y `route.test.ts` prueban las dos mitades. La búsqueda de textos fijos en web y admin no encontró ninguno.
+- Pendiente: la ficha no cumple el presupuesto de carga. Con el 4G lento de Lighthouse queda en 2,9–3,2 s frente a 2,5 s. Lo que frena es la conexión con `res.cloudinary.com`, no el peso de la foto, y ni `preconnect` ni `dns-prefetch` lo mejoraron (D-076). Pasa a la tarea 14 del sprint 7.
+- La suite completa pasó tres veces seguidas sin fallas. El escaneo de secretos no encontró nada en el historial. La auditoría sigue con dos avisos, ninguno alto: el moderado de `esbuild` (D-026) y el bajo de `minimatch`, que se va cuando `eslint` suba a `minimatch` 11.0.10 (D-064). Las cabeceras de seguridad (control 18) están en web, admin y API, y los paquetes compilados de web y admin no llevan claves (control 1).
+- Antes del cierre se agregaron las lecturas firmadas de la web (D-074), la caché que sigue a las fotos editadas (D-075), la portada más liviana y los estados de carga sin saltos (D-076) y el tope del endpoint de revalidación (D-077). Dependabot no tiene PRs abiertos; el #27 y el #30 quedaron integrados en `main`.
 
 ---
 
@@ -300,13 +307,8 @@ Reglas:
 10. Carga del contenido real: 30 lugares, 3 rutas y 5 escapadas.
 11. Guía corta de operación: cómo desplegar, volver atrás, restaurar un respaldo y abrir una ciudad nueva.
 12. Decidir cómo se compila y arranca la API en producción (hoy corre con `tsx` y los paquetes exportan TypeScript sin compilar) y anotarlo en `decisiones.md`.
-13. Decidir el proveedor de mapas antes del lanzamiento y anotarlo en `decisiones.md`. El token de Mapbox de desarrollo no tiene restricción de URL: en una cuenta de prueba no se pueden crear tokens nuevos sin agregar un método de pago, y el token por defecto no admite restricciones. El control 1 pide el token restringido por dominio. Las dos salidas, con datos de las páginas oficiales consultadas el 2026-12-09:
-    - **Mapbox con token restringido a `andavibe.com`.** Exige método de pago en la cuenta. Mapbox GL JS cuenta un "map load" cada vez que el mapa se inicia: los primeros 50.000 al mes son gratis, y después cuesta 5 USD por cada 1.000 hasta 100.000, y 4 USD por cada 1.000 hasta 200.000. Como el mapa se carga solo cuando se abre (`08-escalabilidad.md`), el piloto debería quedar en el tramo gratis, pero un pico se cobra a la tarjeta. Restricciones: hasta 100 URL por token, sin comodines, con subdominios incluidos. `localhost` queda bloqueado salvo que se agregue, así que desarrollo usa un token aparte. Esfuerzo: casi nulo, solo crear dos tokens y ponerlos en las variables.
-    - **Cambiar a MapLibre GL JS.** Nació como fork de Mapbox GL JS 1.x antes de que este dejara de ser software libre, tiene licencia BSD de 3 cláusulas y no usa token. Necesita una fuente de teselas aparte:
-      - **OpenFreeMap:** gratis, sin registro, sin clave, sin tarjeta y sin límite de vistas, y permite uso comercial. Pide atribución a OpenStreetMap, que MapLibre agrega sola. No ofrece SLA y se sostiene con donaciones.
-      - **MapTiler Cloud:** el plan gratis no pide tarjeta, pero son 5.000 sesiones al mes, se pausa al pasarse y está pensado para uso no comercial. El plan pago más barato cuesta 30 USD al mes, con 25.000 sesiones.
-      - Esfuerzo: cambiar `mapbox-gl` por `maplibre-gl`, con su dependencia anotada, en `location-map.tsx` y `route-map.tsx` del admin y en el mapa de la web del sprint 4. También hay que elegir un estilo, revisar la atribución, actualizar `01-arquitectura.md`, `04-pantallas.md`, `08-escalabilidad.md` y el control 1, y volver a correr los recorridos. Estimado: uno o dos días.
-    - Criterio para decidir: si hay tarjeta disponible y se acepta el riesgo de cobro por picos, Mapbox con token restringido. Si no, MapLibre con OpenFreeMap, y MapTiler pago como respaldo si hace falta un SLA. Si se elige MapLibre, conviene decidirlo antes de construir el mapa de la web en el sprint 4, para no hacerlo dos veces.
+13. ~~Decidir el proveedor de mapas antes del lanzamiento.~~ Cerrada en el sprint 4: MapLibre GL JS con OpenFreeMap, sin token, en la web y el admin (D-065).
+14. Decidir cómo se sirven las fotos desde un dominio de AndaVibe, junto con la elección del hosting (tarea 2): proxy de la web, dominio propio de Cloudinary u otra opción. Comparar costo mensual y efecto en el LCP de la ficha con el 4G lento de Lighthouse, medidos con fotos reales, y anotarlo en `decisiones.md`. Con las fotos en `res.cloudinary.com`, la ficha queda en 2,9–3,2 s frente a la meta de 2,5 s; servidas desde el dominio de la web, una prueba dio 1,1 s (D-076).
 
 **Criterios de aceptación**
 

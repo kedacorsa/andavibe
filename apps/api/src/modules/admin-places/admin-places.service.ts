@@ -8,7 +8,7 @@ import {
 } from '@andavibe/shared';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit } from '../../lib/audit';
-import { bumpContentVersion } from '../../lib/content-version';
+import { contentChanged } from '../../lib/content-version';
 import type { TenantContext } from '../../lib/context';
 import { AppError, type ErrorDetail } from '../../lib/errors';
 import { uniqueViolationOf } from '../../lib/pg-errors';
@@ -157,7 +157,7 @@ export async function createPanelPlace(
 
 /** Edits data and texts. The slug changes only while the place was never published. */
 export async function updatePanelPlace(
-  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
@@ -193,13 +193,13 @@ export async function updatePanelPlace(
     },
   );
   // A draft is not public: only a published place leaves the public cache behind (D-043).
-  if (place.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  if (place.status === 'published') await contentChanged(deps, tenant.slug);
   return place;
 }
 
 /** Replaces the photos of a place, in order, with at most one cover. */
 export async function setPanelPlaceMedia(
-  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
@@ -232,7 +232,7 @@ export async function setPanelPlaceMedia(
       return updated;
     },
   );
-  if (place.status === 'published') await bumpContentVersion(deps, tenant.slug);
+  if (place.status === 'published') await contentChanged(deps, tenant.slug);
   return place;
 }
 
@@ -250,7 +250,7 @@ const ALLOWED_FROM: Record<Transition, AdminPlace['status'][]> = {
  * what is missing; a transition from the wrong status answers 409.
  */
 export async function changePanelPlaceStatus(
-  deps: Pick<AppDeps, 'db' | 'redis' | 'logger'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
@@ -295,7 +295,7 @@ export async function changePanelPlaceStatus(
   );
   // Leaving or reaching published changes what the public sees (D-043).
   if (from === 'published' || place.status === 'published') {
-    await bumpContentVersion(deps, tenant.slug);
+    await contentChanged(deps, tenant.slug);
   }
   return place;
 }

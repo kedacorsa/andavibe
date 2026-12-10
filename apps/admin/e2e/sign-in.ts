@@ -1,5 +1,6 @@
 import { base32Decode, generateTotp, TOTP_STEP_SECONDS } from '@andavibe/shared/totp';
 import { expect, type Page } from '@playwright/test';
+import { FIRST_LOAD } from './first-load';
 
 /** The dev superadmin of the seed (D-033, D-037). Values only work against localhost. */
 function superadmin() {
@@ -40,7 +41,7 @@ export async function signIn(page: Page): Promise<void> {
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
   await page.getByRole('button', { name: 'Ingresar' }).click();
-  await expect(page).toHaveURL(/\/ingresar\/verificar$/);
+  await expect(page).toHaveURL(/\/ingresar\/verificar$/, FIRST_LOAD);
 
   if ((await tryCode(page, generateTotp(key))) === 'in') return;
   if ((await tryCode(page, generateTotp(key, Date.now() + STEP_MS))) === 'in') return;

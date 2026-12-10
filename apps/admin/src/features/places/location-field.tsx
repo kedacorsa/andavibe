@@ -6,8 +6,8 @@ import { fieldId, locationOf, type PlaceDraft } from './place-form-model';
 interface Props {
   draft: PlaceDraft;
   onChange: (draft: PlaceDraft) => void;
-  /** The map, when there is a Mapbox token; without it the coordinates are typed. */
-  map: ReactNode | null;
+  /** The MapLibre map (D-065). The coordinates can always be typed too. */
+  map: ReactNode;
 }
 
 /** Where the place is: a pin on the map, and always the coordinates as text. */
@@ -17,7 +17,7 @@ export function LocationField({ draft, onChange, map }: Props) {
   return (
     <fieldset className="mb-8" id={fieldId('location')}>
       <legend className="mb-2 font-heading text-xl font-extrabold">{t.location}</legend>
-      <p className="mb-4 text-sm text-dark/80">{map ? t.locationHint : t.noMap}</p>
+      <p className="mb-4 text-sm text-dark/80">{t.locationHint}</p>
       {map}
       <div className="grid gap-x-6 md:grid-cols-2">
         <Field

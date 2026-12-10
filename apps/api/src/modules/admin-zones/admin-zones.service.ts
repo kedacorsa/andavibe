@@ -5,6 +5,7 @@ import {
   type CreateZoneInput,
   LOCALES,
   type UpdateZoneInput,
+  cacheTag,
 } from '@andavibe/shared';
 import type { AppDeps } from '../../app';
 import { type AuditActor, recordAudit } from '../../lib/audit';
@@ -54,12 +55,12 @@ export async function listPanelZones(
 
 /** POST /v1/{city}/admin/zones, with its name in both languages. */
 export async function createPanelZone(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   input: CreateZoneInput,
 ): Promise<AdminZone> {
-  return deps.db
+  const zone = await deps.db
     .withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
       const zoneId = await insertZone(tx, {
         tenantId: tenant.id,
@@ -80,17 +81,20 @@ export async function createPanelZone(
     .catch((error: unknown) => {
       throw slugConflict(error);
     });
+  // Zone names show on cards and place pages of the web (D-071).
+  await deps.webCache.revalidate([cacheTag(tenant.slug, 'catalogs')]);
+  return zone;
 }
 
 /** PATCH /v1/{city}/admin/zones/{id} */
 export async function updatePanelZone(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
   input: UpdateZoneInput,
 ): Promise<AdminZone> {
-  return deps.db
+  const zone = await deps.db
     .withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
       await requireZone(tx, id);
       const { names, ...columns } = input;
@@ -110,4 +114,7 @@ export async function updatePanelZone(
     .catch((error: unknown) => {
       throw slugConflict(error);
     });
+  // Zone names show on cards and place pages of the web (D-071).
+  await deps.webCache.revalidate([cacheTag(tenant.slug, 'catalogs')]);
+  return zone;
 }

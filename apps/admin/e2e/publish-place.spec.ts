@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { FIRST_LOAD } from './first-load';
 import { signIn } from './sign-in';
 
 // Sprint 2 walkthrough (task 11): an editor creates a place, keeps it as a draft, comes back
@@ -21,10 +22,12 @@ test('create a place, save it as a draft, come back, complete it and publish it'
 
   // Create: only the Spanish name, then save as a draft.
   await page.getByRole('link', { name: 'Nuevo lugar' }).click();
-  await expect(page.getByText('Guarda el borrador para poder agregar fotos.')).toBeVisible();
+  await expect(page.getByText('Guarda el borrador para poder agregar fotos.')).toBeVisible(
+    FIRST_LOAD,
+  );
   await page.getByLabel('Nombre (Español)').fill(name);
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
-  await expect(page).toHaveURL(/\/cali\/lugares\/[0-9a-f-]{36}\?guardado=1$/);
+  await expect(page).toHaveURL(/\/cali\/lugares\/[0-9a-f-]{36}\?guardado=1$/, FIRST_LOAD);
   await expect(page.getByRole('status')).toHaveText('Guardado.');
   const pending = page.locator('#pending');
   await expect(pending.getByRole('link', { name: 'Falta: Resumen (Inglés)' })).toBeVisible();

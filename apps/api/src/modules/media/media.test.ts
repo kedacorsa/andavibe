@@ -22,6 +22,8 @@ import {
 } from '../../../tests/helpers';
 import { type AppDeps, createApp } from '../../app';
 import { MemoryMediaStore, type StoredImage } from '../../lib/cloudinary';
+import { contentVersion } from '../../lib/content-version';
+import { MemoryWebCache } from '../../lib/web-cache';
 import { createSession } from '../../lib/sessions';
 
 const CITY = 'test-media-city';
@@ -352,6 +354,34 @@ describe('PATCH and DELETE /v1/{city}/admin/media/{id}', () => {
     const left = (await library()).map((item) => item.id);
     expect(left).not.toContain(mine.id);
     expect(left).not.toContain(theirs.id);
+  });
+
+  it('expires the city content after editing an image in use, and not an unused one', async () => {
+    const cache = deps.webCache;
+    if (!(cache instanceof MemoryWebCache)) throw new Error('expected the memory web cache');
+    const used = await uploaded('credito-en-uso');
+    const unused = await uploaded('credito-sin-uso');
+    const place = await call('POST', `/v1/${CITY}/admin/places`, cookies.editor, {
+      translations: { es: { name: 'Con foto editada' } },
+    });
+    const { data } = (await place.json()) as { data: { id: string } };
+    await call('PUT', `/v1/${CITY}/admin/places/${data.id}/media`, cookies.editor, {
+      items: [{ mediaId: used.id, isCover: true }],
+    });
+
+    const before = { version: await contentVersion(deps, CITY), calls: cache.calls.length };
+    await call('PATCH', `${base()}/${unused.id}`, cookies.editor, { credit: 'Nadie la usa' });
+    expect(await contentVersion(deps, CITY)).toBe(before.version);
+    expect(cache.calls).toHaveLength(before.calls);
+
+    const res = await call('PATCH', `${base()}/${used.id}`, cookies.editor, {
+      credit: 'Ana Gómez',
+      altEs: 'La fachada al atardecer',
+    });
+
+    expect(res.status).toBe(200);
+    expect(await contentVersion(deps, CITY)).not.toBe(before.version);
+    expect(cache.calls.at(-1)).toEqual([`${CITY}:content`]);
   });
 
   it('refuses to delete an image in use', async () => {

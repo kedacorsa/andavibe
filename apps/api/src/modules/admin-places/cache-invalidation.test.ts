@@ -21,9 +21,11 @@ import {
 } from '../../../tests/helpers';
 import { type AppDeps, createApp } from '../../app';
 import { contentVersionKey } from '../../lib/content-version';
+import { MemoryWebCache } from '../../lib/web-cache';
 import { createSession } from '../../lib/sessions';
 
-// Task 12 of sprint 2: publishing invalidates the public cache in Redis (D-043).
+// Task 12 of sprint 2: publishing invalidates the public cache in Redis (D-043), and since
+// sprint 4 the page cache of the web (D-071).
 
 const CITY = 'test-cache-city';
 const OTHER = 'test-cache-other';
@@ -40,9 +42,10 @@ let csrf: CsrfPair;
 let cookie: string;
 let categoryId: string;
 let photoId: string;
+const webCache = new MemoryWebCache();
 
 beforeAll(async () => {
-  deps = createTestDeps();
+  deps = createTestDeps({ webCache });
   migrator = createMigrator();
   for (const slug of [CITY, OTHER]) await removeCityWithContent(migrator, slug);
   const cityId = await createEmptyCity(migrator, CITY, 'active');
@@ -180,5 +183,27 @@ describe('public cache after panel changes (D-043)', () => {
     await panel('POST', `/${(await readyDraft('Solo Aquí')).id}/publish`);
 
     expect((await read(`/v1/${OTHER}/places`)).cache).toBe('HIT');
+  });
+});
+
+describe('web page cache after panel changes (D-071)', () => {
+  it('expires the content of the city when a place is published, edited or archived', async () => {
+    const place = await readyDraft('Mirador Web');
+    webCache.calls.length = 0;
+
+    await panel('POST', `/${place.id}/publish`);
+    await panel('PATCH', `/${place.id}`, { isFree: true });
+    await panel('POST', `/${place.id}/archive`);
+
+    expect(webCache.calls).toEqual([[`${CITY}:content`], [`${CITY}:content`], [`${CITY}:content`]]);
+  });
+
+  it('leaves the web alone when only a draft changes', async () => {
+    const draft = await readyDraft('Borrador Web');
+    webCache.calls.length = 0;
+
+    await panel('PATCH', `/${draft.id}`, { isFree: true });
+
+    expect(webCache.calls).toEqual([]);
   });
 });

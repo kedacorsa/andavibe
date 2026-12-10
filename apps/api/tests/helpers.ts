@@ -6,6 +6,7 @@ import type { AppDeps } from '../src/app';
 import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
 import { MemoryMediaStore } from '../src/lib/cloudinary';
+import { MemoryWebCache } from '../src/lib/web-cache';
 import { MemoryMailer } from '../src/lib/mailer';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from '../src/lib/rate-limit';
 import { createRedis } from '../src/lib/redis';
@@ -39,6 +40,8 @@ export function testConfig(): Config {
     csrfSecret: 'test-only-csrf-secret-0123456789abcdef',
     totpKey: TEST_TOTP_KEY,
     webUrl: WEB_ORIGIN,
+    revalidateSecret: undefined,
+    webSigningSecret: undefined,
     adminUrl: ADMIN_ORIGIN,
     mail: {
       transport: 'memory',
@@ -60,6 +63,7 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     rateLimits: GENEROUS_LIMITS,
     mailer: new MemoryMailer(),
     media: new MemoryMediaStore(),
+    webCache: new MemoryWebCache(),
     ...overrides,
   };
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import { MAP_STYLE_URL } from '@andavibe/ui';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '../../lib/maplibre';
 import type { MapPoint } from '../places/location-map';
 
 interface Props {
-  token: string;
   /** Where the map opens when no stop has a location: the center of the city. */
   center: MapPoint;
   zoom: number;
@@ -32,33 +33,33 @@ function lineData(points: MapPoint[]) {
 }
 
 /**
- * The stops numbered in order, joined by straight lines (D-056). Mapbox loads only when
- * this component is shown, as in the place form.
+ * The stops numbered in order, joined by straight lines (D-056). MapLibre loads only when
+ * this component is shown, as in the place form (D-065).
  */
-export function RouteMap({ token, center, zoom, points, label }: Props) {
+export function RouteMap({ center, zoom, points, label }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  const map = useRef<import('mapbox-gl').Map | null>(null);
-  const markers = useRef<import('mapbox-gl').Marker[]>([]);
-  const lib = useRef<typeof import('mapbox-gl').default | null>(null);
+  const map = useRef<import('maplibre-gl').Map | null>(null);
+  const markers = useRef<import('maplibre-gl').Marker[]>([]);
+  const lib = useRef<typeof import('maplibre-gl') | null>(null);
   const latest = useRef(points);
   latest.current = points;
   const start = useRef({ center, zoom });
 
   function draw() {
     const current = map.current;
-    const mapboxgl = lib.current;
-    if (!current || !mapboxgl || !current.isStyleLoaded()) return;
+    const maplibregl = lib.current;
+    if (!current || !maplibregl || !current.isStyleLoaded()) return;
     const stops = latest.current;
     for (const marker of markers.current) marker.remove();
     markers.current = stops.map((point, index) => {
       const element = document.createElement('span');
       element.textContent = String(index + 1);
       element.className =
-        'flex h-7 w-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-white';
-      return new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(current);
+        'flex h-7 w-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-dark';
+      return new maplibregl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(current);
     });
-    const source = current.getSource<import('mapbox-gl').GeoJSONSource>(LINE);
-    if (source) source.setData(lineData(stops));
+    const source = current.getSource<import('maplibre-gl').GeoJSONSource>(LINE);
+    if (source) void source.setData(lineData(stops));
     else {
       current.addSource(LINE, { type: 'geojson', data: lineData(stops) });
       current.addLayer({
@@ -71,7 +72,7 @@ export function RouteMap({ token, center, zoom, points, label }: Props) {
     }
     const [first, ...rest] = stops;
     if (first) {
-      const bounds = new mapboxgl.LngLatBounds([first.lng, first.lat], [first.lng, first.lat]);
+      const bounds = new maplibregl.LngLatBounds([first.lng, first.lat], [first.lng, first.lat]);
       for (const point of rest) bounds.extend([point.lng, point.lat]);
       current.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
     }
@@ -79,17 +80,16 @@ export function RouteMap({ token, center, zoom, points, label }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void import('mapbox-gl').then(({ default: mapboxgl }) => {
+    void loadMapLibre().then((maplibregl) => {
       if (cancelled || !container.current) return;
-      lib.current = mapboxgl;
-      const created = new mapboxgl.Map({
-        accessToken: token,
+      lib.current = maplibregl;
+      const created = new maplibregl.Map({
         container: container.current,
-        style: 'mapbox://styles/mapbox/streets-v12',
+        style: MAP_STYLE_URL,
         center: [start.current.center.lng, start.current.center.lat],
         zoom: start.current.zoom,
       });
-      created.addControl(new mapboxgl.NavigationControl({ showCompass: false }));
+      created.addControl(new maplibregl.NavigationControl({ showCompass: false }));
       created.on('load', draw);
       map.current = created;
     });
@@ -100,8 +100,8 @@ export function RouteMap({ token, center, zoom, points, label }: Props) {
       map.current?.remove();
       map.current = null;
     };
-    // draw reads refs only, so the map is built once per token.
-  }, [token]);
+    // draw reads refs only, so the map is built once.
+  }, []);
 
   // A new order or a new stop redraws the numbers and the line.
   const key = JSON.stringify(points);

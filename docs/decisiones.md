@@ -22,6 +22,97 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-077. Tope en memoria para el endpoint de revalidación de la web
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `POST /api/revalidate` de la web acepta 30 llamadas por minuto por IP y responde 429 con `Retry-After` a partir de la 31. Cuenta todas las llamadas antes de revisar el secreto, con o sin secreto correcto. La IP es la primera de `x-forwarded-for`, que pone el proveedor de hosting. El contador vive en la memoria del servidor de la web (`src/lib/request-limit.ts`), con ventanas de un minuto, y borra las IPs vencidas cuando guarda mil.
+Motivo: La rutina de cierre pide tope en todo endpoint nuevo. La web no tiene Redis, y la API llama a este endpoint una vez por cambio publicado, muy por debajo de 30 por minuto. El tope frena a quien intente adivinar el secreto.
+Consecuencias: Cada instancia del servidor de la web cuenta por su lado. Basta contra un intento de adivinar el secreto, pero no es un tope compartido. Si el hosting que se elija en el sprint 7 no pone `x-forwarded-for`, hay que revisarlo. Actualizado `03-api.md`.
+
+## D-076. Portada de la ficha y estados de carga sin saltos
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El presupuesto de 2,5 segundos de `08-escalabilidad.md` se mide con el 4G lento de Lighthouse (celular simulado, 150 ms de ida y vuelta, 1,6 Mb/s). La meta no cambia. La portada de la ficha carga con `fetchpriority="high"` y precarga, con `srcset` y `sizes`, con `f_auto,q_auto`, y con su espacio reservado y un color de fondo mientras llega. Se agrega el ancho de 800 px, el que pide un celular de 412 px a densidad 1,75; antes bajaba el de 960. `@andavibe/shared/locales` exporta solo las constantes de idioma, y la navegación de la web la usa en vez del índice del paquete, que metía todos los esquemas de Zod en el JavaScript de cada página. Los estados de carga ocupan al menos una pantalla (`min-h-[100svh]`).
+Motivo: Muchos visitantes van a usar AndaVibe en la calle, con señal regular. Con la API lenta, el esqueleto de carga dejaba el pie de página a la vista y este bajaba al llegar la página: CLS de 0,163 en la primera visita al inicio y a la lista.
+Consecuencias: Medido con el build de producción y fotos de prueba de la nube `demo`. La ficha pasó de 3,2–3,8 s a 2,9–3,2 s, y bajó 34 KB de JavaScript y 17 KB de foto. No llega a 2,5 s, y el peso de la foto ya no es lo que frena: con una portada de 15 KB da 2,9–3,0 s, y sin las demás fotos de la página, 3,1 s. Lo que frena es abrir la conexión con un segundo dominio (`res.cloudinary.com`) en 4G lento. Se probaron `preconnect` y `dns-prefetch` a `res.cloudinary.com` en el `<head>` del layout: la ficha dio 3,1 s en las tres corridas, sin mejora, porque la precarga de la portada ya abre esa conexión al mismo tiempo. No se dejaron. En una prueba que sirvió las fotos desde el dominio de la web, el LCP bajó a 1,1 s. El sprint 4 cierra con el presupuesto como pendiente, y servir las fotos desde un dominio de AndaVibe queda como decisión del sprint 7 (tarea 14 de `09-backlog.md`). El CLS de la primera visita quedó en 0, medido con la API retrasada 1,5 s, y los recorridos lo vigilan.
+
+## D-075. La caché sigue a las fotos editadas
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Editar el crédito, la licencia, la fuente, el tipo o el texto alternativo de una foto que usa algún lugar o ruta sube la versión de contenido de su ciudad en Redis y expira `{city}:content` en la web, después de guardar, como publicar un lugar (D-071). Una foto que nadie usa no invalida nada.
+Motivo: Las fichas muestran el crédito y el texto alternativo, y un crédito equivocado no puede seguir publicado hasta que venza la caché. Con etiquetas por ciudad no hace falta buscar qué fichas usan la foto.
+Consecuencias: Reemplaza la nota de D-071 sobre las fotos. Actualizado `03-api.md`.
+
+## D-074. Lecturas firmadas del servidor de la web
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El servidor de la web firma cada lectura a la API con el encabezado `x-andavibe-web`: un HMAC-SHA256 del método y la ruta con su consulta, hecho con `WEB_SIGNING_SECRET`, que comparten la API y la web y que nunca llega al navegador. La API lo verifica en tiempo constante y, si coincide, no descuenta esa lectura del tope público por IP. Solo vale para `GET` y `HEAD`. Una firma de otra ruta, otra consulta, otro método u otro secreto cuenta como una petición más. Sin secreto, nada se salta el tope. En producción la API exige el secreto, de 32 caracteres o más. La firma vive en `@andavibe/shared/web-signature`, solo para Node.
+Motivo: Todas las páginas que ve el público las pide el mismo servidor, desde una sola IP. Con el tope de 120 por minuto por IP, una caché fría o un pico de visitas bloqueaban a la propia web. La firma no lleva marca de tiempo porque Next usa los encabezados en la llave de su caché de datos: una firma distinta en cada petición nunca acertaría. A cambio, una firma capturada solo abre esa misma URL, que es una lectura pública.
+Consecuencias: Los `.env.example` de `api` y `web` y el job `e2e` de CI traen un secreto de desarrollo que solo sirve en local (D-016). La búsqueda sigue saliendo del navegador (D-072), con el tope por visitante. Actualizado `03-api.md`.
+
+## D-073. Recorridos de la web y espera de la primera carga
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Los recorridos de la web viven en `apps/web/e2e`, con su propia configuración de Playwright, y corren en escritorio (Desktop Chrome) y en celular (Pixel 7). Recorren el inicio, la lista de lugares filtrada y la ficha, en español e inglés, y pasan cada página por axe. También comprueban que el mapa de la ficha no descarga nada hasta abrirlo y que una ficha que no existe responde 404. `pnpm e2e` corre los del admin y los de la web uno detrás del otro, nunca a la vez, porque comparten la API. Para la primera compilación de `next dev`, solo la primera comprobación después de llegar a una página nueva espera hasta 45 segundos (`FIRST_LOAD`, en `e2e/first-load.ts` de cada app). El resto conserva los 5 segundos por defecto. Los estados de carga (`loading.tsx`) del inicio y de la lista de lugares van en grupos de rutas, `(home)` y `places/(list)`, para que no envuelvan la ficha.
+Motivo: Subir todos los tiempos de espera escondería esperas reales. La espera larga solo hace falta la primera vez que se compila cada página. Un `loading.tsx` por encima de la ficha hace que Next empiece a enviar la respuesta antes de saber si el lugar existe, y entonces una ficha inexistente responde 200 con `noindex` en vez de 404.
+Consecuencias: El job `e2e` de CI instala Chromium una vez y corre los dos grupos de recorridos con el build de producción de cada app. axe encontró cuatro fallas que quedaron corregidas: el nombre del enlace de la marca no empezaba por el texto visible, faltaba un `h2` antes de las tarjetas de la lista, el carrusel de fotos en celular no se alcanzaba con teclado y había dos regiones con el mismo nombre. El recorrido en celular encontró otra: un texto `sr-only` del carrusel ensanchaba la ficha 16 px. Actualizado `06-convenciones.md`.
+
+## D-072. Búsqueda desde el navegador y parecido de palabra en 0,45
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: La página de búsqueda de la web pide `/v1/{city}/search` desde el navegador del visitante y no desde el servidor de la web, y valida la respuesta con el esquema compartido. La búsqueda de la API baja el umbral de parecido de palabra de `pg_trgm` de 0,6 (el valor por defecto) a 0,45, solo dentro de su transacción (`set_config` local). En el navegador, `packages/shared` apaga la aceleración de Zod que prueba `new Function` antes de crear sus esquemas (`jitless`). La API la conserva.
+Motivo: Desde el servidor de la web, todas las búsquedas saldrían de la misma IP y agotarían el tope de 30 por minuto entre todos los visitantes. Desde el navegador, el tope cuenta por visitante. Con 0,6, una letra de menos en una palabra corta no encontraba nada: `ermta` tiene 0,5 de parecido con `La Ermita`. Con 0,45 sí la encuentra, y en los datos de Cali no aparecieron resultados de más. La prueba de Zod dejaba una violación de la CSP (control 18) en la consola de cada página que valida, aunque Zod la atrapa y sigue igual.
+Consecuencias: `CORS_ORIGINS` de la API debe incluir el dominio de la web. La CSP de la web ya permite la API en `connect-src`. El panel también deja de reportar esa violación de la CSP.
+
+## D-071. Revalidación de la web por etiquetas de ciudad
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Las lecturas de la web a la API llevan una de tres etiquetas por ciudad: `{city}:content` (lugares y rutas, en listas y fichas), `{city}:catalogs` (categorías y zonas) y `{city}:city` (configuración y tema). Las etiquetas se arman con `cacheTag` de `packages/shared`, igual en las dos apps. Después de guardar un cambio público, la API llama a `POST {web}/api/revalidate` con `Authorization: Bearer REVALIDATE_SECRET` y las etiquetas que el cambio toca: publicar, despublicar, archivar o editar un lugar o una ruta publicados expira `content`; una categoría expira `content` y `catalogs` de todas las ciudades; una zona, `catalogs`; los ajustes o el estado de la ciudad, `city`. La web valida el cuerpo con el esquema compartido y expira cada etiqueta con `revalidateTag(tag, { expire: 0 })`, así la siguiente visita ya ve el cambio. La llamada tiene un tope de 3 segundos y, si falla, solo queda en el log: las páginas siguen su tiempo de caché. Sin secreto, el endpoint responde 401 a todo; la API exige el secreto en producción.
+Motivo: Es la misma idea de la versión de contenido en Redis (D-043): un cambio publicado deja atrás todo el contenido de su ciudad. Etiquetas por lugar obligarían a rastrear qué páginas muestran cada cosa (cercanos, rutas que lo incluyen, tarjetas del inicio) y es fácil que se escape una. Con 30 lugares en el piloto, regenerar las páginas de una ciudad cuesta poco.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. Los `.env.example` de `api` y `web` traen un secreto de desarrollo que solo sirve en local (D-016). Editar el crédito o el texto alternativo de una foto todavía no invalidaba ninguna caché; lo resuelve D-075.
+
+## D-070. Diseño de la web pública y fotos de prueba
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: La web sigue la propuesta visual aprobada al iniciar el sprint 4. En celular lleva una barra inferior fija con Inicio, Lugares, Mapa y Rutas. En escritorio la navegación va arriba. El selector de idioma resalta el idioma actual. En el inicio de escritorio, rutas y escapadas llevan tarjetas con imagen a la altura de los icónicos. En la ficha, Guardar, Ya fui y Compartir llevan texto, y "Cerca de aquí" son tarjetas pequeñas con foto. El bloque de agenda del inicio dice que llega pronto, y en el sprint 6 muestra eventos reales. Mientras no haya fotos reales, el seed usa imágenes de prueba cuyo crédito dice "Imagen de prueba" y cuyo texto alternativo lo repite, en los dos idiomas. El contenido real las reemplaza (`10-contenido.md`).
+Motivo: Es el primer sprint que ve el público. Medir el presupuesto de imágenes de `08-escalabilidad.md` necesita fotos de verdad, y marcarlas evita que una imagen de prueba se confunda con contenido.
+Consecuencias: Actualizado `04-pantallas.md`. Antes del lanzamiento no puede quedar ninguna imagen de prueba publicada; lo revisa la carga de contenido real del sprint 7.
+
+## D-069. Lighthouse y axe para el presupuesto y la accesibilidad
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Se agregan como dependencias de desarrollo de `apps/web` `lighthouse` (Apache-2.0), para medir la ficha con celular simulado contra el presupuesto de `08-escalabilidad.md`, y `@axe-core/playwright` (MPL-2.0), para revisar contraste, teclado y texto alternativo dentro de los recorridos de Playwright.
+Motivo: Dos criterios del sprint 4 piden la carga en celular simulado y cero errores de contraste. Medirlos a ojo no deja evidencia repetible.
+Consecuencias: No llegan al paquete compilado. Lighthouse exige Node 22.19 o más, y `.nvmrc` ya lo cumple. Lighthouse queda en la 13.6.0: la 13.8.0 y sus dependencias salieron el mismo día y no cumplen `minimumReleaseAge`, que no se relaja por esto.
+
+## D-068. Contraste del tema: texto oscuro sobre verde y naranja
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Sobre el primario y el llamado a la acción, el texto va en el color oscuro del tema, nunca en blanco. El primario y el acento nunca se usan como color de texto sobre el fondo claro. Una prueba de `packages/ui` calcula el contraste WCAG de cada par permitido para cualquier tema y exige 4,5:1. Con Verde Pacífico, el oscuro sobre el primario da 4,93:1 y sobre el llamado a la acción 5,36:1. El blanco sobre esos mismos colores daba 3,08 y 2,84, y el verde y el acento sobre el fondo, 2,89 y 1,65.
+Motivo: "Sin errores de contraste" es criterio del sprint 4. Un tema nuevo de otra ciudad debe fallar en la prueba, no en producción.
+Consecuencias: Los números de las paradas del mapa de rutas del admin pasan a texto oscuro. Si un tema no cumple, el tema se corrige: el esquema no cambia.
+
+## D-067. Búsqueda pública sobre lugares y rutas
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: `GET /v1/{city}/search?q=` se construye en el sprint 4 y no en el 1, como sugería `03-api.md`. Busca por nombre en lugares, escapadas y rutas publicados, en el idioma pedido y en el de la ciudad, con `pg_trgm`: coincidencia por parte del nombre o por parecido de palabra, que tolera tildes y errores pequeños. Las paradas solo salen si están publicadas, como en su ficha. Los eventos se suman en el sprint 6. Lleva el tope de 30 por minuto por IP y no pasa por Redis: cada consulta es distinta.
+Motivo: El endpoint estaba en el contrato desde el sprint 1, pero ningún sprint lo tenía como tarea, y la búsqueda de la web lo necesita.
+Consecuencias: Una migración agrega el índice trigram sobre `route_translations.name`. Actualizado `03-api.md`.
+
+## D-066. Web con next-intl y Tailwind 4
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: `apps/web` usa `next-intl` (MIT) para las rutas por idioma con segmentos traducidos (`/es/cali/lugares` y `/en/cali/places`), los mensajes, el cambio de idioma que conserva la página y los enlaces `hreflang`. Para los estilos usa Tailwind CSS 4 con `@tailwindcss/postcss`, igual que el admin (D-040), con los colores y las fuentes de los tokens de `packages/ui`.
+Motivo: La web necesita dos idiomas con rutas traducidas, cosa que el admin no tiene. Escribir eso a mano es más código para mantener que la librería. Tailwind ya está probado en el admin.
+Consecuencias: Se cierra la decisión abierta de la librería de i18n de la web. `next-intl` trae `@swc/core` y `@parcel/watcher` para su extractor de mensajes, que la web no usa. Los dos traen binarios ya compilados, así que sus scripts de instalación quedan bloqueados en `allowBuilds`, como `esbuild`. En `next-intl` 4.17, `setRequestLocale` y `requestLocale` están obsoletos: el idioma de cada petición sale de `next/root-params`, que Next.js 16 trae activo, porque `[locale]` es el segmento raíz de la web.
+
+## D-065. Mapas con MapLibre y OpenFreeMap
+Fecha: 2026-12-09
+Estado: Vigente
+Decisión: Los mapas de la web y del admin usan MapLibre GL JS (`maplibre-gl`, BSD de 3 cláusulas) con el estilo Liberty de OpenFreeMap, `https://tiles.openfreemap.org/styles/liberty`. No hay token ni cuenta. Se quitan `mapbox-gl` y `NEXT_PUBLIC_MAPBOX_TOKEN`. El mapa sigue cargándose solo cuando se abre o aparece en pantalla. Créditos: el mapa muestra siempre la atribución del estilo, "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", con sus enlaces. MapLibre la pone sola desde la fuente de teselas y no se oculta. El navegador habla con `tiles.openfreemap.org`, que la CSP permite en `connect-src` e `img-src`. MapLibre necesita `worker-src 'self' blob:`. MapLibre 6 arranca su worker desde un archivo junto a su módulo, que el empaquetador no copia: cada app le indica su dirección con `setWorkerUrl` y `new URL(..., import.meta.url)`.
+Motivo: El token de Mapbox no se podía restringir por dominio sin poner una tarjeta, y el control 1 lo exige. OpenFreeMap es gratis, no pone límite de vistas y permite uso comercial (condiciones consultadas el 2026-12-09). Sus condiciones de descargas grandes (3.000 teselas, 4 peticiones en paralelo y User-Agent propio) aplican a descargas sin conexión, que el piloto no hace. Se presta "tal como está", sin SLA y sostenido por donaciones.
+Consecuencias: Se cierra la tarea 13 del sprint 7 y el pendiente del control 1. Si OpenFreeMap falla o deja de servir, la salida es MapTiler pago o servir las teselas propias con el código abierto de OpenFreeMap, cambiando solo la URL del estilo. Actualizados `01-arquitectura.md`, `04-pantallas.md`, `08-escalabilidad.md`, `07-seguridad.md` y `09-backlog.md`.
+
 ## D-061. Una rama por sprint
 Fecha: 2026-11-25
 Estado: Vigente
@@ -542,7 +633,7 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
-| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | |
+| Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | D-066 |
 | Herramienta de analítica web | Sprint 5 | |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |

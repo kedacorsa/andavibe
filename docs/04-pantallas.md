@@ -39,9 +39,9 @@ Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas
 
 | Pantalla | Contenido, en orden | Caché |
 | --- | --- | --- |
-| Inicio | 1. Lugares icónicos. 2. Agenda: "qué hay para parcharse" esta semana. 3. Rutas temáticas. 4. Escapadas | 10 minutos |
+| Inicio | 1. Lugares icónicos. 2. Agenda: "qué hay para parcharse" esta semana; hasta el sprint 6, un bloque que dice que llega pronto. 3. Rutas temáticas. 4. Escapadas. En escritorio, rutas y escapadas llevan tarjetas con imagen a la altura de los icónicos (D-070) | 10 minutos |
 | Lugares | Filtros por categoría, zona, gratis e icónico. Tarjetas con foto, nombre y resumen. Cambio a vista de mapa | 10 minutos |
-| Ficha de lugar | Galería, nombre, resumen, por qué ir, cómo llegar, horario, costo, mejor momento, tiempo de visita, tip de seguridad, mapa pequeño, botón "cómo llegar", guardar, "ya fui", compartir, rutas que lo incluyen, lugares cercanos | 1 hora, e invalidación al editar |
+| Ficha de lugar | Galería, nombre, resumen, por qué ir, cómo llegar, horario, costo, mejor momento, tiempo de visita, tip de seguridad, mapa pequeño, botón "cómo llegar", guardar, "ya fui", compartir (los tres con texto), rutas que lo incluyen, lugares cercanos en tarjetas pequeñas con foto | 1 hora, e invalidación al editar |
 | Rutas | Tarjetas con portada, duración, modo y número de paradas | 1 hora |
 | Detalle de ruta | Portada, descripción, mapa con el trazado, paradas numeradas con nota y enlace a su ficha | 1 hora |
 | Escapadas | Tarjetas con tiempo desde la ciudad | 1 hora |
@@ -50,16 +50,18 @@ Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas
 | Detalle de evento | Título, fecha, lugar, precio, descripción, enlace a la fuente, mapa si tiene ubicación | 5 minutos |
 | Publica tu evento | Formulario con captcha. Avisa que pasa por revisión | Sin caché |
 | Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | Datos 10 minutos |
+| Buscar | Campo de búsqueda y resultados de lugares, escapadas y rutas con foto, nombre y tipo; avisos de escribir al menos 2 letras, sin resultados y demasiadas búsquedas. Los resultados los pide el navegador del visitante (D-072) y la página no se indexa | Sin caché |
 | Guardados | Favoritos y "ya fui". Requiere sesión | Sin caché |
 
 ### Reglas de la web
 
 - Todo funciona sin cuenta. La cuenta solo agrega guardar, "ya fui" y alertas.
 - Las páginas de contenido se generan en el servidor y se guardan en caché. Lo personal (si un lugar está guardado) se carga después, en el navegador.
-- El mapa de Mapbox se carga solo cuando el usuario lo abre o llega a él.
+- El mapa (MapLibre con OpenFreeMap, D-065) se carga solo cuando el usuario lo abre o llega a él, y muestra siempre los créditos de OpenFreeMap, OpenMapTiles y OpenStreetMap.
 - Cada página de contenido lleva título, descripción, `hreflang` entre `es` y `en`, datos estructurados y Open Graph.
 - Un sitemap por ciudad e idioma.
-- Diseño pensado primero para celular.
+- Diseño pensado primero para celular. En celular, una barra inferior fija con Inicio, Lugares, Mapa y Rutas; en escritorio, la navegación va arriba. El selector de idioma resalta el idioma actual (D-070).
+- Contraste del tema: sobre el primario y el llamado a la acción el texto va en el color oscuro; el primario y el acento nunca son color de texto sobre el fondo claro (D-068).
 - Accesible: contraste suficiente, navegación con teclado, texto alternativo en toda imagen.
 - Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto.
 
@@ -120,7 +122,7 @@ Un editor que no programa debe poder crear y publicar un lugar completo sin ayud
 
 ### Formulario de lugar
 
-`/{city}/lugares/nuevo` muestra el formulario vacío; el primer "Guardar borrador" crea el lugar con solo el nombre en español y lleva a `/{city}/lugares/{id}`, donde se retoma. Las fotos se agregan después de ese primer guardado: se eligen de la biblioteca de la ciudad o se suben con crédito, licencia y tipo, y la primera queda de portada. La lista "Falta para publicar" se calcula con lo que hay en pantalla, guardado o no, con la misma regla de la API, y cada pendiente enlaza a su campo. "Publicar" guarda primero y luego publica; con pendientes, lleva a la lista en vez de llamar a la API. La vista previa muestra la ficha en los dos idiomas con lo que hay en pantalla. Sin `NEXT_PUBLIC_MAPBOX_TOKEN` no hay mapa y las coordenadas se escriben; sin `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` las fotos se ven como un recuadro con su crédito.
+`/{city}/lugares/nuevo` muestra el formulario vacío; el primer "Guardar borrador" crea el lugar con solo el nombre en español y lleva a `/{city}/lugares/{id}`, donde se retoma. Las fotos se agregan después de ese primer guardado: se eligen de la biblioteca de la ciudad o se suben con crédito, licencia y tipo, y la primera queda de portada. La lista "Falta para publicar" se calcula con lo que hay en pantalla, guardado o no, con la misma regla de la API, y cada pendiente enlaza a su campo. "Publicar" guarda primero y luego publica; con pendientes, lleva a la lista en vez de llamar a la API. La vista previa muestra la ficha en los dos idiomas con lo que hay en pantalla. El mapa de MapLibre no necesita token; las coordenadas también se pueden escribir a mano. Sin `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` las fotos se ven como un recuadro con su crédito.
 
 ### Tablero
 

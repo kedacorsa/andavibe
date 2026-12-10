@@ -96,7 +96,7 @@ jobs:
       DATABASE_URL: postgres://andavibe_app:app_dev@localhost:5432/andavibe
       DB_POOL_MAX: '5'
       REDIS_URL: redis://localhost:6379
-      CORS_ORIGINS: http://localhost:3001
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
       TRUST_PROXY: '0'
       SESSION_COOKIE_NAME: av_session
       CSRF_SECRET: development-only-csrf-secret-for-localhost
@@ -106,6 +106,12 @@ jobs:
       MAIL_FROM: AndaVibe <no-reply@andavibe.test>
       MEDIA_TRANSPORT: memory
       NEXT_PUBLIC_API_URL: http://localhost:4000
+      # The web (D-073): server-side reads, its address for SEO and photos from the demo cloud.
+      API_URL: http://localhost:4000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: demo
+      REVALIDATE_SECRET: development-only-revalidate-secret-for-localhost
+      WEB_SIGNING_SECRET: development-only-web-signing-secret-for-localhost
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -140,5 +146,7 @@ jobs:
           path: |
             apps/admin/playwright-report/
             apps/admin/test-results/
+            apps/web/playwright-report/
+            apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 7

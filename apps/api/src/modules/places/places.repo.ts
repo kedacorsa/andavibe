@@ -62,6 +62,7 @@ export async function listPublishedPlaces(
       location: places.location,
       isIconic: places.isIconic,
       isFree: places.isFree,
+      travelMinutes: places.travelMinutes,
       publishedMs,
       distance,
       category: categories.slug,

@@ -116,7 +116,7 @@ Aprobado en el sprint 0. Lo carga el seed de desarrollo (`packages/db/seeds/data
 
 Las escapadas no llevan zona.
 
-**Lugares de ejemplo del seed** (solo desarrollo, con medio de prueba): Cristo Rey (`viewpoint`, oeste), Museo La Tertulia (`museum`, oeste), La Ermita (`heritage`, centro), San Antonio (`neighborhood`, oeste) y Galería Alameda (`market`, centro).
+**Contenido de ejemplo del seed** (solo desarrollo): los lugares Cristo Rey (`viewpoint`, oeste), Museo La Tertulia (`museum`, oeste), La Ermita (`heritage`, centro), San Antonio (`neighborhood`, oeste) y Galería Alameda (`market`, centro); las escapadas Lago Calima y La Cumbre, y la ruta "Cali en un día" con tres paradas. Las fotos son imágenes de prueba de la nube pública `demo` de Cloudinary: el crédito empieza por "Imagen de prueba" y el texto alternativo lo dice (D-070). Correr `pnpm db:seed` sobre una base que ya tiene Cali agrega lo que falte y cambia solo las fotos de prueba viejas; no toca lo editado.
 
 ### 30 lugares (borrador)
 

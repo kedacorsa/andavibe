@@ -9,8 +9,10 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./locales": "./src/constants/locales.ts",
     "./totp": "./src/node/totp.ts",
-    "./secret-box": "./src/node/secret-box.ts"
+    "./secret-box": "./src/node/secret-box.ts",
+    "./web-signature": "./src/node/web-signature.ts"
   },
   "scripts": {
     "lint": "eslint .",

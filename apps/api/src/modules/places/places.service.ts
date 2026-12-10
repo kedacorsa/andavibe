@@ -60,6 +60,7 @@ export async function listPlaces(
         location: row.location,
         isIconic: row.isIconic,
         isFree: row.isFree,
+        travelMinutes: row.travelMinutes,
         cover: toMediaOutput(row, locale),
         ...(query.near && row.distance !== null
           ? { distanceMeters: Math.round(row.distance) }

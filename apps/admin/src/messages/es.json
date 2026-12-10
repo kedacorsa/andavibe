@@ -131,7 +131,6 @@
     "summaryHint": "Máximo 160 caracteres. Sirve de descripción en Google.",
     "location": "Ubicación",
     "locationHint": "Arrastra el pin o haz clic en el mapa. También puedes escribir las coordenadas.",
-    "noMap": "El mapa no está disponible. Escribe la latitud y la longitud.",
     "lat": "Latitud",
     "lng": "Longitud",
     "locationInvalid": "Escribe latitud y longitud válidas, o deja las dos vacías.",
@@ -314,7 +313,6 @@
       "stop": "Parada"
     },
     "map": "Mapa de la ruta",
-    "noMap": "El mapa no está disponible. El orden de la lista es el orden de la ruta.",
     "noLocation": "Sin ubicación: no sale en el mapa.",
     "published": "La ruta quedó publicada.",
     "confirmUnpublish": "¿Despublicar esta ruta? Dejará de verse en el sitio.",

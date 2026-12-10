@@ -1,0 +1,1 @@
+CREATE INDEX "route_translations_name_trgm_idx" ON "route_translations" USING gin ("name" gin_trgm_ops);

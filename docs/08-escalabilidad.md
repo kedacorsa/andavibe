@@ -16,7 +16,7 @@ AndaVibe es casi todo lectura. No se cae si la mayoría de las visitas se respon
 | Caché | Redis para respuestas públicas frecuentes y resolución de ciudad | Repetir la misma consulta mil veces |
 | Trabajo pesado | Cola para extracción de agenda, correos y conteo de interacciones | Que una tarea lenta frene a los visitantes |
 | Imágenes | Cloudinary por CDN, con tamaños y formato automáticos | Páginas pesadas |
-| Mapas | Mapbox se carga solo cuando se abre el mapa | Consumo de mapas que nadie vio |
+| Mapas | MapLibre se carga solo cuando se abre el mapa (D-065) | Descargar un mapa que nadie vio |
 | Límites | Tope de peticiones, paginación y tiempos máximos | Que un bot o un abuso tumbe el servicio |
 
 ## Reglas de caché
@@ -35,6 +35,8 @@ AndaVibe es casi todo lectura. No se cae si la mayoría de las visitas se respon
 Toda clave de caché empieza por la ciudad y el idioma: `cali:es:place:cristo-rey`. Así dos ciudades nunca comparten una entrada.
 
 Lugares y rutas, en listas y fichas, llevan además la versión de contenido de la ciudad: `cali:es:c7:place:cristo-rey`. Publicar, despublicar, archivar o editar algo publicado sube `cali:content-version` con un `INCR`, y las claves con la versión anterior dejan de leerse y vencen por su TTL. Si Redis no responde al leer la versión, la petición va a la base sin caché: nunca se sirve una entrada que podría estar vieja (D-043).
+
+Las páginas de la web siguen la misma regla con etiquetas por ciudad: `cali:content`, `cali:catalogs` y `cali:city`. La API las expira llamando a la web después de guardar, así que un cambio publicado se ve en la siguiente visita (D-071).
 
 ## Reglas de la API
 
@@ -74,6 +76,8 @@ Hasta el sprint 6 los correos se envían sin cola, con un tiempo máximo y sin b
 | Respuesta de la API desde caché | Menos de 100 milisegundos en el percentil 95 |
 | Respuesta de la API sin caché | Menos de 400 milisegundos en el percentil 95 |
 | Peso de imágenes en una ficha | Tamaños adaptados; ninguna por encima de 300 KB |
+
+La carga del contenido principal se mide con Lighthouse, celular simulado y su 4G lento (150 ms de ida y vuelta, 1,6 Mb/s), sobre el build de producción. La última medición y lo que falta para llegar están en D-076.
 
 ## Prueba de carga
 
