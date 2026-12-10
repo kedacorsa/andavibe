@@ -1,10 +1,117 @@
 {
   "metadata": {
     "title": "AndaVibe",
-    "description": "A guide to spots, routes, getaways and cultural events, city by city."
+    "description": "A city guide to places, routes, getaways and cultural events.",
+    "cityTitle": "Things to do in {city} | AndaVibe",
+    "cityDescription": "Iconic places, routes and getaways in {city}, told the way a friend would.",
+    "placeTitle": "{name} in {city} | AndaVibe"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "home": "Home",
+    "places": "Places",
+    "routes": "Routes",
+    "getaways": "Getaways",
+    "map": "Map",
+    "search": "Search",
+    "brandHome": "AndaVibe, {city} home",
+    "breadcrumb": "Breadcrumb"
+  },
+  "language": {
+    "label": "Language",
+    "current": "Current language: {name}",
+    "switchTo": "View in {name}",
+    "names": {
+      "es": "Español",
+      "en": "English"
+    },
+    "short": {
+      "es": "ES",
+      "en": "EN"
+    }
   },
   "home": {
-    "title": "AndaVibe",
-    "status": "We are putting together the guide to your city. Check back soon."
+    "eyebrow": "{city}, Colombia",
+    "title": "What's there to do in {city}?",
+    "lead": "Places, routes and getaways, told the way a local friend would.",
+    "searchLabel": "Search {city}",
+    "searchPlaceholder": "Find a place or a route",
+    "searchSubmit": "Search",
+    "iconic": "The icons",
+    "seeAll": "See all",
+    "agenda": "What's on",
+    "agendaSoon": "The events calendar is coming soon. Meanwhile, plan your day with a route.",
+    "routes": "Routes",
+    "getaways": "Getaways",
+    "emptyIconic": "No iconic places published yet.",
+    "emptyRoutes": "No routes published yet.",
+    "emptyGetaways": "No getaways published yet."
+  },
+  "card": {
+    "free": "Free",
+    "stops": "{count, plural, one {# stop} other {# stops}}",
+    "modes": {
+      "walk": "On foot",
+      "car": "By car",
+      "mixed": "On foot and by car"
+    },
+    "fromCity": "{time} from {city}",
+    "away": "{distance} away"
+  },
+  "time": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "kilometers": "{km} km",
+    "meters": "{meters} m"
+  },
+  "place": {
+    "iconic": "Iconic",
+    "gallery": "Photos of {name}",
+    "photoCount": "{index} / {total}",
+    "photoOf": "Photo {index} of {total}",
+    "credit": "Photo: {credit}",
+    "whyGo": "Why go",
+    "howToGet": "Getting there",
+    "whatToDo": "What to do",
+    "tip": "Tip:",
+    "facts": "Good to know",
+    "hours": "Hours",
+    "cost": "Cost",
+    "bestTime": "Best time",
+    "visit": "Time to visit",
+    "travel": "Travel time",
+    "address": "Address",
+    "website": "Website",
+    "directions": "Directions",
+    "directionsLabel": "Directions to {name}, on Google Maps",
+    "save": "Save",
+    "beenThere": "Been there",
+    "share": "Share",
+    "copied": "Link copied",
+    "actions": "Actions",
+    "showMap": "Show on map",
+    "mapLabel": "Map of {name}",
+    "routesWith": "Routes that include it",
+    "nearby": "Nearby",
+    "fallback": "This page is not translated yet; you are seeing it in its original language."
+  },
+  "map": {
+    "loading": "Loading the map…",
+    "error": "The map did not load. Check your connection and try again."
+  },
+  "state": {
+    "loading": "Loading…",
+    "errorTitle": "Something went wrong",
+    "errorText": "We could not load this page. Try again in a moment.",
+    "retry": "Try again",
+    "notFoundTitle": "We can't find this page",
+    "notFoundText": "The link may be mistyped, or the place is no longer published.",
+    "backHome": "Back to home"
+  },
+  "footer": {
+    "about": "AndaVibe is an independent guide to {city}, edited with care and no paid placements.",
+    "testImages": "Some images are placeholders and will be replaced by real photos."
   }
 }

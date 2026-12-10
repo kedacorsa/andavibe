@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messages } from './messages';
+import { messages } from '../i18n/messages';
 
 function keysOf(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -11,5 +11,11 @@ function keysOf(value: unknown, prefix = ''): string[] {
 describe('messages', () => {
   it('has the same keys in Spanish and English', () => {
     expect(keysOf(messages.en).sort()).toEqual(keysOf(messages.es).sort());
+  });
+
+  it('has no empty text', () => {
+    for (const locale of [messages.es, messages.en]) {
+      expect(JSON.stringify(locale)).not.toMatch(/:\s*""/);
+    }
   });
 });

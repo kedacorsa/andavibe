@@ -70,6 +70,11 @@ export type PlacesQuery = z.output<typeof placesQuerySchema>;
 
 // Outputs
 
+/** `{ "data": ... }`, the success envelope of every answer (docs/03-api.md). */
+export function dataEnvelope<T extends z.ZodType>(schema: T) {
+  return z.object({ data: schema });
+}
+
 const pointSchema = z.object({ lat: z.number(), lng: z.number() });
 
 export const mediaOutputSchema = z.object({

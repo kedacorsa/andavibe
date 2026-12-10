@@ -1,10 +1,117 @@
 {
   "metadata": {
     "title": "AndaVibe",
-    "description": "Guía de parches, rutas, escapadas y agenda cultural por ciudad."
+    "description": "Guía de parches, rutas, escapadas y agenda cultural por ciudad.",
+    "cityTitle": "Qué hacer en {city} | AndaVibe",
+    "cityDescription": "Lugares icónicos, rutas y escapadas de {city}, contados como te los contaría un amigo.",
+    "placeTitle": "{name} en {city} | AndaVibe"
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "skip": "Saltar al contenido",
+    "home": "Inicio",
+    "places": "Lugares",
+    "routes": "Rutas",
+    "getaways": "Escapadas",
+    "map": "Mapa",
+    "search": "Buscar",
+    "brandHome": "AndaVibe, inicio de {city}",
+    "breadcrumb": "Ruta de navegación"
+  },
+  "language": {
+    "label": "Idioma",
+    "current": "Idioma actual: {name}",
+    "switchTo": "Ver en {name}",
+    "names": {
+      "es": "Español",
+      "en": "English"
+    },
+    "short": {
+      "es": "ES",
+      "en": "EN"
+    }
   },
   "home": {
-    "title": "AndaVibe",
-    "status": "Estamos armando la guía de parches de tu ciudad. Vuelve pronto."
+    "eyebrow": "{city}, Colombia",
+    "title": "¿Qué hay pa' hacer en {city}?",
+    "lead": "Lugares, rutas y escapadas contados como te los contaría un amigo caleño.",
+    "searchLabel": "Buscar en {city}",
+    "searchPlaceholder": "Busca un lugar o una ruta",
+    "searchSubmit": "Buscar",
+    "iconic": "Los icónicos",
+    "seeAll": "Ver todos",
+    "agenda": "Qué hay pa' parcharse",
+    "agendaSoon": "La agenda cultural llega pronto. Mientras tanto, arma el plan con una ruta.",
+    "routes": "Rutas",
+    "getaways": "Escapadas",
+    "emptyIconic": "Todavía no hay lugares icónicos publicados.",
+    "emptyRoutes": "Todavía no hay rutas publicadas.",
+    "emptyGetaways": "Todavía no hay escapadas publicadas."
+  },
+  "card": {
+    "free": "Gratis",
+    "stops": "{count, plural, one {# parada} other {# paradas}}",
+    "modes": {
+      "walk": "A pie",
+      "car": "En carro",
+      "mixed": "A pie y en carro"
+    },
+    "fromCity": "{time} desde {city}",
+    "away": "a {distance}"
+  },
+  "time": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "kilometers": "{km} km",
+    "meters": "{meters} m"
+  },
+  "place": {
+    "iconic": "Icónico",
+    "gallery": "Fotos de {name}",
+    "photoCount": "{index} / {total}",
+    "photoOf": "Foto {index} de {total}",
+    "credit": "Foto: {credit}",
+    "whyGo": "Por qué ir",
+    "howToGet": "Cómo llegar",
+    "whatToDo": "Qué hacer",
+    "tip": "Tip:",
+    "facts": "Datos útiles",
+    "hours": "Horario",
+    "cost": "Costo",
+    "bestTime": "Mejor momento",
+    "visit": "Tiempo de visita",
+    "travel": "Tiempo de viaje",
+    "address": "Dirección",
+    "website": "Sitio web",
+    "directions": "Cómo llegar",
+    "directionsLabel": "Cómo llegar a {name}, en Google Maps",
+    "save": "Guardar",
+    "beenThere": "Ya fui",
+    "share": "Compartir",
+    "copied": "Enlace copiado",
+    "actions": "Acciones",
+    "showMap": "Ver en el mapa",
+    "mapLabel": "Mapa de {name}",
+    "routesWith": "Rutas que lo incluyen",
+    "nearby": "Cerca de aquí",
+    "fallback": "Esta ficha aún no está traducida; la ves en su idioma original."
+  },
+  "map": {
+    "loading": "Cargando el mapa…",
+    "error": "El mapa no cargó. Revisa tu conexión e inténtalo otra vez."
+  },
+  "state": {
+    "loading": "Cargando…",
+    "errorTitle": "Algo salió mal",
+    "errorText": "No pudimos cargar esta página. Inténtalo otra vez en un momento.",
+    "retry": "Reintentar",
+    "notFoundTitle": "No encontramos esta página",
+    "notFoundText": "Puede que el enlace esté mal escrito o que el lugar ya no esté publicado.",
+    "backHome": "Volver al inicio"
+  },
+  "footer": {
+    "about": "AndaVibe es una guía independiente de {city}, hecha con criterio editorial y sin pauta.",
+    "testImages": "Algunas imágenes son de prueba y se reemplazarán por fotos reales."
   }
 }

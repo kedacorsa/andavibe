@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+@import '@andavibe/ui/tokens.css';
+
+/* Colors and fonts come from the theme of the city (D-024), set by the city layout. */
+@theme inline {
+  --color-primary: var(--av-color-primary);
+  --color-accent: var(--av-color-accent);
+  --color-dark: var(--av-color-dark);
+  --color-surface: var(--av-color-background);
+  --color-cta: var(--av-color-cta);
+  --font-heading: var(--av-font-heading);
+  --font-body: var(--av-font-body);
+}
+
+body {
+  background: var(--av-color-background);
+  color: var(--av-color-dark);
+  font-family: var(--av-font-body);
+}
+
+/* Contrast rule (D-068): focus rings and text are dark, on every surface of the theme. */
+:focus-visible {
+  outline: 3px solid var(--av-color-dark);
+  outline-offset: 2px;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
