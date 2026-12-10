@@ -28,6 +28,7 @@ import { meRoutes } from './modules/me/me.routes';
 import { membersRoutes } from './modules/members/members.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
+import { searchRoutes } from './modules/search/search.routes';
 import {
   cityConfigRoutes,
   platformTenantsRoutes,
@@ -116,6 +117,7 @@ export function createApp(deps: AppDeps): express.Express {
   city.use('/zones', zonesRoutes(deps));
   city.use('/places', placesRoutes(deps));
   city.use('/routes', routesRoutes(deps));
+  city.use('/search', searchRoutes(deps));
   city.use('/', cityConfigRoutes(deps));
   v1.use('/:city', tenant(deps), session(deps), csrf(deps), city);
   app.use('/v1', v1);

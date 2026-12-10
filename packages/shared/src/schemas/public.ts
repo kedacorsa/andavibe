@@ -56,6 +56,16 @@ export const placesQuerySchema = listQuerySchema
 
 export const slugParamsSchema = z.object({ slug: slugSchema });
 
+export const SEARCH_QUERY_LENGTH = { min: 2, max: 80 } as const;
+export const SEARCH_LIMIT = { default: 20, max: 50 } as const;
+
+/** `GET /v1/{city}/search` (D-067). No cursor: the best matches only. */
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(SEARCH_QUERY_LENGTH.min).max(SEARCH_QUERY_LENGTH.max),
+  locale: localeSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(SEARCH_LIMIT.max).default(SEARCH_LIMIT.default),
+});
+
 export type PlacesQuery = z.output<typeof placesQuerySchema>;
 
 // Outputs
@@ -133,7 +143,6 @@ export const placeDetailOutputSchema = placeSummaryOutputSchema
     safetyTip: z.string().nullable(),
     address: z.string().nullable(),
     visitMinutes: z.number().int().nullable(),
-    travelMinutes: z.number().int().nullable(),
     websiteUrl: z.string().nullable(),
     media: z.array(mediaOutputSchema.extend({ isCover: z.boolean() })),
     routes: z.array(z.object({ slug: z.string(), name: z.string() })),
@@ -167,6 +176,19 @@ export const routeDetailOutputSchema = routeSummaryOutputSchema.extend({
   ),
 });
 
+export const searchResultOutputSchema = z.object({
+  type: z.enum(['place', 'route']),
+  slug: z.string(),
+  // Only places have a kind; routes send null.
+  kind: z.enum(PLACE_KINDS).nullable(),
+  name: z.string(),
+  summary: z.string().nullable(),
+  cover: mediaOutputSchema.nullable(),
+  fallback: z.boolean(),
+});
+
+export type SearchQuery = z.output<typeof searchQuerySchema>;
+export type SearchResult = z.infer<typeof searchResultOutputSchema>;
 export type MediaOutput = z.infer<typeof mediaOutputSchema>;
 export type PlaceSummary = z.infer<typeof placeSummaryOutputSchema>;
 export type PlaceDetail = z.infer<typeof placeDetailOutputSchema>;

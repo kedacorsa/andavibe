@@ -9,6 +9,8 @@ export interface Limit {
 /** Starting limits from docs/03-api.md. Adjusted after the sprint 7 load test. */
 export const DEFAULT_RATE_LIMITS = {
   publicRead: { points: 120, durationSeconds: 60 },
+  // Public search, on top of the public read limit (D-067).
+  search: { points: 30, durationSeconds: 60 },
   // Sign-in, in three tiers (D-034).
   loginByIpAndAccount: { points: 5, durationSeconds: 15 * 60 },
   loginByIp: { points: 20, durationSeconds: 15 * 60 },
