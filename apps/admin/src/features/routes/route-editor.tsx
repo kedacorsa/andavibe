@@ -40,12 +40,11 @@ import {
 } from './route-form-model';
 import { StopsEditor } from './stops-editor';
 
-// Mapbox loads only when the editor is on screen, and only with a token.
+// MapLibre loads only when the editor is on screen (D-065).
 const RouteMap = dynamic(() => import('./route-map').then((m) => m.RouteMap), {
   ssr: false,
   loading: () => <Loading />,
 });
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
 interface Props {
   city: string;
@@ -290,17 +289,7 @@ export function RouteEditor({ city, route: initial, center, zoom, initialNotice 
         <>
           <StopsEditor city={city} stops={stops} onChange={setStops} />
           <section className="mb-8" aria-label={t.map}>
-            {MAPBOX_TOKEN ? (
-              <RouteMap
-                token={MAPBOX_TOKEN}
-                center={center}
-                zoom={zoom}
-                points={points}
-                label={t.map}
-              />
-            ) : (
-              <p className="text-sm text-dark/80">{t.noMap}</p>
-            )}
+            <RouteMap center={center} zoom={zoom} points={points} label={t.map} />
           </section>
         </>
       )}

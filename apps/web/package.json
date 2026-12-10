@@ -4,15 +4,24 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@andavibe/shared": "workspace:*",
+    "@andavibe/ui": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "maplibre-gl": "6.21.0",
     "next": "16.4.6",
+    "next-intl": "4.17.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.15.0",
+    "lighthouse": "13.6.0",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
   },

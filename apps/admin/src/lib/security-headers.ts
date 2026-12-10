@@ -1,6 +1,8 @@
 // Security headers of the panel (control 18 of docs/07-seguridad.md). Built here, as a pure
 // function, so next.config.ts stays thin and the policy has a test.
 
+import { MAP_TILES_ORIGIN } from '@andavibe/ui';
+
 export interface HeaderOptions {
   /** Origin of the API the panel talks to, from NEXT_PUBLIC_API_URL. */
   apiOrigin: string;
@@ -9,7 +11,7 @@ export interface HeaderOptions {
 
 /**
  * The panel only loads its own code. Outside of that it may call the API, upload to
- * Cloudinary and show its images, and load Mapbox for the location pin. Next.js needs inline
+ * Cloudinary and show its images, and load the OpenFreeMap tiles of the maps (D-065). Next.js needs inline
  * scripts to hydrate, and eval only for hot reload in development.
  */
 export function contentSecurityPolicy({ apiOrigin, production }: HeaderOptions): string {
@@ -17,14 +19,13 @@ export function contentSecurityPolicy({ apiOrigin, production }: HeaderOptions):
     'default-src': ["'self'"],
     'script-src': ["'self'", "'unsafe-inline'", ...(production ? [] : ["'unsafe-eval'"])],
     'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', MAP_TILES_ORIGIN],
     'font-src': ["'self'"],
     'connect-src': [
       "'self'",
       apiOrigin,
       'https://api.cloudinary.com',
-      'https://api.mapbox.com',
-      'https://events.mapbox.com',
+      MAP_TILES_ORIGIN,
       ...(production ? [] : ['ws://localhost:3001']),
     ],
     'worker-src': ["'self'", 'blob:'],

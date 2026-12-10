@@ -34,7 +34,7 @@ Fecha: 2026-12-09
 Estado: Vigente
 Decisión: Se agregan como dependencias de desarrollo de `apps/web` `lighthouse` (Apache-2.0), para medir la ficha con celular simulado contra el presupuesto de `08-escalabilidad.md`, y `@axe-core/playwright` (MPL-2.0), para revisar contraste, teclado y texto alternativo dentro de los recorridos de Playwright.
 Motivo: Dos criterios del sprint 4 piden la carga en celular simulado y cero errores de contraste. Medirlos a ojo no deja evidencia repetible.
-Consecuencias: No llegan al paquete compilado. Lighthouse exige Node 22.19 o más, y `.nvmrc` ya lo cumple.
+Consecuencias: No llegan al paquete compilado. Lighthouse exige Node 22.19 o más, y `.nvmrc` ya lo cumple. Lighthouse queda en la 13.6.0: la 13.8.0 y sus dependencias salieron el mismo día y no cumplen `minimumReleaseAge`, que no se relaja por esto.
 
 ## D-068. Contraste del tema: texto oscuro sobre verde y naranja
 Fecha: 2026-12-09
@@ -55,7 +55,7 @@ Fecha: 2026-12-09
 Estado: Vigente
 Decisión: `apps/web` usa `next-intl` (MIT) para las rutas por idioma con segmentos traducidos (`/es/cali/lugares` y `/en/cali/places`), los mensajes, el cambio de idioma que conserva la página y los enlaces `hreflang`. Para los estilos usa Tailwind CSS 4 con `@tailwindcss/postcss`, igual que el admin (D-040), con los colores y las fuentes de los tokens de `packages/ui`.
 Motivo: La web necesita dos idiomas con rutas traducidas, cosa que el admin no tiene. Escribir eso a mano es más código para mantener que la librería. Tailwind ya está probado en el admin.
-Consecuencias: Se cierra la decisión abierta de la librería de i18n de la web.
+Consecuencias: Se cierra la decisión abierta de la librería de i18n de la web. `next-intl` trae `@swc/core` y `@parcel/watcher` para su extractor de mensajes, que la web no usa. Los dos traen binarios ya compilados, así que sus scripts de instalación quedan bloqueados en `allowBuilds`, como `esbuild`.
 
 ## D-065. Mapas con MapLibre y OpenFreeMap
 Fecha: 2026-12-09

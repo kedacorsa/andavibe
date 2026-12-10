@@ -33,12 +33,11 @@ import { PlacePreview } from './place-preview';
 import { type PlaceAction, PublishPanel } from './publish-panel';
 import type { Catalogs } from './use-catalogs';
 
-// Mapbox is heavy: it loads only when the form is on screen, and only with a token.
+// MapLibre is heavy: it loads only when the form is on screen (D-065).
 const LocationMap = dynamic(() => import('./location-map').then((m) => m.LocationMap), {
   ssr: false,
   loading: () => <Loading />,
 });
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
 interface Props {
   city: string;
@@ -175,18 +174,15 @@ export function PlaceEditor({
         draft={draft}
         onChange={setDraft}
         map={
-          MAPBOX_TOKEN ? (
-            <LocationMap
-              token={MAPBOX_TOKEN}
-              center={catalogs.center}
-              zoom={catalogs.zoom}
-              point={point === 'invalid' ? null : point}
-              label={t.location}
-              onPick={({ lat, lng }) => {
-                setDraft((current) => ({ ...current, lat: String(lat), lng: String(lng) }));
-              }}
-            />
-          ) : null
+          <LocationMap
+            center={catalogs.center}
+            zoom={catalogs.zoom}
+            point={point === 'invalid' ? null : point}
+            label={t.location}
+            onPick={({ lat, lng }) => {
+              setDraft((current) => ({ ...current, lat: String(lat), lng: String(lng) }));
+            }}
+          />
         }
       />
       <PhotosField
