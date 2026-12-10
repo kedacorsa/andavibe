@@ -14,6 +14,7 @@ export function PlaceCard({
   zoneName,
   priority = false,
   compact = false,
+  withSummary = false,
 }: {
   city: string;
   place: PlaceSummary;
@@ -21,6 +22,8 @@ export function PlaceCard({
   priority?: boolean;
   /** Small card for "Nearby": shorter photo, one line. */
   compact?: boolean;
+  /** The places list adds the summary under the name. */
+  withSummary?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -51,6 +54,9 @@ export function PlaceCard({
       />
       <div className={compact ? 'p-2' : 'p-3'}>
         <h3 className={`font-medium ${compact ? 'text-sm' : ''}`}>{place.name}</h3>
+        {withSummary && place.summary ? (
+          <p className="mt-0.5 line-clamp-2 text-sm">{place.summary}</p>
+        ) : null}
         {details.length > 0 ? <p className="text-sm text-dark/80">{details.join(' · ')}</p> : null}
       </div>
     </Link>

@@ -3,6 +3,9 @@ import {
   categoryOutputSchema,
   cityConfigOutputSchema,
   dataEnvelope,
+  pageEnvelope,
+  type PlaceSummary,
+  tenantSummaryOutputSchema,
   type Locale,
   placeDetailOutputSchema,
   placeSummaryOutputSchema,
@@ -29,10 +32,16 @@ interface Schema<T> {
   parse: (data: unknown) => T;
 }
 
-async function read<T>(
+interface CacheOptions {
+  revalidate: number;
+  tags: string[];
+}
+
+/** The whole answer, checked by its schema; null on 404. */
+async function readBody<T>(
   path: string,
-  schema: Schema<{ data: T }>,
-  cache: { revalidate: number; tags: string[] },
+  schema: Schema<T>,
+  cache: CacheOptions,
 ): Promise<T | null> {
   const res = await fetch(new URL(path, apiUrl()), {
     headers: { accept: 'application/json' },
@@ -41,7 +50,15 @@ async function read<T>(
   if (res.status === 404) return null;
   if (!res.ok) throw new ApiError(res.status);
   const body: unknown = await res.json();
-  return schema.parse(body).data;
+  return schema.parse(body);
+}
+
+async function read<T>(
+  path: string,
+  schema: Schema<{ data: T }>,
+  cache: CacheOptions,
+): Promise<T | null> {
+  return (await readBody(path, schema, cache))?.data ?? null;
 }
 
 function query(params: Record<string, string | number | boolean | undefined>): string {
@@ -87,25 +104,50 @@ export async function getZones(
 
 export interface PlaceFilters {
   kind?: 'place' | 'getaway';
+  category?: string;
+  zone?: string;
+  free?: boolean;
   iconic?: boolean;
+  cursor?: string;
   near?: { lat: number; lng: number };
   radius?: number;
   limit?: number;
   cacheSeconds?: CacheSeconds;
 }
 
-export async function listPlaces(city: string, locale: Locale, filters: PlaceFilters = {}) {
+/** One page of places, with the cursor of the next one. */
+export async function listPlacesPage(city: string, locale: Locale, filters: PlaceFilters = {}) {
   const { near, cacheSeconds = CACHE_SECONDS.list, ...rest } = filters;
   const path = `/v1/${city}/places?${query({
     locale,
     ...rest,
     near: near ? `${String(near.lat)},${String(near.lng)}` : undefined,
   })}`;
-  const rows = await read(path, dataEnvelope(placeSummaryOutputSchema.array()), {
+  const body = await readBody(path, pageEnvelope(placeSummaryOutputSchema), {
     revalidate: cacheSeconds,
     tags: [cacheTag(city, 'content')],
   });
-  return rows ?? [];
+  return { items: body?.data ?? [], nextCursor: body?.page.nextCursor ?? null };
+}
+
+export async function listPlaces(city: string, locale: Locale, filters: PlaceFilters = {}) {
+  return (await listPlacesPage(city, locale, filters)).items;
+}
+
+/** Most pages any list walks: 10 pages of 50 is far above the pilot (30 places). */
+const MAX_PAGES = 10;
+
+/** Every published place of a kind, for the map and the sitemap. */
+export async function listAllPlaces(city: string, locale: Locale, kind: 'place' | 'getaway') {
+  const all: PlaceSummary[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { items, nextCursor } = await listPlacesPage(city, locale, { kind, limit: 50, cursor });
+    all.push(...items);
+    if (!nextCursor) break;
+    cursor = nextCursor;
+  }
+  return all;
 }
 
 export function getPlace(city: string, slug: string, locale: Locale) {
@@ -121,6 +163,19 @@ export async function listRoutes(city: string, locale: Locale, limit = 6) {
     `/v1/${city}/routes?${query({ locale, limit })}`,
     dataEnvelope(routeSummaryOutputSchema.array()),
     { revalidate: CACHE_SECONDS.list, tags: [cacheTag(city, 'content')] },
+  );
+  return rows ?? [];
+}
+
+/** Active cities, for the sitemaps. A new city shows within the hour. */
+export async function listCities() {
+  const rows = await read(
+    `/v1/tenants?${query({ limit: 50 })}`,
+    dataEnvelope(tenantSummaryOutputSchema.array()),
+    {
+      revalidate: CACHE_SECONDS.detail,
+      tags: [],
+    },
   );
   return rows ?? [];
 }

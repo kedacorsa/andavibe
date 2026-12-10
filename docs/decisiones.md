@@ -22,6 +22,13 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-072. Búsqueda desde el navegador y parecido de palabra en 0,45
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: La página de búsqueda de la web pide `/v1/{city}/search` desde el navegador del visitante y no desde el servidor de la web, y valida la respuesta con el esquema compartido. La búsqueda de la API baja el umbral de parecido de palabra de `pg_trgm` de 0,6 (el valor por defecto) a 0,45, solo dentro de su transacción (`set_config` local). En el navegador, `packages/shared` apaga la aceleración de Zod que prueba `new Function` antes de crear sus esquemas (`jitless`). La API la conserva.
+Motivo: Desde el servidor de la web, todas las búsquedas saldrían de la misma IP y agotarían el tope de 30 por minuto entre todos los visitantes. Desde el navegador, el tope cuenta por visitante. Con 0,6, una letra de menos en una palabra corta no encontraba nada: `ermta` tiene 0,5 de parecido con `La Ermita`. Con 0,45 sí la encuentra, y en los datos de Cali no aparecieron resultados de más. La prueba de Zod dejaba una violación de la CSP (control 18) en la consola de cada página que valida, aunque Zod la atrapa y sigue igual.
+Consecuencias: `CORS_ORIGINS` de la API debe incluir el dominio de la web. La CSP de la web ya permite la API en `connect-src`. El panel también deja de reportar esa violación de la CSP.
+
 ## D-071. Revalidación de la web por etiquetas de ciudad
 Fecha: 2026-12-10
 Estado: Vigente

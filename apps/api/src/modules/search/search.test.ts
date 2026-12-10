@@ -100,6 +100,13 @@ describe('GET /v1/{city}/search', () => {
     expect(body.data[0]?.slug).toBe('getaway-one');
   });
 
+  it('finds a short word with one letter missing, below the pg_trgm default of 0.6', async () => {
+    // `bakry` is 0.5 alike to `bakery-stop es` (D-067).
+    const { body } = await search('q=bakry');
+
+    expect(body.data.map((result) => result.slug)).toContain('bakery-stop');
+  });
+
   it('honors the limit across places and routes', async () => {
     const { body } = await search('q=bulk&limit=3');
 

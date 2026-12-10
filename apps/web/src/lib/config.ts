@@ -12,3 +12,13 @@ export function apiUrl(): string {
 
 /** Cloudinary cloud of the images; empty in local work without an account (D-070). */
 export const CLOUDINARY_CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '';
+
+/** Public address of the site, for canonical links, hreflang, Open Graph and the sitemap. */
+export function siteUrl(): string {
+  const value = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!value) throw new Error('Falta la variable de entorno NEXT_PUBLIC_SITE_URL');
+  return new URL(value).origin;
+}
+
+/** Where the browser reads the API from: only the search, so its limit counts per visitor. */
+export const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';

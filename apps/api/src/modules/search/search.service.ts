@@ -3,7 +3,7 @@ import type { AppDeps } from '../../app';
 import type { TenantContext } from '../../lib/context';
 import { pickTranslation, resolveLocale } from '../../lib/locale';
 import { toMediaOutput } from '../../lib/media';
-import { searchPlaces, searchRoutes } from './search.repo';
+import { searchPlaces, searchRoutes, useSearchThreshold } from './search.repo';
 
 /** Places and routes by name, the closest first (D-067). Events join in sprint 6. */
 export async function search(
@@ -13,9 +13,10 @@ export async function search(
 ): Promise<SearchResult[]> {
   const { locale, fallback } = resolveLocale(query.locale, tenant);
   const input = { term: query.q, locale, fallback, limit: query.limit };
-  const [placeRows, routeRows] = await deps.db.withTenant({ tenantId: tenant.id }, (tx) =>
-    Promise.all([searchPlaces(tx, input), searchRoutes(tx, input)]),
-  );
+  const [placeRows, routeRows] = await deps.db.withTenant({ tenantId: tenant.id }, async (tx) => {
+    await useSearchThreshold(tx);
+    return Promise.all([searchPlaces(tx, input), searchRoutes(tx, input)]);
+  });
 
   const scored = [
     ...placeRows.map((row) => ({ score: row.score, row, type: 'place' as const, kind: row.kind })),

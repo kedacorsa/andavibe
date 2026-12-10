@@ -75,6 +75,14 @@ export function dataEnvelope<T extends z.ZodType>(schema: T) {
   return z.object({ data: schema });
 }
 
+/** A page of a list: `{ "data": [...], "page": { "nextCursor", "limit" } }` (docs/03-api.md). */
+export function pageEnvelope<T extends z.ZodType>(item: T) {
+  return z.object({
+    data: z.array(item),
+    page: z.object({ nextCursor: z.string().nullable(), limit: z.number().int() }),
+  });
+}
+
 const pointSchema = z.object({ lat: z.number(), lng: z.number() });
 
 export const mediaOutputSchema = z.object({
@@ -199,3 +207,5 @@ export type PlaceSummary = z.infer<typeof placeSummaryOutputSchema>;
 export type PlaceDetail = z.infer<typeof placeDetailOutputSchema>;
 export type RouteSummary = z.infer<typeof routeSummaryOutputSchema>;
 export type RouteDetail = z.infer<typeof routeDetailOutputSchema>;
+export type CategoryOutput = z.infer<typeof categoryOutputSchema>;
+export type ZoneOutput = z.infer<typeof zoneOutputSchema>;

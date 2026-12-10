@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { routing } from '../../i18n/routing';
+import { siteUrl } from '../../lib/config';
 import { dmSans, montserrat } from '../../lib/fonts';
 import '../globals.css';
 
@@ -19,7 +20,7 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'metadata' });
-  return { title: t('title'), description: t('description') };
+  return { metadataBase: new URL(siteUrl()), title: t('title'), description: t('description') };
 }
 
 /** The root of the site, one per locale: `lang` always matches the path. */

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { contentSecurityPolicy, securityHeaders } from './security-headers';
+
+const API = 'https://api.andavibe.com';
+
+function directives(production: boolean): Record<string, string[]> {
+  return Object.fromEntries(
+    contentSecurityPolicy({ apiOrigin: API, production })
+      .split('; ')
+      .map((directive) => {
+        const [name = '', ...values] = directive.split(' ');
+        return [name, values];
+      }),
+  );
+}
+
+describe('content security policy (control 18)', () => {
+  it('allows only the site, Cloudinary images, OpenFreeMap and the API', () => {
+    const csp = directives(true);
+
+    expect(csp['default-src']).toEqual(["'self'"]);
+    expect(csp['img-src']).toEqual(
+      expect.arrayContaining(['https://res.cloudinary.com', 'https://tiles.openfreemap.org']),
+    );
+    expect(csp['connect-src']).toEqual(["'self'", API, 'https://tiles.openfreemap.org']);
+    expect(csp['frame-ancestors']).toEqual(["'none'"]);
+    expect(csp['object-src']).toEqual(["'none'"]);
+    expect(csp['upgrade-insecure-requests']).toEqual([]);
+  });
+
+  it('allows eval and the hot reload socket only in development', () => {
+    expect(directives(true)['script-src']).not.toContain("'unsafe-eval'");
+    expect(directives(false)['script-src']).toContain("'unsafe-eval'");
+    expect(directives(false)['connect-src']).toContain('ws://localhost:3000');
+  });
+});
+
+describe('securityHeaders', () => {
+  const names = (production: boolean) =>
+    securityHeaders({ apiOrigin: API, production }).map((header) => header.key);
+
+  it('sends the headers of control 18, HSTS only in production', () => {
+    expect(names(true)).toEqual(
+      expect.arrayContaining([
+        'Content-Security-Policy',
+        'X-Content-Type-Options',
+        'Referrer-Policy',
+        'X-Frame-Options',
+        'Strict-Transport-Security',
+      ]),
+    );
+    expect(names(false)).not.toContain('Strict-Transport-Security');
+  });
+
+  it('lets only this site ask for the location', () => {
+    const policy = securityHeaders({ apiOrigin: API, production: true }).find(
+      (header) => header.key === 'Permissions-Policy',
+    );
+    expect(policy?.value).toContain('geolocation=(self)');
+  });
+});

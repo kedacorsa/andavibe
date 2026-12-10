@@ -10,17 +10,14 @@ export async function SiteHeader({ city, cityName }: { city: string; cityName: s
   return (
     <header className="sticky top-0 z-30 border-b border-dark/10 bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+        {/* The visible words are the start of the name, as screen readers and voice control expect. */}
         <Link
           href={{ pathname: '/[city]', params: { city } }}
-          aria-label={t('brandHome', { city: cityName })}
           className="flex items-baseline gap-2"
         >
-          <span aria-hidden="true" className="font-heading text-lg">
-            AndaVibe
-          </span>
-          <span aria-hidden="true" className="hidden text-sm sm:inline">
-            {cityName}
-          </span>
+          <span className="font-heading text-lg">AndaVibe</span>
+          <span className="hidden text-sm sm:inline">{cityName}</span>
+          <span className="sr-only">{t('homeSuffix')}</span>
         </Link>
         <DesktopNav city={city} />
         <div className="flex items-center gap-3">

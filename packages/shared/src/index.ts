@@ -1,3 +1,6 @@
+// First, so it runs before any schema below is built.
+import './browser';
+
 export * from './constants/errors';
 export * from './constants/kinds';
 export * from './constants/locales';

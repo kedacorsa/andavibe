@@ -15,6 +15,19 @@ import { mediaColumns } from '../../lib/media';
 // Every query here runs inside withTenant: RLS scopes it to the city. Matching uses the
 // trigram indexes on the name columns (D-067).
 
+/**
+ * How alike a word of the name must be for `<%`. The default, 0.6, misses one wrong letter in
+ * a short word (`ermta` is 0.5 to `La Ermita`); 0.45 finds it without bringing noise (D-067).
+ */
+export const WORD_SIMILARITY_THRESHOLD = 0.45;
+
+/** Sets the threshold for the rest of the transaction only. */
+export async function useSearchThreshold(tx: Tx): Promise<void> {
+  await tx.execute(
+    sql`select set_config('pg_trgm.word_similarity_threshold', ${String(WORD_SIMILARITY_THRESHOLD)}, true)`,
+  );
+}
+
 /** Escapes the ILIKE wildcards, so `%` or `_` typed by a visitor match themselves. */
 export function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;

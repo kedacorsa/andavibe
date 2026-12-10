@@ -33,32 +33,40 @@ export function PlaceGallery({ name, media }: { name: string; media: Media }) {
   const side = rest.slice(0, 4);
 
   return (
-    <section aria-label={t('gallery', { name })}>
-      <ul className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto md:hidden">
-        {photos.map((photo, index) => (
-          <li key={photo.publicId} className="w-full shrink-0 snap-center">
-            <figure>
-              <Photo
-                media={photo}
-                fallbackAlt={name}
-                sizes="100vw"
-                maxWidth={960}
-                priority={index === 0}
-                className="aspect-[4/3] w-full"
-              />
-              <figcaption className="flex justify-between gap-2 px-4 pt-1 text-xs text-dark/80">
-                <span>{t('credit', { credit: photo.credit })}</span>
-                <span aria-hidden="true">
-                  {t('photoCount', { index: index + 1, total: photos.length })}
-                </span>
-                <span className="sr-only">
-                  {t('photoOf', { index: index + 1, total: photos.length })}
-                </span>
-              </figcaption>
-            </figure>
-          </li>
-        ))}
-      </ul>
+    <div role="group" aria-label={t('gallery', { name })}>
+      {/* Swiped on phones; focusable so the keyboard can scroll it too. */}
+      <div
+        role="region"
+        aria-label={t('swipe')}
+        tabIndex={0}
+        className="scrollbar-none relative flex snap-x snap-mandatory overflow-x-auto md:hidden"
+      >
+        <ul className="contents">
+          {photos.map((photo, index) => (
+            <li key={photo.publicId} className="w-full shrink-0 snap-center">
+              <figure>
+                <Photo
+                  media={photo}
+                  fallbackAlt={name}
+                  sizes="100vw"
+                  maxWidth={960}
+                  priority={index === 0}
+                  className="aspect-[4/3] w-full"
+                />
+                <figcaption className="flex justify-between gap-2 px-4 pt-1 text-xs text-dark/80">
+                  <span>{t('credit', { credit: photo.credit })}</span>
+                  <span aria-hidden="true">
+                    {t('photoCount', { index: index + 1, total: photos.length })}
+                  </span>
+                  <span className="sr-only">
+                    {t('photoOf', { index: index + 1, total: photos.length })}
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="hidden h-[26rem] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl md:grid">
         {cover ? (
@@ -89,6 +97,6 @@ export function PlaceGallery({ name, media }: { name: string; media: Media }) {
       <p className="mt-1 hidden text-xs text-dark/80 md:block">
         {[...new Set(photos.map((photo) => t('credit', { credit: photo.credit })))].join(' · ')}
       </p>
-    </section>
+    </div>
   );
 }
