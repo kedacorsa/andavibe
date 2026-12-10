@@ -65,7 +65,7 @@ export const updateRouteInputSchema = z
       .optional(),
     ...routeFieldsSchema,
   })
-  .refine((input) => Object.keys(input).length > 0, { message: 'nothing to change' });
+  .refine((input) => Object.keys(input).length > 0, { error: 'nothing to change' });
 
 const stopNoteSchema = z
   .string()
@@ -88,7 +88,7 @@ export const routeStopsInputSchema = z
       .max(MAX_ROUTE_STOPS),
   })
   .refine((input) => new Set(input.items.map((item) => item.placeId)).size === input.items.length, {
-    message: 'repeated place',
+    error: 'repeated place',
     path: ['items'],
   });
 

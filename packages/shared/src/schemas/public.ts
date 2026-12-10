@@ -51,7 +51,7 @@ export const placesQuerySchema = listQuerySchema
   })
   .refine((query) => query.radius === undefined || query.near !== undefined, {
     path: ['radius'],
-    message: 'radius requires near',
+    error: 'radius requires near',
   });
 
 export const slugParamsSchema = z.object({ slug: slugSchema });

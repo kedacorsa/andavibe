@@ -91,7 +91,7 @@ export const updatePlaceInputSchema = z
     ...placeFieldsSchema,
   })
   .refine((input) => Object.keys(input).length > 0, {
-    message: 'nothing to change',
+    error: 'nothing to change',
   });
 
 /** Photos of a place, in order. At most one cover (docs/02-modelo-de-datos.md). */
@@ -102,11 +102,11 @@ export const placeMediaInputSchema = z
       .max(MAX_PLACE_MEDIA),
   })
   .refine((input) => input.items.filter((item) => item.isCover).length <= 1, {
-    message: 'one cover at most',
+    error: 'one cover at most',
     path: ['items'],
   })
   .refine((input) => new Set(input.items.map((item) => item.mediaId)).size === input.items.length, {
-    message: 'repeated media',
+    error: 'repeated media',
     path: ['items'],
   });
 
