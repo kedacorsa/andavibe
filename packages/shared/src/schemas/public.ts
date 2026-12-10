@@ -114,6 +114,8 @@ export const placeSummaryOutputSchema = z.object({
   location: pointSchema,
   isIconic: z.boolean(),
   isFree: z.boolean(),
+  // Getaways show the time from the city on their cards (docs/04-pantallas.md).
+  travelMinutes: z.number().int().nullable(),
   cover: mediaOutputSchema.nullable(),
   distanceMeters: z.number().optional(),
   fallback: z.boolean(),
