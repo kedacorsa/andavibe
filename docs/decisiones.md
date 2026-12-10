@@ -22,6 +22,13 @@ Decisión: Se corrigen GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHS
 Motivo: Los avisos salieron después del último CI verde de `main` (2026-11-26). Desde entonces `pnpm audit --audit-level high` cortaba el CI de `main` y de los seis PRs de Dependabot abiertos.
 Consecuencias: Solo cambia `pnpm-lock.yaml`. Si una versión nueva de `eslint` o `typescript-eslint` sube `minimatch` a 11.0.10 o más, el aviso bajo se va solo.
 
+## D-077. Tope en memoria para el endpoint de revalidación de la web
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `POST /api/revalidate` de la web acepta 30 llamadas por minuto por IP y responde 429 con `Retry-After` a partir de la 31. Cuenta todas las llamadas antes de revisar el secreto, con o sin secreto correcto. La IP es la primera de `x-forwarded-for`, que pone el proveedor de hosting. El contador vive en la memoria del servidor de la web (`src/lib/request-limit.ts`), con ventanas de un minuto, y borra las IPs vencidas cuando guarda mil.
+Motivo: La rutina de cierre pide tope en todo endpoint nuevo. La web no tiene Redis, y la API llama a este endpoint una vez por cambio publicado, muy por debajo de 30 por minuto. El tope frena a quien intente adivinar el secreto.
+Consecuencias: Cada instancia del servidor de la web cuenta por su lado. Basta contra un intento de adivinar el secreto, pero no es un tope compartido. Si el hosting que se elija en el sprint 7 no pone `x-forwarded-for`, hay que revisarlo. Actualizado `03-api.md`.
+
 ## D-076. Portada de la ficha y estados de carga sin saltos
 Fecha: 2026-12-10
 Estado: Vigente

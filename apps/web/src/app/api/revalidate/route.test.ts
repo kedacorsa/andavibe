@@ -5,9 +5,14 @@ vi.mock('next/cache', () => ({ revalidateTag }));
 
 const SECRET = 'test-only-revalidate-secret-of-32-chars';
 const { POST } = await import('./route');
+const { revalidateLimit } = await import('../../../lib/request-limit');
 
-function call(body: unknown, authorization: string | null = `Bearer ${SECRET}`) {
-  const headers = new Headers({ 'content-type': 'application/json' });
+function call(
+  body: unknown,
+  authorization: string | null = `Bearer ${SECRET}`,
+  ip = '198.51.100.1',
+) {
+  const headers = new Headers({ 'content-type': 'application/json', 'x-forwarded-for': ip });
   if (authorization) headers.set('authorization', authorization);
   return POST(
     new Request('http://web.test/api/revalidate', {
@@ -20,6 +25,7 @@ function call(body: unknown, authorization: string | null = `Bearer ${SECRET}`) 
 
 beforeEach(() => {
   revalidateTag.mockClear();
+  revalidateLimit.reset();
   vi.stubEnv('REVALIDATE_SECRET', SECRET);
 });
 
@@ -55,4 +61,17 @@ describe('POST /api/revalidate', () => {
       expect(revalidateTag).not.toHaveBeenCalled();
     },
   );
+
+  it('answers 429 with Retry-After after 30 calls a minute from one IP, right secret or not', async () => {
+    for (let i = 0; i < 30; i += 1) {
+      expect((await call({ tags: ['cali:content'] }, 'Bearer wrong')).status).toBe(401);
+    }
+
+    const limited = await call({ tags: ['cali:content'] });
+
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect((await call({ tags: ['cali:content'] }, undefined, '198.51.100.2')).status).toBe(200);
+  });
 });
