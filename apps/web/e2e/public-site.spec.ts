@@ -135,3 +135,33 @@ test('an unknown place answers the not-found page in its language', async ({ pag
     FIRST_LOAD,
   );
 });
+
+test('on desktop the keyboard reaches the place actions before routes and nearby places', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones show the actions right under the title');
+  await page.goto('/es/cali/lugares/la-ermita');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('La Ermita', FIRST_LOAD);
+
+  const order: string[] = [];
+  for (let i = 0; i < 40; i += 1) {
+    await page.keyboard.press('Tab');
+    order.push(
+      await page.evaluate(() => {
+        const element = document.activeElement;
+        return (
+          (element?.getAttribute('aria-label') ?? (element as HTMLElement | null)?.innerText ?? '')
+            .trim()
+            .split('\n')[0] ?? ''
+        );
+      }),
+    );
+  }
+  const at = (pattern: RegExp) => order.findIndex((label) => pattern.test(label));
+  const actions = [/^Cómo llegar/, /^Guardar$/, /^Ya fui$/, /^Compartir$/].map(at);
+  const related = [at(/^Cali en un día$/), at(/^San Antonio$/)];
+
+  for (const index of [...actions, ...related]) expect(index).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...actions)).toBeLessThan(Math.min(...related));
+});

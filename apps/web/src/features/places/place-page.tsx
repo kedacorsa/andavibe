@@ -46,8 +46,13 @@ export function PlacePage({
     <article className="mx-auto max-w-6xl md:px-4 md:pt-6">
       <PlaceGallery name={place.name} media={place.media} />
 
-      <div className="px-4 md:px-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
-        <div>
+      {/*
+        On desktop the side panel sits beside the text, but in the page order it comes before the
+        routes and nearby places, so the keyboard reaches directions, save, been there and share
+        first. The grid places each part in its column.
+      */}
+      <div className="px-4 md:px-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10">
+        <div className="lg:col-start-1 lg:row-start-1">
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs">
             {place.isIconic ? (
               <li className="rounded-full bg-accent px-2.5 py-1 font-medium">{t('iconic')}</li>
@@ -84,7 +89,17 @@ export function PlacePage({
             <FactList place={place} className="mb-4 rounded-xl bg-white p-4" />
             {map}
           </div>
+        </div>
 
+        <aside className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block">
+          <div className="sticky top-20 mt-6 space-y-4 rounded-2xl border border-dark/10 bg-white p-5">
+            <FactList place={place} />
+            {map}
+            <PlaceActions place={place} />
+          </div>
+        </aside>
+
+        <div className="lg:col-start-1 lg:row-start-2">
           {place.routes.length > 0 ? (
             <section className="mt-8">
               <h2 className="font-heading text-lg">{t('routesWith')}</h2>
@@ -122,14 +137,6 @@ export function PlacePage({
             </Section>
           ) : null}
         </div>
-
-        <aside className="hidden lg:block">
-          <div className="sticky top-20 mt-6 space-y-4 rounded-2xl border border-dark/10 bg-white p-5">
-            <FactList place={place} />
-            {map}
-            <PlaceActions place={place} />
-          </div>
-        </aside>
       </div>
     </article>
   );
