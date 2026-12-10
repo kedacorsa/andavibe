@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { MAP_STYLE_URL } from '@andavibe/ui';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '../../lib/maplibre';
 import type { MapPoint } from '../places/location-map';
 
 interface Props {
@@ -79,7 +80,7 @@ export function RouteMap({ center, zoom, points, label }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void import('maplibre-gl').then((maplibregl) => {
+    void loadMapLibre().then((maplibregl) => {
       if (cancelled || !container.current) return;
       lib.current = maplibregl;
       const created = new maplibregl.Map({

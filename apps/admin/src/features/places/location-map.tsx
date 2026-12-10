@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { MAP_STYLE_URL } from '@andavibe/ui';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '../../lib/maplibre';
 
 export interface MapPoint {
   lat: number;
@@ -34,7 +35,7 @@ export function LocationMap({ center, zoom, point, onPick, label }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void import('maplibre-gl').then((maplibregl) => {
+    void loadMapLibre().then((maplibregl) => {
       if (cancelled || !container.current) return;
       const initial = start.current;
       const at = initial.point ?? initial.center;
