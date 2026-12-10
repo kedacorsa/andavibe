@@ -1,7 +1,7 @@
 import type { DbClient } from '@andavibe/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createReadCity, READ_CITY, removeCityWithContent } from '../../../tests/content';
-import { createMigrator } from '../../../tests/fixtures';
+import { createEmptyCity, createMigrator, removeEmptyCity } from '../../../tests/fixtures';
 import {
   closeDeps,
   createTestDeps,
@@ -14,11 +14,14 @@ import { type AppDeps, createApp } from '../../app';
 let deps: AppDeps;
 let migrator: DbClient;
 let server: RunningServer;
+// The dev seed gives Cali a sample route, so the empty case uses a city of its own.
+const EMPTY_CITY = 'test-routes-empty';
 
 beforeAll(async () => {
   deps = createTestDeps();
   migrator = createMigrator();
   await createReadCity(migrator);
+  await createEmptyCity(migrator, EMPTY_CITY, 'active');
   server = await startServer(createApp(deps));
 });
 
@@ -29,6 +32,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await server.close();
   await removeCityWithContent(migrator, READ_CITY);
+  await removeEmptyCity(migrator, EMPTY_CITY);
   await migrator.close();
   await closeDeps(deps);
 });
@@ -62,7 +66,7 @@ describe('GET /v1/{city}/routes', () => {
   });
 
   it('answers an empty list for a city without routes', async () => {
-    expect(await get('/v1/cali/routes')).toEqual({
+    expect(await get(`/v1/${EMPTY_CITY}/routes`)).toEqual({
       status: 200,
       body: { data: [], page: { nextCursor: null, limit: 20 } },
     });
