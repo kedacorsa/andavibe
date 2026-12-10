@@ -29,6 +29,13 @@ Decisión: El presupuesto de 2,5 segundos de `08-escalabilidad.md` se mide con e
 Motivo: Muchos visitantes van a usar AndaVibe en la calle, con señal regular. Con la API lenta, el esqueleto de carga dejaba el pie de página a la vista y este bajaba al llegar la página: CLS de 0,163 en la primera visita al inicio y a la lista.
 Consecuencias: Medido con el build de producción y fotos de prueba de la nube `demo`. La ficha pasó de 3,2–3,8 s a 2,9–3,2 s, y bajó 34 KB de JavaScript y 17 KB de foto. No llega a 2,5 s, y el peso de la foto ya no es lo que frena: con una portada de 15 KB da 2,9–3,0 s, y sin las demás fotos de la página, 3,1 s. Lo que frena es abrir la conexión con un segundo dominio (`res.cloudinary.com`) en 4G lento. En una prueba que sirvió las fotos desde el dominio de la web, el LCP bajó a 1,1 s; ese cambio toca la arquitectura y queda para decidir con estos números. El CLS de la primera visita quedó en 0, medido con la API retrasada 1,5 s, y los recorridos lo vigilan.
 
+## D-075. La caché sigue a las fotos editadas
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Editar el crédito, la licencia, la fuente, el tipo o el texto alternativo de una foto que usa algún lugar o ruta sube la versión de contenido de su ciudad en Redis y expira `{city}:content` en la web, después de guardar, como publicar un lugar (D-071). Una foto que nadie usa no invalida nada.
+Motivo: Las fichas muestran el crédito y el texto alternativo, y un crédito equivocado no puede seguir publicado hasta que venza la caché. Con etiquetas por ciudad no hace falta buscar qué fichas usan la foto.
+Consecuencias: Reemplaza la nota de D-071 sobre las fotos. Actualizado `03-api.md`.
+
 ## D-074. Lecturas firmadas del servidor de la web
 Fecha: 2026-12-10
 Estado: Vigente
@@ -55,7 +62,7 @@ Fecha: 2026-12-10
 Estado: Vigente
 Decisión: Las lecturas de la web a la API llevan una de tres etiquetas por ciudad: `{city}:content` (lugares y rutas, en listas y fichas), `{city}:catalogs` (categorías y zonas) y `{city}:city` (configuración y tema). Las etiquetas se arman con `cacheTag` de `packages/shared`, igual en las dos apps. Después de guardar un cambio público, la API llama a `POST {web}/api/revalidate` con `Authorization: Bearer REVALIDATE_SECRET` y las etiquetas que el cambio toca: publicar, despublicar, archivar o editar un lugar o una ruta publicados expira `content`; una categoría expira `content` y `catalogs` de todas las ciudades; una zona, `catalogs`; los ajustes o el estado de la ciudad, `city`. La web valida el cuerpo con el esquema compartido y expira cada etiqueta con `revalidateTag(tag, { expire: 0 })`, así la siguiente visita ya ve el cambio. La llamada tiene un tope de 3 segundos y, si falla, solo queda en el log: las páginas siguen su tiempo de caché. Sin secreto, el endpoint responde 401 a todo; la API exige el secreto en producción.
 Motivo: Es la misma idea de la versión de contenido en Redis (D-043): un cambio publicado deja atrás todo el contenido de su ciudad. Etiquetas por lugar obligarían a rastrear qué páginas muestran cada cosa (cercanos, rutas que lo incluyen, tarjetas del inicio) y es fácil que se escape una. Con 30 lugares en el piloto, regenerar las páginas de una ciudad cuesta poco.
-Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. Los `.env.example` de `api` y `web` traen un secreto de desarrollo que solo sirve en local (D-016). Editar el crédito o el texto alternativo de una foto todavía no invalida ninguna caché, ni Redis ni la web: se ve al vencer el tiempo de caché.
+Consecuencias: Actualizados `03-api.md` y `08-escalabilidad.md`. Los `.env.example` de `api` y `web` traen un secreto de desarrollo que solo sirve en local (D-016). Editar el crédito o el texto alternativo de una foto todavía no invalidaba ninguna caché; lo resuelve D-075.
 
 ## D-070. Diseño de la web pública y fotos de prueba
 Fecha: 2026-12-09

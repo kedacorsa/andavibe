@@ -16,6 +16,7 @@ import { type AuditActor, recordAudit } from '../../lib/audit';
 import type { SignedUpload, StoredImage } from '../../lib/cloudinary';
 import type { TenantContext } from '../../lib/context';
 import { decodeCursor, paginate } from '../../lib/cursor';
+import { contentChanged } from '../../lib/content-version';
 import { AppError } from '../../lib/errors';
 import {
   deleteMedia,
@@ -139,25 +140,34 @@ export async function listMediaLibrary(
   return { data: items.map((item) => toItem(item.row)), page: { nextCursor, limit: query.limit } };
 }
 
-/** PATCH /media/{id}: credit, license, source, kind and alternative text (D-048). */
+/**
+ * PATCH /media/{id}: credit, license, source, kind and alternative text (D-048). The public
+ * pages show the credit and the alt text, so an image in use leaves the city's content cache
+ * behind after the commit, in Redis and on the web (D-071).
+ */
 export async function editMedia(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis' | 'logger' | 'webCache'>,
   tenant: TenantContext,
   actor: AuditActor,
   id: string,
   input: UpdateMediaInput,
 ): Promise<MediaLibraryItem> {
-  return deps.db.withTenant({ tenantId: tenant.id, userId: actor.userId }, async (tx) => {
-    if (!(await findMedia(tx, id))) throw new AppError('not_found');
-    const row = await updateMedia(tx, id, input);
-    await recordAudit(tx, tenant.id, actor, {
-      action: 'media.update',
-      entityType: 'media',
-      entityId: id,
-      changes: input,
-    });
-    return toItem(row);
-  });
+  const { item, inUse } = await deps.db.withTenant(
+    { tenantId: tenant.id, userId: actor.userId },
+    async (tx) => {
+      if (!(await findMedia(tx, id))) throw new AppError('not_found');
+      const row = await updateMedia(tx, id, input);
+      await recordAudit(tx, tenant.id, actor, {
+        action: 'media.update',
+        entityType: 'media',
+        entityId: id,
+        changes: input,
+      });
+      return { item: toItem(row), inUse: await mediaInUse(tx, id) };
+    },
+  );
+  if (inUse) await contentChanged(deps, tenant.slug);
+  return item;
 }
 
 /**
