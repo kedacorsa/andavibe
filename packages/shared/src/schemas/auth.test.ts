@@ -66,8 +66,9 @@ describe('account schemas of sprint 5', () => {
       email: 'ana@example.com',
       name: 'Ana',
     });
-    const { captchaToken: _omitted, ...withoutCaptcha } = signup;
-    expect(registerInputSchema.safeParse(withoutCaptcha).success).toBe(false);
+    expect(registerInputSchema.safeParse({ ...signup, captchaToken: undefined }).success).toBe(
+      false,
+    );
     expect(forgotPasswordInputSchema.safeParse({ email: 'a@b.co' }).success).toBe(false);
   });
 

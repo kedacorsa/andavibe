@@ -81,7 +81,7 @@ export const googleCallbackQuerySchema = z.object({
 export const updateMeInputSchema = z
   .strictObject({ name: nameSchema.optional(), locale: localeSchema.optional() })
   .refine((input) => input.name !== undefined || input.locale !== undefined, {
-    message: 'nothing to change',
+    error: 'nothing to change',
   });
 
 export const resetPasswordInputSchema = z.strictObject({
