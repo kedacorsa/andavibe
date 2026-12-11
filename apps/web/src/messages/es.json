@@ -15,7 +15,13 @@
     "routeTitle": "{name}: ruta por {city} | AndaVibe",
     "getawaysTitle": "Escapadas desde {city} | AndaVibe",
     "getawaysDescription": "Planes de un día cerca de {city}: cómo llegar, cuánto se tarda y qué hacer.",
-    "getawayTitle": "{name}, escapada desde {city} | AndaVibe"
+    "getawayTitle": "{name}, escapada desde {city} | AndaVibe",
+    "loginTitle": "Ingresar",
+    "signupTitle": "Crear cuenta",
+    "resetTitle": "Recuperar contraseña",
+    "verifyTitle": "Confirmar correo",
+    "accountTitle": "Mi cuenta",
+    "savedTitle": "Guardados en {city}"
   },
   "nav": {
     "main": "Navegación principal",
@@ -27,7 +33,10 @@
     "map": "Mapa",
     "search": "Buscar",
     "breadcrumb": "Ruta de navegación",
-    "homeSuffix": "(inicio)"
+    "homeSuffix": "(inicio)",
+    "signIn": "Ingresar",
+    "account": "Mi cuenta",
+    "saved": "Guardados"
   },
   "language": {
     "label": "Idioma",
@@ -368,6 +377,62 @@
           "paragraphs": ["Si cambiamos estos términos los publicamos aquí con su fecha."]
         }
       ]
+    }
+  },
+  "auth": {
+    "loginTitle": "Ingresa a tu cuenta",
+    "loginIntro": "Guarda lugares y rutas, y marca los que ya visitaste.",
+    "signupTitle": "Crea tu cuenta",
+    "signupIntro": "Es gratis. Con tu cuenta guardas lugares y rutas para tenerlos a mano.",
+    "name": "Nombre",
+    "email": "Correo",
+    "password": "Contraseña",
+    "newPassword": "Contraseña nueva",
+    "passwordHint": "Entre 10 y 128 caracteres.",
+    "submitLogin": "Ingresar",
+    "submitSignup": "Crear cuenta",
+    "sending": "Enviando…",
+    "google": "Continuar con Google",
+    "or": "o",
+    "noAccount": "¿No tienes cuenta?",
+    "signupLink": "Crea una",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "loginLink": "Ingresa",
+    "forgotLink": "¿Olvidaste tu contraseña?",
+    "terms": "Al crear tu cuenta aceptas los <terms>términos</terms> y la <privacy>política de privacidad</privacy>.",
+    "captchaWaiting": "Estamos comprobando que eres una persona. Espera un momento.",
+    "signupDone": "Listo, {name}. Tu cuenta quedó creada.",
+    "verifyNotice": "Te enviamos un correo a {email} para confirmar tu dirección. Mientras tanto ya puedes guardar lugares.",
+    "resend": "Reenviar el correo",
+    "resent": "Te enviamos un correo nuevo. Revisa también la carpeta de spam.",
+    "continue": "Seguir explorando",
+    "forgotTitle": "Recupera tu contraseña",
+    "forgotIntro": "Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.",
+    "forgotSubmit": "Enviar enlace",
+    "forgotSent": "Si hay una cuenta con ese correo, te llegará un enlace en unos minutos. Revisa también la carpeta de spam.",
+    "resetTitle": "Crea una contraseña nueva",
+    "resetSubmit": "Guardar contraseña",
+    "resetDone": "Tu contraseña quedó cambiada. Ya puedes ingresar con ella.",
+    "verifyTitle": "Confirma tu correo",
+    "verifying": "Confirmando tu correo…",
+    "verified": "Tu correo quedó confirmado.",
+    "verifyNeedsLogin": "Ingresa a tu cuenta para pedir un enlace nuevo.",
+    "googleFailed": "No pudimos ingresar con Google. Intenta de nuevo o usa tu correo.",
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailTaken": "Ya hay una cuenta con ese correo. Ingresa o recupera tu contraseña.",
+      "captcha": "No pudimos comprobar que eres una persona. Intenta de nuevo.",
+      "unavailable": "La comprobación no respondió. Intenta en un momento.",
+      "tooMany": "Demasiados intentos. Espera un rato e intenta de nuevo.",
+      "invalidToken": "Este enlace no es válido. Pide uno nuevo.",
+      "tokenUsed": "Este enlace ya se usó.",
+      "tokenExpired": "Este enlace venció. Pide uno nuevo.",
+      "passwordLength": "La contraseña debe tener entre 10 y 128 caracteres.",
+      "invalidEmail": "Escribe un correo válido.",
+      "nameRequired": "Escribe tu nombre.",
+      "alreadyVerified": "Tu correo ya estaba confirmado.",
+      "network": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+      "generic": "Algo falló. Intenta de nuevo."
     }
   }
 }

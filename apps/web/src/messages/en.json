@@ -15,7 +15,13 @@
     "routeTitle": "{name}: a route around {city} | AndaVibe",
     "getawaysTitle": "Getaways from {city} | AndaVibe",
     "getawaysDescription": "Day trips near {city}: how to get there, how long it takes and what to do.",
-    "getawayTitle": "{name}, a getaway from {city} | AndaVibe"
+    "getawayTitle": "{name}, a getaway from {city} | AndaVibe",
+    "loginTitle": "Sign in",
+    "signupTitle": "Create account",
+    "resetTitle": "Reset password",
+    "verifyTitle": "Confirm email",
+    "accountTitle": "My account",
+    "savedTitle": "Saved in {city}"
   },
   "nav": {
     "main": "Main navigation",
@@ -27,7 +33,10 @@
     "map": "Map",
     "search": "Search",
     "breadcrumb": "Breadcrumb",
-    "homeSuffix": "(home)"
+    "homeSuffix": "(home)",
+    "signIn": "Sign in",
+    "account": "My account",
+    "saved": "Saved"
   },
   "language": {
     "label": "Language",
@@ -368,6 +377,62 @@
           "paragraphs": ["If we change these terms we publish them here with their date."]
         }
       ]
+    }
+  },
+  "auth": {
+    "loginTitle": "Sign in to your account",
+    "loginIntro": "Save places and routes, and mark the ones you have been to.",
+    "signupTitle": "Create your account",
+    "signupIntro": "It is free. With an account you keep places and routes at hand.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordHint": "Between 10 and 128 characters.",
+    "submitLogin": "Sign in",
+    "submitSignup": "Create account",
+    "sending": "Sending…",
+    "google": "Continue with Google",
+    "or": "or",
+    "noAccount": "No account yet?",
+    "signupLink": "Create one",
+    "haveAccount": "Already have an account?",
+    "loginLink": "Sign in",
+    "forgotLink": "Forgot your password?",
+    "terms": "By creating an account you accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
+    "captchaWaiting": "We are checking that you are a person. Wait a moment.",
+    "signupDone": "All set, {name}. Your account is ready.",
+    "verifyNotice": "We sent an email to {email} to confirm your address. Meanwhile you can already save places.",
+    "resend": "Resend the email",
+    "resent": "We sent you a new email. Check your spam folder too.",
+    "continue": "Keep exploring",
+    "forgotTitle": "Reset your password",
+    "forgotIntro": "Write your email and we will send you a link to create a new password.",
+    "forgotSubmit": "Send link",
+    "forgotSent": "If there is an account with that email, a link will arrive in a few minutes. Check your spam folder too.",
+    "resetTitle": "Create a new password",
+    "resetSubmit": "Save password",
+    "resetDone": "Your password was changed. You can sign in with it now.",
+    "verifyTitle": "Confirm your email",
+    "verifying": "Confirming your email…",
+    "verified": "Your email is confirmed.",
+    "verifyNeedsLogin": "Sign in to ask for a new link.",
+    "googleFailed": "We could not sign you in with Google. Try again or use your email.",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "emailTaken": "There is already an account with that email. Sign in or reset your password.",
+      "captcha": "We could not check that you are a person. Try again.",
+      "unavailable": "The check did not answer. Try again in a moment.",
+      "tooMany": "Too many attempts. Wait a while and try again.",
+      "invalidToken": "This link is not valid. Ask for a new one.",
+      "tokenUsed": "This link was already used.",
+      "tokenExpired": "This link expired. Ask for a new one.",
+      "passwordLength": "The password must have between 10 and 128 characters.",
+      "invalidEmail": "Write a valid email.",
+      "nameRequired": "Write your name.",
+      "alreadyVerified": "Your email was already confirmed.",
+      "network": "No connection to the server. Check your internet and try again.",
+      "generic": "Something failed. Try again."
     }
   }
 }

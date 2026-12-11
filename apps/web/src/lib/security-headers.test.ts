@@ -28,6 +28,16 @@ describe('content security policy (control 18)', () => {
     expect(csp['upgrade-insecure-requests']).toEqual([]);
   });
 
+  it('lets only Turnstile load a script from outside and show a frame (D-081)', () => {
+    const csp = directives(true);
+    expect(csp['script-src']).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      'https://challenges.cloudflare.com',
+    ]);
+    expect(csp['frame-src']).toEqual(['https://challenges.cloudflare.com']);
+  });
+
   it('allows eval and the hot reload socket only in development', () => {
     expect(directives(true)['script-src']).not.toContain("'unsafe-eval'");
     expect(directives(false)['script-src']).toContain("'unsafe-eval'");

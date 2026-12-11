@@ -10,17 +10,25 @@ export interface HeaderOptions {
 }
 
 const CLOUDINARY_ORIGIN = 'https://res.cloudinary.com';
+/** Turnstile, the captcha of sign-up and recovery: its script and its frame (D-081). */
+export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 /**
  * The site only runs its own code. It shows Cloudinary images and OpenFreeMap tiles, calls the
- * API for the search and loads the tiles of the map (D-065, D-067). Next.js needs inline
+ * API for the search and loads the tiles of the map (D-065, D-067). The Turnstile captcha runs
+ * its script and its frame from Cloudflare (D-081). Next.js needs inline
  * scripts to hydrate (and the JSON-LD blocks are inline), the city theme is an inline style,
  * and eval is only for hot reload in development.
  */
 export function contentSecurityPolicy({ apiOrigin, production }: HeaderOptions): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-inline'", ...(production ? [] : ["'unsafe-eval'"])],
+    'script-src': [
+      "'self'",
+      "'unsafe-inline'",
+      TURNSTILE_ORIGIN,
+      ...(production ? [] : ["'unsafe-eval'"]),
+    ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', CLOUDINARY_ORIGIN, MAP_TILES_ORIGIN],
     'font-src': ["'self'"],
@@ -30,6 +38,7 @@ export function contentSecurityPolicy({ apiOrigin, production }: HeaderOptions):
       MAP_TILES_ORIGIN,
       ...(production ? [] : ['ws://localhost:3000']),
     ],
+    'frame-src': [TURNSTILE_ORIGIN],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

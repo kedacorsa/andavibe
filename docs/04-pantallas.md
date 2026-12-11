@@ -71,7 +71,7 @@ Cuentas (D-078):
 - Diseño pensado primero para celular. En celular, una barra inferior fija con Inicio, Lugares, Mapa y Rutas; en escritorio, la navegación va arriba. El selector de idioma resalta el idioma actual (D-070).
 - Contraste del tema: sobre el primario y el llamado a la acción el texto va en el color oscuro; el primario y el acento nunca son color de texto sobre el fondo claro (D-068).
 - Accesible: contraste suficiente, navegación con teclado, texto alternativo en toda imagen.
-- Lo personal se pide desde el navegador. Las páginas de contenido nunca leen la cookie de sesión en el servidor, así que con sesión o sin ella se sirven de la misma caché. La barra de navegación muestra Ingresar o Mi cuenta según `GET /v1/me`, pedido también en el navegador.
+- Lo personal se pide desde el navegador. Las páginas de contenido nunca leen la cookie de sesión en el servidor, así que con sesión o sin ella se sirven de la misma caché. La barra de navegación muestra Ingresar o Mi cuenta según `GET /v1/me`, pedido también en el navegador, y un corazón que lleva a Guardados.
 - En la ficha, Guardar y "Ya fui" sin sesión llevan a Ingresar con `next` hacia la ficha. Con sesión cambian de estado en el momento y lo anuncian a los lectores de pantalla.
 - Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto. En el sprint 5 se prueba la instalación en Chrome de escritorio; la del celular se confirma en el sprint 7, con HTTPS (D-083).
 - Analítica con Cloudflare Web Analytics, sin cookies (D-084).

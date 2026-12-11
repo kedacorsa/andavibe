@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { routing } from '../../i18n/routing';
 import { siteUrl } from '../../lib/config';
+import { SessionProvider } from '../../lib/session';
 import { dmSans, montserrat } from '../../lib/fonts';
 import '../globals.css';
 
@@ -37,7 +38,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${montserrat.variable} ${dmSans.variable}`}>
       <body className="min-h-dvh antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <SessionProvider>{children}</SessionProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
