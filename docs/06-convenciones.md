@@ -143,7 +143,7 @@ Si algo falla, no se integra.
 
 - Antes de agregar una, revisa si ya hay algo en el repo que lo resuelva.
 - Toda dependencia nueva se anota en `decisiones.md` con el motivo.
-- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama.
+- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama. Al subir `next`, revisar los pendientes que dependen de su versión (D-086).
 
 ## Errores y logs
 

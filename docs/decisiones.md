@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-086. Enlaces de idioma repetidos tras navegar en celular (Next 16.4.6)
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: La prueba de la ficha de ruta (`apps/web/e2e/routes-getaways.spec.ts`) ya no exige un solo `<link rel="alternate" hreflang="en">` en el `<head>`; exige que el de la ruta exista una vez. El problema se deja anotado y se revisa en cada actualización de `next`.
+Motivo: Con Next 16.4.6 en desarrollo y el perfil `mobile` de Playwright (Pixel 7), después de dos navegaciones dentro del sitio el `<head>` conserva los enlaces `alternate` de la primera página además de los de la actual. Cómo reproducirlo: `pnpm dev`, luego en `apps/web` `npx playwright test e2e/routes-getaways.spec.ts --project=mobile` con la aserción anterior (`toHaveCount(1)` sobre `link[rel="alternate"][hreflang="en"]`), o a mano: abrir `/es/cali` con emulación de Pixel 7, tocar Rutas en la barra inferior, tocar "Cali en un día" y contar los `alternate`: salen los de `/es/cali` y los de la ruta. En escritorio no pasa, y tampoco con clics por JavaScript en el panel del navegador. Se descartó que venga del sprint 5: falla igual sin el `SessionProvider`, con el layout de ciudad anterior y sin el botón Guardar. Los buscadores cargan cada página por separado, así que no afecta el SEO.
+Consecuencias: Al subir la versión de `next`, volver a correr la prueba con la aserción anterior; si pasa en los dos perfiles, se restaura y esta decisión se marca como reemplazada. Si sigue, se reporta a Next con este caso.
+
 ## D-085. Captcha del tope por cuenta pasa al sprint 7
 Fecha: 2026-12-10
 Estado: Vigente
