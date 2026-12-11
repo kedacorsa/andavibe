@@ -41,7 +41,7 @@ Fecha: 2026-12-10
 Estado: Vigente
 Decisión: En el sprint 5 la web lleva manifiesto (`app/manifest.ts`), íconos de 192 y 512 px (también *maskable*) y el ícono de Apple, y se prueba que Chrome de escritorio la ofrece para instalar. La instalación en un celular se confirma en el sprint 7, cuando haya HTTPS. Los íconos son provisionales, hechos con los colores del tema de Cali, mientras no haya logo.
 Motivo: Un celular solo instala una PWA servida por HTTPS, y en local la web corre en `http://localhost`. Chrome de escritorio acepta `localhost` como origen seguro.
-Consecuencias: Ajustado el criterio del sprint 5 y agregada la tarea 15 del sprint 7 en `09-backlog.md`. Sin service worker: el piloto no tiene modo sin conexión.
+Consecuencias: Ajustado el criterio del sprint 5 y agregada la tarea 15 del sprint 7 en `09-backlog.md`. Sin service worker: el piloto no tiene modo sin conexión. Los íconos no son archivos: los dibuja `apps/web/src/features/pwa/app-icon.tsx` con `next/og` (incluido en Next) a partir de los colores de Verde Pacífico, y se sirven en `/icons/*.png`, `/icon` y `/apple-icon`; el proxy de idiomas no toca esas dos últimas. Cambiar el logo es cambiar ese archivo. La prueba `e2e/pwa.spec.ts` pide a Chrome sus errores de instalación y espera ninguno.
 
 ## D-082. BullMQ desde el sprint 5 para volcar interacciones
 Fecha: 2026-12-10

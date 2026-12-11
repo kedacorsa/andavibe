@@ -6,6 +6,7 @@ import { routing } from './i18n/routing';
 export default createMiddleware(routing);
 
 export const config = {
-  // Everything except the API route, Next.js internals and files with an extension.
-  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  // Everything except the API route, Next.js internals, the tab and Apple icons (D-083) and
+  // files with an extension.
+  matcher: ['/((?!api|_next|_vercel|icon|apple-icon|.*\\..*).*)'],
 };
