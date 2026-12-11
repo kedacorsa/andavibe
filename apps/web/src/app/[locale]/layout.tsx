@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { routing } from '../../i18n/routing';
 import { siteUrl } from '../../lib/config';
+import { Analytics } from '../../components/analytics';
 import { SessionProvider } from '../../lib/session';
 import { dmSans, montserrat } from '../../lib/fonts';
 import '../globals.css';
@@ -41,6 +42,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <SessionProvider>{children}</SessionProvider>
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );

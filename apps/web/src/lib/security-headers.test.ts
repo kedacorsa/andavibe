@@ -3,9 +3,9 @@ import { contentSecurityPolicy, securityHeaders } from './security-headers';
 
 const API = 'https://api.andavibe.com';
 
-function directives(production: boolean): Record<string, string[]> {
+function directives(production: boolean, analytics = false): Record<string, string[]> {
   return Object.fromEntries(
-    contentSecurityPolicy({ apiOrigin: API, production })
+    contentSecurityPolicy({ apiOrigin: API, production, analytics })
       .split('; ')
       .map((directive) => {
         const [name = '', ...values] = directive.split(' ');
@@ -47,7 +47,7 @@ describe('content security policy (control 18)', () => {
 
 describe('securityHeaders', () => {
   const names = (production: boolean) =>
-    securityHeaders({ apiOrigin: API, production }).map((header) => header.key);
+    securityHeaders({ apiOrigin: API, production, analytics: false }).map((header) => header.key);
 
   it('sends the headers of control 18, HSTS only in production', () => {
     expect(names(true)).toEqual(
@@ -63,9 +63,21 @@ describe('securityHeaders', () => {
   });
 
   it('lets only this site ask for the location', () => {
-    const policy = securityHeaders({ apiOrigin: API, production: true }).find(
+    const policy = securityHeaders({ apiOrigin: API, production: true, analytics: false }).find(
       (header) => header.key === 'Permissions-Policy',
     );
     expect(policy?.value).toContain('geolocation=(self)');
+  });
+});
+
+describe('Cloudflare Web Analytics (D-084)', () => {
+  it('allows its beacon and endpoint only when there is a token', () => {
+    const off = directives(true);
+    expect(off['script-src']).not.toContain('https://static.cloudflareinsights.com');
+    expect(off['connect-src']).not.toContain('https://cloudflareinsights.com');
+
+    const on = directives(true, true);
+    expect(on['script-src']).toContain('https://static.cloudflareinsights.com');
+    expect(on['connect-src']).toContain('https://cloudflareinsights.com');
   });
 });

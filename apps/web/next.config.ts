@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           apiOrigin: new URL(publicApiUrl).origin,
           production: process.env.NODE_ENV === 'production',
+          analytics: Boolean(process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN),
         }),
       },
     ]),
