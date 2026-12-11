@@ -1,22 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { FIRST_LOAD } from './first-load';
+import { expectAccessible, section } from './helpers';
 
 // Task 12 of sprint 4: open the home, filter places and see a place page in both languages.
 // Every page also goes through axe: no accessibility violation, contrast included.
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    // The map canvas and its tiles are third-party drawing, not text of the site.
-    .exclude('.maplibregl-map')
-    .analyze();
-  expect(
-    violations.map(
-      (violation) =>
-        `${violation.id}: ${violation.help} (${violation.nodes.map((node) => node.target.join(' ')).join(', ')})`,
-    ),
-  ).toEqual([]);
-}
 
 /**
  * Layout shift of the page so far: Google's threshold for good is 0.1. A first visit shows the
@@ -42,14 +29,6 @@ async function expectStableLayout(page: Page) {
       }),
   );
   expect(shift).toBeLessThan(0.1);
-}
-
-/** The section links live in the header on desktop and in the bottom bar on phones. */
-function section(page: Page, name: string) {
-  return page
-    .getByRole('navigation', { name: /Navegación principal|Main navigation/ })
-    .filter({ visible: true })
-    .getByRole('link', { name, exact: true });
 }
 
 test('home, filtered places and a place page, in Spanish and English', async ({ page }) => {

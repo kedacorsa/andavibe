@@ -9,7 +9,13 @@
     "placesDescription": "Museums, viewpoints, parks and neighborhoods of {city}, filtered by category, area and price.",
     "mapTitle": "Map of {city} | AndaVibe",
     "mapDescription": "The places and getaways of {city} on a map, and what is near you.",
-    "searchTitle": "Search {city} | AndaVibe"
+    "searchTitle": "Search {city} | AndaVibe",
+    "routesTitle": "Routes around {city} | AndaVibe",
+    "routesDescription": "Walking and driving tours of {city}, with their stops in order and a map.",
+    "routeTitle": "{name}: a route around {city} | AndaVibe",
+    "getawaysTitle": "Getaways from {city} | AndaVibe",
+    "getawaysDescription": "Day trips near {city}: how to get there, how long it takes and what to do.",
+    "getawayTitle": "{name}, a getaway from {city} | AndaVibe"
   },
   "nav": {
     "main": "Main navigation",
@@ -168,5 +174,29 @@
       "getaway": "Getaway",
       "route": "Route"
     }
+  },
+  "routes": {
+    "title": "Routes around {city}",
+    "lead": "Tours put together to get to know {city} stop by stop.",
+    "listLabel": "Routes",
+    "empty": "There are no published routes in {city} yet.",
+    "more": "See more routes"
+  },
+  "route": {
+    "facts": "Route details",
+    "map": "The route",
+    "mapLabel": "Map of the {name} route",
+    "showMap": "Show the route on the map",
+    "stops": "Stops",
+    "stopNumber": "Stop {number}:",
+    "openStop": "See the page of {name}",
+    "fallback": "This route is not translated yet; you are seeing it in its original language."
+  },
+  "getaways": {
+    "title": "Getaways from {city}",
+    "lead": "Day trips just outside {city}.",
+    "listLabel": "Getaways",
+    "empty": "There are no published getaways from {city} yet.",
+    "more": "See more getaways"
   }
 }

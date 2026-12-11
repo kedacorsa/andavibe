@@ -1,4 +1,4 @@
-import type { Locale, MediaOutput } from '@andavibe/shared';
+import type { Locale, MediaOutput, PlaceDetail } from '@andavibe/shared';
 import type { Metadata } from 'next';
 import { getPathname } from '../i18n/navigation';
 import { routing } from '../i18n/routing';
@@ -86,4 +86,21 @@ export function pageMetadata({
  */
 export function jsonLd(data: Record<string, unknown>): string {
   return JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c');
+}
+
+/** Structured data of a place or a getaway page. */
+export function placeJsonLd(place: PlaceDetail, href: PageHref, locale: Locale): string {
+  return jsonLd({
+    '@type': 'TouristAttraction',
+    name: place.name,
+    description: place.summary ?? undefined,
+    url: absoluteUrl(href, locale),
+    inLanguage: locale,
+    isAccessibleForFree: place.isFree,
+    address: place.address ?? undefined,
+    geo: { '@type': 'GeoCoordinates', latitude: place.location.lat, longitude: place.location.lng },
+    image: place.media
+      .map((photo) => imageUrl(photo.publicId, 1200))
+      .filter((url): url is string => url !== null),
+  });
 }

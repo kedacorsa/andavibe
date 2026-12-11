@@ -9,7 +9,13 @@
     "placesDescription": "Museos, miradores, parques y barrios de {city}, con filtros por categoría, zona y precio.",
     "mapTitle": "Mapa de {city} | AndaVibe",
     "mapDescription": "Los lugares y escapadas de {city} en un mapa, y lo que tienes cerca.",
-    "searchTitle": "Buscar en {city} | AndaVibe"
+    "searchTitle": "Buscar en {city} | AndaVibe",
+    "routesTitle": "Rutas por {city} | AndaVibe",
+    "routesDescription": "Recorridos a pie y en carro por {city}, con sus paradas en orden y un mapa.",
+    "routeTitle": "{name}: ruta por {city} | AndaVibe",
+    "getawaysTitle": "Escapadas desde {city} | AndaVibe",
+    "getawaysDescription": "Planes de un día cerca de {city}: cómo llegar, cuánto se tarda y qué hacer.",
+    "getawayTitle": "{name}, escapada desde {city} | AndaVibe"
   },
   "nav": {
     "main": "Navegación principal",
@@ -168,5 +174,29 @@
       "getaway": "Escapada",
       "route": "Ruta"
     }
+  },
+  "routes": {
+    "title": "Rutas por {city}",
+    "lead": "Recorridos armados para conocer {city} parada por parada.",
+    "listLabel": "Rutas",
+    "empty": "Todavía no hay rutas publicadas en {city}.",
+    "more": "Ver más rutas"
+  },
+  "route": {
+    "facts": "Datos de la ruta",
+    "map": "El recorrido",
+    "mapLabel": "Mapa de la ruta {name}",
+    "showMap": "Ver el recorrido en el mapa",
+    "stops": "Paradas",
+    "stopNumber": "Parada {number}:",
+    "openStop": "Ver la ficha de {name}",
+    "fallback": "Esta ruta aún no está traducida; la ves en su idioma original."
+  },
+  "getaways": {
+    "title": "Escapadas desde {city}",
+    "lead": "Planes de un día a las afueras de {city}.",
+    "listLabel": "Escapadas",
+    "empty": "Todavía no hay escapadas publicadas desde {city}.",
+    "more": "Ver más escapadas"
   }
 }
