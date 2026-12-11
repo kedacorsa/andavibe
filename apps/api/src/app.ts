@@ -33,6 +33,7 @@ import { membersRoutes } from './modules/members/members.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
 import { searchRoutes } from './modules/search/search.routes';
+import { savedRoutes } from './modules/saved/saved.routes';
 import {
   cityConfigRoutes,
   platformTenantsRoutes,
@@ -130,6 +131,7 @@ export function createApp(deps: AppDeps): express.Express {
   city.use('/places', placesRoutes(deps));
   city.use('/routes', routesRoutes(deps));
   city.use('/search', searchRoutes(deps));
+  city.use('/me', savedRoutes(deps));
   city.use('/', cityConfigRoutes(deps));
   v1.use('/:city', tenant(deps), session(deps), csrf(deps), city);
   app.use('/v1', v1);
