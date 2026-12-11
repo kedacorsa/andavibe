@@ -2,7 +2,7 @@
 
 AndaVibe adopta el [Contributor Covenant](https://www.contributor-covenant.org/), versión 2.1. En resumen: trata a todas las personas con respeto, acepta las críticas constructivas, no acoses a nadie y recuerda que esta comunidad junta gente de muchas ciudades, idiomas y niveles de experiencia. Hay una traducción oficial al español en <https://www.contributor-covenant.org/es/version/2/1/code_of_conduct/>. El texto que rige es el siguiente.
 
-Para reportar un incidente, escribe a **[CORREO DE CONTACTO]**. Todo reporte se trata en privado.
+Para reportar un incidente, escribe a **nodoestudiodigital@gmail.com**. Todo reporte se trata en privado.
 
 ---
 
@@ -44,7 +44,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at **[CORREO DE CONTACTO]**. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at **nodoestudiodigital@gmail.com**. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
