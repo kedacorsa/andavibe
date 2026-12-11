@@ -1,9 +1,13 @@
 import { eq, sql } from 'drizzle-orm';
 import type { DbClient } from '../src/client';
+import { deleteUserRowsOfCity } from '../src/clean-e2e';
 import { tenants } from '../src/schema';
 
 // Children first, so composite foreign keys never block a delete.
 const CITY_TABLES = [
+  'favorites',
+  'visits',
+  'interactions_daily',
   'route_stop_translations',
   'route_stops',
   'route_translations',
@@ -27,6 +31,7 @@ export async function deleteTenant(client: DbClient, slug: string): Promise<void
   if (!tenant) return;
 
   await client.withTenant({ tenantId: tenant.id }, async (tx) => {
+    await deleteUserRowsOfCity(tx);
     for (const table of CITY_TABLES) {
       await tx.execute(sql`DELETE FROM ${sql.identifier(table)}`);
     }

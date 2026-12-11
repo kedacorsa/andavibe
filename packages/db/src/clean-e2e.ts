@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { assertSafeToSeed } from '../seeds/seed';
-import { createDbClient, type DbClient } from './client';
+import { createDbClient, type DbClient, type Tx } from './client';
 import { requireEnv } from './env';
-import { routes, routeStops, places, tenants } from './schema';
+import { routes, routeStops, places, tenants, users } from './schema';
 
 /**
  * What the Playwright walkthroughs leave behind in a local database (D-060): places,
@@ -14,8 +14,24 @@ export const E2E_CITY = 'prueba-e2e';
 const PLACE_NAMES = String.raw`^(E2E .+|Recorrido \d{13}|(Uno|Dos|Tres) \d{13})$`;
 const ROUTE_NAMES = String.raw`^(E2E .+|Ruta de prueba \d{13})$`;
 
+/**
+ * Deletes every user's favorites and visits in the city set on the transaction. Their own_rows
+ * policy shows each user only their rows, even to the migrator, so it goes user by user. Only
+ * for cleaning up local and test databases.
+ */
+export async function deleteUserRowsOfCity(tx: Tx): Promise<void> {
+  const owners = await tx.select({ id: users.id }).from(users);
+  for (const owner of owners) {
+    await tx.execute(sql`select set_config('app.user_id', ${owner.id}, true)`);
+    await tx.execute(sql`DELETE FROM favorites`);
+    await tx.execute(sql`DELETE FROM visits`);
+  }
+  await tx.execute(sql`select set_config('app.user_id', '', true)`);
+}
+
 /** Tables of the test city, children first, so composite foreign keys never block. */
 const CITY_TABLES = [
+  'interactions_daily',
   'route_stop_translations',
   'route_stops',
   'route_translations',
@@ -43,6 +59,7 @@ export async function cleanE2e(client: DbClient): Promise<CleanResult> {
   for (const city of cities) {
     await client.withTenant({ tenantId: city.id }, async (tx) => {
       if (city.slug === E2E_CITY) {
+        await deleteUserRowsOfCity(tx);
         for (const table of CITY_TABLES)
           await tx.execute(sql`DELETE FROM ${sql.identifier(table)}`);
         await tx.delete(tenants).where(eq(tenants.id, city.id));

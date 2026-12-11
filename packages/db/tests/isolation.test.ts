@@ -2,7 +2,15 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDbClient } from '../src/client';
 import { requireEnv } from '../src/env';
-import { memberships, placeMedia, placeTranslations, zones } from '../src/schema';
+import {
+  favorites,
+  memberships,
+  placeMedia,
+  placeTranslations,
+  users,
+  visits,
+  zones,
+} from '../src/schema';
 import { CITY_A, CITY_B, createTestCity, deleteTestCity, type TestCity } from './fixtures';
 import { expectPgError, listCityTables } from './helpers';
 
@@ -42,8 +50,9 @@ async function countRows(table: string, tenantId?: string) {
       count(*) FILTER (WHERE tenant_id = ${cityA.tenantId})::int AS a,
       count(*) FILTER (WHERE tenant_id = ${cityB.tenantId})::int AS b
     FROM ${sql.identifier(table)}`;
+  // City A's user owns the fixture favorites and visits, which only their owner sees.
   const result = tenantId
-    ? await app.withTenant({ tenantId }, (tx) => tx.execute<RowCounts>(query))
+    ? await app.withTenant({ tenantId, userId: cityA.userId }, (tx) => tx.execute<RowCounts>(query))
     : await app.db.execute<RowCounts>(query);
   const [row] = result.rows;
   if (!row) throw new Error(`No count for ${table}`);
@@ -186,8 +195,8 @@ describe('isolation between cities', () => {
 });
 
 describe('extra permissive policies', () => {
-  // Any policy besides tenant_isolation must require the city or apply only without one
-  // (docs/02-modelo-de-datos.md). This catches the next one, such as favorites in sprint 5.
+  // Any permissive policy besides tenant_isolation must require the city or apply only without
+  // one (docs/02-modelo-de-datos.md). Restrictive ones, such as own_rows, only narrow.
   async function tablesWithExtraPolicies(): Promise<{ table: string; hasUserId: boolean }[]> {
     const result = await app.db.execute<{ table_name: string; has_user_id: boolean }>(sql`
       SELECT DISTINCT c.relname AS table_name,
@@ -197,7 +206,7 @@ describe('extra permissive policies', () => {
       JOIN pg_class c ON c.oid = p.polrelid
       JOIN pg_namespace n ON n.oid = c.relnamespace
       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
-      WHERE n.nspname = 'public' AND p.polname <> 'tenant_isolation'
+      WHERE n.nspname = 'public' AND p.polname <> 'tenant_isolation' AND p.polpermissive
       ORDER BY 1`);
     return result.rows.map((row) => ({ table: row.table_name, hasUserId: row.has_user_id }));
   }
@@ -252,5 +261,82 @@ describe('user_tenants()', () => {
     const rows = await app.db.execute<CityRole>(call(cityA.userId));
 
     expect(rows.rows).toEqual([]);
+  });
+});
+
+describe('own rows: favorites and visits (D-080)', () => {
+  const asUser = <T>(userId: string, fn: Parameters<typeof app.withTenant<T>>[1]) =>
+    app.withTenant({ tenantId: cityA.tenantId, userId }, fn);
+
+  it('are restrictive, so they only narrow what tenant_isolation shows', async () => {
+    const result = await app.db.execute<{ table_name: string; permissive: boolean }>(sql`
+      SELECT c.relname AS table_name, p.polpermissive AS permissive
+      FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+      WHERE p.polname = 'own_rows' ORDER BY 1`);
+    expect(result.rows).toEqual([
+      { table_name: 'favorites', permissive: false },
+      { table_name: 'visits', permissive: false },
+    ]);
+  });
+
+  it('shows nothing to another user of the same city, nor without a user', async () => {
+    for (const userId of [cityB.userId, '']) {
+      for (const table of [favorites, visits]) {
+        const rows = await app.withTenant({ tenantId: cityA.tenantId, userId }, (tx) =>
+          tx.select().from(table),
+        );
+        expect(rows).toHaveLength(0);
+      }
+    }
+  });
+
+  it('lets another user neither change nor delete those rows', async () => {
+    const deleted = await asUser(cityB.userId, (tx) =>
+      tx.delete(favorites).where(eq(favorites.userId, cityA.userId)).returning(),
+    );
+    const removed = await asUser(cityB.userId, (tx) =>
+      tx.delete(visits).where(eq(visits.userId, cityA.userId)).returning(),
+    );
+    expect(deleted).toHaveLength(0);
+    expect(removed).toHaveLength(0);
+    const stillThere = await asUser(cityA.userId, (tx) => tx.select().from(favorites));
+    expect(stillThere).toHaveLength(1);
+  });
+
+  it('rejects writing a row in the name of another user', async () => {
+    await expectPgError(
+      asUser(cityB.userId, (tx) =>
+        tx.insert(favorites).values({
+          tenantId: cityA.tenantId,
+          userId: cityA.userId,
+          targetType: 'route',
+          targetId: cityA.routeId,
+        }),
+      ),
+      RLS_VIOLATION,
+    );
+    await expectPgError(
+      asUser(cityA.userId, (tx) =>
+        tx
+          .update(favorites)
+          .set({ userId: cityB.userId })
+          .where(eq(favorites.userId, cityA.userId)),
+      ),
+      '42501',
+    );
+  });
+
+  it('go away with their user, through the cascade (D-079)', async () => {
+    const temp = await createTestCity(migrator, 'test-city-own-rows');
+    await migrator.db.delete(users).where(eq(users.id, temp.userId));
+    const left = await migrator.withTenant(
+      { tenantId: temp.tenantId, userId: temp.userId },
+      async (tx) => ({
+        favorites: (await tx.select().from(favorites)).length,
+        visits: (await tx.select().from(visits)).length,
+      }),
+    );
+    expect(left).toEqual({ favorites: 0, visits: 0 });
+    await deleteTestCity(migrator, 'test-city-own-rows');
   });
 });

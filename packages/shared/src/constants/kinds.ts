@@ -25,3 +25,14 @@ export type AuthTokenKind = (typeof AUTH_TOKEN_KINDS)[number];
 
 export const OAUTH_PROVIDERS = ['google'] as const;
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
+/** What a favorite or an interaction points to. The database accepts all three. */
+export const TARGET_TYPES = ['place', 'route', 'event'] as const;
+export type TargetType = (typeof TARGET_TYPES)[number];
+/** What the API saves as a favorite today; events come with the agenda in sprint 6 (D-080). */
+export const FAVORITE_TYPES = ['place', 'route'] as const;
+export type FavoriteType = (typeof FAVORITE_TYPES)[number];
+
+/** Anonymous interactions, counted per day (docs/02-modelo-de-datos.md). */
+export const INTERACTION_KINDS = ['view', 'directions', 'save', 'share', 'open_source'] as const;
+export type InteractionKind = (typeof INTERACTION_KINDS)[number];
