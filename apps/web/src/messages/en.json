@@ -124,7 +124,11 @@
   },
   "footer": {
     "about": "AndaVibe is an independent guide to {city}, edited with care and no paid placements.",
-    "testImages": "Some images are placeholders and will be replaced by real photos."
+    "testImages": "Some images are placeholders and will be replaced by real photos.",
+    "legal": "About this site",
+    "aboutLink": "About",
+    "privacyLink": "Privacy",
+    "termsLink": "Terms"
   },
   "places": {
     "title": "Places in {city}",
@@ -198,5 +202,172 @@
     "listLabel": "Getaways",
     "empty": "There are no published getaways from {city} yet.",
     "more": "See more getaways"
+  },
+  "legal": {
+    "about": {
+      "metaTitle": "About AndaVibe",
+      "metaDescription": "Who we are and how we choose the places, routes and getaways of each city.",
+      "title": "About AndaVibe",
+      "updated": "Updated on December 10, 2026",
+      "lead": "AndaVibe is an independent guide to places, routes, getaways and cultural events, city by city, in Spanish and English.",
+      "sections": [
+        {
+          "title": "How we choose",
+          "paragraphs": [
+            "Every place is here because it is worth it, not because it paid. We sell no ads or rankings, and no page is sponsored.",
+            "Each page tells you why to go, how to get there, what it costs and the best time to visit, with a safety tip when it helps."
+          ]
+        },
+        {
+          "title": "Where we are",
+          "paragraphs": [
+            "We start in Cali, Colombia. More cities will follow with the same approach."
+          ]
+        },
+        {
+          "title": "An account is optional",
+          "paragraphs": [
+            "You can use the whole site without an account. With one you can save favorites and mark the places you have been to."
+          ]
+        },
+        {
+          "title": "Write to us",
+          "paragraphs": [
+            "If something changed, a place is missing or you want to tell us anything, write to {email}."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "metaTitle": "Privacy policy | AndaVibe",
+      "metaDescription": "What data AndaVibe collects, what it uses it for and how you can see, correct or delete it.",
+      "title": "Privacy policy",
+      "updated": "Updated on December 10, 2026",
+      "lead": "This policy explains how AndaVibe handles your personal data, under Colombian Law 1581 of 2012 and its decrees. We collect as little as possible and never sell your data.",
+      "sections": [
+        {
+          "title": "Who is responsible",
+          "paragraphs": [
+            "AndaVibe is responsible for your data. For anything about your personal data, write to {email}."
+          ]
+        },
+        {
+          "title": "Without an account",
+          "paragraphs": [
+            "You can use the whole site without giving us any data. We use no tracking or advertising cookies.",
+            "We measure visits with Cloudflare Web Analytics, which uses no cookies and identifies no one. We also count how often a page is opened, directions are requested or something is shared, only as daily totals, without knowing who did it."
+          ]
+        },
+        {
+          "title": "With an account",
+          "paragraphs": [
+            "If you create an account we keep your name, your email, your language and your encrypted password, which nobody can read. If you sign in with Google we also keep the identifier Google gives us for your account.",
+            "We keep the places and routes you save as favorites and the places you mark as \"been there\". For security, each session keeps the IP address and browser it was opened from."
+          ]
+        },
+        {
+          "title": "What we use your data for",
+          "paragraphs": [
+            "To create and keep your account, save your favorites, send you verification and password recovery emails, and protect the site from abuse. We send no advertising and share no data with advertisers."
+          ]
+        },
+        {
+          "title": "Consent",
+          "paragraphs": [
+            "By creating an account you allow us to use your data for these purposes. You can withdraw consent at any time by deleting your account."
+          ]
+        },
+        {
+          "title": "Who we share it with",
+          "paragraphs": [
+            "Only the providers that help us run the service: hosting for the site and the database, email delivery (Resend), images (Cloudinary), Cloudflare for the captcha and analytics, and Google if you choose to sign in with Google. Some are outside Colombia; we work with all of them under terms that protect your data."
+          ]
+        },
+        {
+          "title": "How long we keep it",
+          "paragraphs": [
+            "As long as you have an account. When you delete it we immediately erase your account, favorites, visits and sessions. Sessions expire on their own after 30 days without use."
+          ]
+        },
+        {
+          "title": "Your rights",
+          "paragraphs": [
+            "You can see, update and correct your data, ask for proof of your consent, learn how we use it, withdraw consent, ask us to delete it and file complaints with the Superintendence of Industry and Commerce (SIC).",
+            "In My account you can change your name and language and delete your account. For anything else write to {email}: we answer questions within 10 business days and complaints within 15 business days."
+          ]
+        },
+        {
+          "title": "Minors",
+          "paragraphs": [
+            "Accounts are for people over 18. If we learn an account belongs to a minor, we delete it."
+          ]
+        },
+        {
+          "title": "Changes to this policy",
+          "paragraphs": [
+            "If we change this policy we publish it here with its date. If the change is important, we let you know by email."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "metaTitle": "Terms of use | AndaVibe",
+      "metaDescription": "The rules for using AndaVibe, with or without an account.",
+      "title": "Terms of use",
+      "updated": "Updated on December 10, 2026",
+      "lead": "By using AndaVibe you accept these terms. If you do not agree, do not use the site. For any question write to {email}.",
+      "sections": [
+        {
+          "title": "What AndaVibe is",
+          "paragraphs": [
+            "A free, informational guide. We check every page, but hours, prices and conditions change: confirm them before you go."
+          ]
+        },
+        {
+          "title": "Your account",
+          "paragraphs": [
+            "An account is optional. If you create one, give real details and look after your password: what happens with your session is your responsibility. You can delete your account at any time from My account."
+          ]
+        },
+        {
+          "title": "Acceptable use",
+          "paragraphs": [
+            "Do not try to get into other people's accounts, get around the security checks, overload the site or copy its content automatically. We may suspend accounts that do."
+          ]
+        },
+        {
+          "title": "Content and photos",
+          "paragraphs": [
+            "The texts and the choice of places belong to AndaVibe. Photos belong to their authors, with the credit and license shown on each one. Do not reproduce them without permission."
+          ]
+        },
+        {
+          "title": "Your safety",
+          "paragraphs": [
+            "Safety tips are guidance only. Each visitor decides how and when to make their plans."
+          ]
+        },
+        {
+          "title": "Links to other sites",
+          "paragraphs": [
+            "We link to maps and third-party sites we do not control. Their own terms apply."
+          ]
+        },
+        {
+          "title": "Liability",
+          "paragraphs": [
+            "We offer the site as it is, without guaranteeing it is always available or free of errors. As far as the law allows, we are not liable for damages arising from its use."
+          ]
+        },
+        {
+          "title": "Governing law",
+          "paragraphs": ["These terms are governed by the laws of Colombia."]
+        },
+        {
+          "title": "Changes",
+          "paragraphs": ["If we change these terms we publish them here with their date."]
+        }
+      ]
+    }
   }
 }

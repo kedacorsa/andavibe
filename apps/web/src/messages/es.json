@@ -124,7 +124,11 @@
   },
   "footer": {
     "about": "AndaVibe es una guía independiente de {city}, hecha con criterio editorial y sin pauta.",
-    "testImages": "Algunas imágenes son de prueba y se reemplazarán por fotos reales."
+    "testImages": "Algunas imágenes son de prueba y se reemplazarán por fotos reales.",
+    "legal": "Información del sitio",
+    "aboutLink": "Acerca de",
+    "privacyLink": "Privacidad",
+    "termsLink": "Términos"
   },
   "places": {
     "title": "Lugares en {city}",
@@ -198,5 +202,172 @@
     "listLabel": "Escapadas",
     "empty": "Todavía no hay escapadas publicadas desde {city}.",
     "more": "Ver más escapadas"
+  },
+  "legal": {
+    "about": {
+      "metaTitle": "Acerca de AndaVibe",
+      "metaDescription": "Quiénes somos y cómo escogemos los lugares, rutas y escapadas de cada ciudad.",
+      "title": "Acerca de AndaVibe",
+      "updated": "Actualizado el 10 de diciembre de 2026",
+      "lead": "AndaVibe es una guía independiente de lugares, rutas, escapadas y agenda cultural, ciudad por ciudad, en español y en inglés.",
+      "sections": [
+        {
+          "title": "Cómo escogemos",
+          "paragraphs": [
+            "Cada lugar entra porque vale la pena, no porque pagó. No vendemos pauta ni posiciones, y ninguna ficha está patrocinada.",
+            "Las fichas dicen por qué ir, cómo llegar, cuánto cuesta y cuál es el mejor momento, con un tip de seguridad cuando hace falta."
+          ]
+        },
+        {
+          "title": "Dónde estamos",
+          "paragraphs": [
+            "Empezamos por Cali, Colombia. Otras ciudades llegarán con el mismo criterio."
+          ]
+        },
+        {
+          "title": "Tu cuenta es opcional",
+          "paragraphs": [
+            "Todo el sitio se usa sin cuenta. Con una cuenta puedes guardar favoritos y marcar los lugares donde ya fuiste."
+          ]
+        },
+        {
+          "title": "Escríbenos",
+          "paragraphs": [
+            "Si un dato cambió, si falta un lugar o si quieres decirnos algo, escribe a {email}."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "metaTitle": "Política de privacidad | AndaVibe",
+      "metaDescription": "Qué datos recoge AndaVibe, para qué los usa y cómo puedes consultarlos, corregirlos o borrarlos.",
+      "title": "Política de privacidad",
+      "updated": "Actualizada el 10 de diciembre de 2026",
+      "lead": "Esta política explica cómo AndaVibe trata tus datos personales, conforme a la Ley 1581 de 2012 de Colombia y sus decretos. Recogemos lo mínimo y nunca vendemos tus datos.",
+      "sections": [
+        {
+          "title": "Responsable",
+          "paragraphs": [
+            "El responsable del tratamiento es AndaVibe. Para cualquier asunto sobre tus datos personales escribe a {email}."
+          ]
+        },
+        {
+          "title": "Sin cuenta",
+          "paragraphs": [
+            "Puedes usar todo el sitio sin darnos ningún dato. No usamos cookies de seguimiento ni de publicidad.",
+            "Medimos las visitas con Cloudflare Web Analytics, que no usa cookies ni identifica a nadie. También contamos cuántas veces se abre una ficha, se pide cómo llegar o se comparte, solo como totales por día, sin saber quién lo hizo."
+          ]
+        },
+        {
+          "title": "Con cuenta",
+          "paragraphs": [
+            "Si creas una cuenta guardamos tu nombre, tu correo, tu idioma y tu contraseña cifrada, que nadie puede leer. Si entras con Google guardamos además el identificador que Google nos da para tu cuenta.",
+            "Guardamos los lugares y rutas que marcas como favoritos y los lugares donde marcas \"ya fui\". Por seguridad, cada sesión guarda la dirección IP y el navegador desde los que se abrió."
+          ]
+        },
+        {
+          "title": "Para qué usamos tus datos",
+          "paragraphs": [
+            "Para crear y mantener tu cuenta, guardar tus favoritos, enviarte los correos de verificación y de recuperación de contraseña, y proteger el sitio de abusos. No te enviamos publicidad ni compartimos tus datos con anunciantes."
+          ]
+        },
+        {
+          "title": "Autorización",
+          "paragraphs": [
+            "Al crear tu cuenta nos autorizas a tratar tus datos para estas finalidades. Puedes revocar la autorización cuando quieras eliminando tu cuenta."
+          ]
+        },
+        {
+          "title": "Con quién los compartimos",
+          "paragraphs": [
+            "Solo con los proveedores que nos ayudan a prestar el servicio: el alojamiento del sitio y de la base de datos, el envío de correos (Resend), las imágenes (Cloudinary), Cloudflare para el captcha y la analítica, y Google si eliges entrar con Google. Algunos están fuera de Colombia; con todos trabajamos bajo condiciones que protegen tus datos."
+          ]
+        },
+        {
+          "title": "Cuánto tiempo",
+          "paragraphs": [
+            "Mientras tengas tu cuenta. Al eliminarla borramos de inmediato tu cuenta, tus favoritos, tus visitas y tus sesiones. Las sesiones vencen solas a los 30 días sin uso."
+          ]
+        },
+        {
+          "title": "Tus derechos",
+          "paragraphs": [
+            "Puedes conocer, actualizar y corregir tus datos, pedir prueba de la autorización, saber cómo los usamos, revocar la autorización, pedir que los borremos y presentar quejas ante la Superintendencia de Industria y Comercio.",
+            "En Mi cuenta puedes cambiar tu nombre y tu idioma y eliminar tu cuenta. Para lo demás escribe a {email}: respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles."
+          ]
+        },
+        {
+          "title": "Menores de edad",
+          "paragraphs": [
+            "Las cuentas son para mayores de 18 años. Si sabemos que una cuenta es de un menor, la eliminamos."
+          ]
+        },
+        {
+          "title": "Cambios a esta política",
+          "paragraphs": [
+            "Si cambiamos esta política la publicamos aquí con su fecha. Si el cambio es importante, te avisamos por correo."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "metaTitle": "Términos de uso | AndaVibe",
+      "metaDescription": "Las reglas para usar AndaVibe, con o sin cuenta.",
+      "title": "Términos de uso",
+      "updated": "Actualizados el 10 de diciembre de 2026",
+      "lead": "Al usar AndaVibe aceptas estos términos. Si no estás de acuerdo, no uses el sitio. Para cualquier duda escribe a {email}.",
+      "sections": [
+        {
+          "title": "Qué es AndaVibe",
+          "paragraphs": [
+            "Una guía informativa y gratuita. Revisamos cada ficha, pero horarios, precios y condiciones cambian: confírmalos antes de ir."
+          ]
+        },
+        {
+          "title": "Tu cuenta",
+          "paragraphs": [
+            "La cuenta es opcional. Si creas una, da datos reales y cuida tu contraseña: lo que pase con tu sesión es tu responsabilidad. Puedes eliminar tu cuenta cuando quieras desde Mi cuenta."
+          ]
+        },
+        {
+          "title": "Uso aceptable",
+          "paragraphs": [
+            "No intentes entrar a cuentas ajenas, saltarte los controles de seguridad, sobrecargar el sitio ni copiar su contenido de forma automática. Podemos suspender las cuentas que lo hagan."
+          ]
+        },
+        {
+          "title": "Contenido y fotos",
+          "paragraphs": [
+            "Los textos y la selección de lugares son de AndaVibe. Las fotos son de sus autores, con el crédito y la licencia que se indica en cada una. No los reproduzcas sin permiso."
+          ]
+        },
+        {
+          "title": "Tu seguridad",
+          "paragraphs": [
+            "Los tips de seguridad son orientativos. Cada visitante decide cómo y cuándo hace sus planes."
+          ]
+        },
+        {
+          "title": "Enlaces a otros sitios",
+          "paragraphs": [
+            "Enlazamos a mapas y a sitios de terceros que no controlamos. Sus propias condiciones aplican."
+          ]
+        },
+        {
+          "title": "Responsabilidad",
+          "paragraphs": [
+            "Ofrecemos el sitio tal como está, sin garantizar que esté siempre disponible o libre de errores. En la medida que la ley lo permite, no respondemos por daños que vengan de su uso."
+          ]
+        },
+        {
+          "title": "Ley aplicable",
+          "paragraphs": ["Estos términos se rigen por las leyes de Colombia."]
+        },
+        {
+          "title": "Cambios",
+          "paragraphs": ["Si cambiamos estos términos los publicamos aquí con su fecha."]
+        }
+      ]
+    }
   }
 }

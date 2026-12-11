@@ -73,7 +73,7 @@ Decisión:
 - **Google:** flujo OpenID Connect con `state` y PKCE guardados en Redis por 10 minutos, sin paquetes nuevos: la API cambia el código por los datos del usuario directamente con Google (`fetch`). Solo se acepta un correo que Google marque como verificado; si ya existe una cuenta con ese correo, se vincula. `next` solo admite rutas de la web que empiezan por `/es/` o `/en/`. Nueva variable `API_URL` para armar la dirección de vuelta.
 - **Pantallas nuevas:** `/{locale}/verificar` y `/{locale}/verify`, y la página de recuperar con `?token=` para la contraseña nueva.
 Motivo: Registrarse sin esperar la verificación quita fricción en una cuenta que solo guarda favoritos. Avisar que un correo ya existe deja saber si alguien tiene cuenta, pero el captcha y el tope por IP lo vuelven lento y caro, y la alternativa (fingir que se creó) confunde a quien olvidó que ya tenía cuenta. Vincular solo correos verificados por Google evita que alguien tome una cuenta ajena con un correo sin confirmar.
-Consecuencias: Actualizados `03-api.md` y `04-pantallas.md`. Al topar los correos de verificación aparece el tope por cuenta.
+Consecuencias: Actualizados `03-api.md` y `04-pantallas.md`. Al topar los correos de verificación aparece el tope por cuenta. Las páginas sin ciudad de la web viven en `/{locale}/{segmento}`, al mismo nivel que `/{locale}/{city}`, así que sus segmentos en los dos idiomas (`login`, `registro`, `privacy`...) se suman a `RESERVED_CITY_SLUGS` y a `create_tenant` (migración `0012`), como pide D-044; `login` ya existía desde el sprint 4 sin estar reservado. Una prueba de `apps/web` falla si una página fija falta en la lista.
 
 ## D-064. Aviso de cross-spawn corregido con el lockfile
 Fecha: 2026-12-09

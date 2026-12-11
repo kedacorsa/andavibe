@@ -22,3 +22,6 @@ export function siteUrl(): string {
 
 /** Where the browser reads the API from: only the search, so its limit counts per visitor. */
 export const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
+
+/** Where visitors write about their data and the site (privacy policy, terms). */
+export const CONTACT_EMAIL = 'contacto@andavibe.com';

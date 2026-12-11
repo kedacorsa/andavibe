@@ -208,4 +208,5 @@ export type PlaceDetail = z.infer<typeof placeDetailOutputSchema>;
 export type RouteSummary = z.infer<typeof routeSummaryOutputSchema>;
 export type RouteDetail = z.infer<typeof routeDetailOutputSchema>;
 export type CategoryOutput = z.infer<typeof categoryOutputSchema>;
+export type CityConfig = z.infer<typeof cityConfigOutputSchema>;
 export type ZoneOutput = z.infer<typeof zoneOutputSchema>;

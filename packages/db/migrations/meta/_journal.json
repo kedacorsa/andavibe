@@ -85,6 +85,13 @@
       "when": 1796873202369,
       "tag": "0011_route_name_search",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796959337102,
+      "tag": "0012_reserved_web_slugs",
+      "breakpoints": true
     }
   ]
 }

@@ -12,4 +12,21 @@ export const RESERVED_CITY_SLUGS = [
   // Admin: /{segment}. A test in apps/admin fails if a fixed route is missing here.
   'ingresar',
   'plataforma',
+  // Web: /{locale}/{segment}, pages without a city in both languages. A test in apps/web fails
+  // if a fixed route is missing here (D-078).
+  'login',
+  'signup',
+  'registro',
+  'reset',
+  'recuperar',
+  'verify',
+  'verificar',
+  'account',
+  'cuenta',
+  'about',
+  'acerca',
+  'privacy',
+  'privacidad',
+  'terms',
+  'terminos',
 ] as const;
