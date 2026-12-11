@@ -15,6 +15,66 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-085. Captcha del tope por cuenta pasa al sprint 7
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El tope suave por cuenta del inicio de sesión (D-034) sigue rechazando con 429 durante 15 minutos. Que pida captcha en lugar de rechazar pasa a la tarea 16 del sprint 7.
+Motivo: D-034 lo anunciaba para el sprint 5, pero el backlog del sprint 5 no lo tenía como tarea, y el sprint ya trae registro, Google y captcha en dos formularios.
+Consecuencias: Actualizados D-034 y el sprint 7 de `09-backlog.md`.
+
+## D-084. Analítica con Cloudflare Web Analytics
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: La web mide visitas con Cloudflare Web Analytics: un script (`static.cloudflareinsights.com/beacon.min.js`) que manda a `cloudflareinsights.com`, sin cookies ni almacenamiento en el navegador. El token del sitio va en `NEXT_PUBLIC_CF_ANALYTICS_TOKEN`, que es público por diseño. Vacío, el script no se carga, como en desarrollo y en las pruebas. La CSP de la web suma esos dos orígenes solo cuando hay token. No se instala ningún paquete.
+Motivo: Sin cookies no hace falta banner de consentimiento y se recoge lo mínimo (Ley 1581, `07-seguridad.md`). Es gratuita, no depende del hosting de la web y es el mismo proveedor de Turnstile.
+Consecuencias: Se cierra la decisión abierta del sprint 5. Actualizados `01-arquitectura.md` y `04-pantallas.md`. Las interacciones por ficha (vista, cómo llegar, compartir) siguen en `interactions_daily`; la analítica solo cuenta visitas y páginas.
+
+## D-083. PWA: instalación en el celular se confirma en el sprint 7
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: En el sprint 5 la web lleva manifiesto (`app/manifest.ts`), íconos de 192 y 512 px (también *maskable*) y el ícono de Apple, y se prueba que Chrome de escritorio la ofrece para instalar. La instalación en un celular se confirma en el sprint 7, cuando haya HTTPS. Los íconos son provisionales, hechos con los colores del tema de Cali, mientras no haya logo.
+Motivo: Un celular solo instala una PWA servida por HTTPS, y en local la web corre en `http://localhost`. Chrome de escritorio acepta `localhost` como origen seguro.
+Consecuencias: Ajustado el criterio del sprint 5 y agregada la tarea 15 del sprint 7 en `09-backlog.md`. Sin service worker: el piloto no tiene modo sin conexión.
+
+## D-082. BullMQ desde el sprint 5 para volcar interacciones
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Se instala `bullmq` en la API. La cola `interactions` tiene un trabajo repetible cada 5 minutos que vuelca los contadores de Redis a `interactions_daily`. `POST /v1/{city}/interactions` suma con `HINCRBY` en un hash por ciudad y día (`interactions:{tenantId}:{día}`), con campos `{tipo}:{id}:{kind}`; ni la clave ni los campos llevan usuario o IP. El volcado escribe el total del día con `GREATEST(actual, nuevo)`, nunca una suma, así que repetirlo deja el mismo número. Cubre hoy y ayer, en la zona horaria de la ciudad, y las claves vencen a los dos días. El trabajador corre en el proceso de la API, con un trabajo a la vez.
+Motivo: El plano pide que todo trabajo sea reintentable y seguro de repetir (`08-escalabilidad.md`). Un `setInterval` en cada instancia se repetiría por instancia y no se reintenta. BullMQ ya estaba elegido para la cola (`01-arquitectura.md`) y usa el mismo `ioredis` que la API.
+Consecuencias: Dependencia nueva `bullmq` en `apps/api`. Actualizados `03-api.md`, `02-modelo-de-datos.md` y `08-escalabilidad.md`. El sprint 6 suma a esta cola los correos, la extracción y las limpiezas diarias.
+
+## D-081. Turnstile con llaves de prueba solo en desarrollo
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `POST /v1/auth/register` y `POST /v1/auth/password/forgot` exigen `captchaToken`, que la API revisa con `siteverify` de Turnstile, con tiempo máximo de 3 segundos, antes de cualquier otra cosa. `.env.example` trae las llaves de prueba públicas de Cloudflare que siempre aprueban (`1x0000000000000000000000000000000AA` en la API y `1x00000000000000000000AA` en la web). La configuración de la API exige `TURNSTILE_SECRET_KEY` y se niega a arrancar en producción con cualquiera de las llaves de prueba de Cloudflare. Las pruebas de la API cambian el verificador por uno en memoria, sin red.
+Motivo: El control 12 pide rechazar el registro sin captcha válido. Las llaves de prueba dejan trabajar en local sin cuenta, y negarse a arrancar con ellas en producción evita desplegar un captcha que lo aprueba todo.
+Consecuencias: Actualizados `03-api.md` y `01-arquitectura.md`. La CSP de la web suma `challenges.cloudflare.com` en `script-src` y `frame-src`. Si Turnstile no responde a tiempo, el registro responde 503 en vez de dejar pasar.
+
+## D-080. Favoritos y visitas: destinos, consultas por usuario y estado en la ficha
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: En el sprint 5 la API acepta favoritos de tipo `place` (lugares y escapadas) y `route`; `event` llega con la agenda. El `CHECK` de la tabla ya lo admite, para no migrar otra vez. Toda consulta corre con `withTenant` y el `app.user_id` de la sesión, y la política `own_rows` (`AS RESTRICTIVE`) limita cada fila a su dueño. Se agregan `GET /v1/{city}/me/favorites/{type}/{id}` y `GET /v1/{city}/me/visits/{placeId}`, para que la ficha, que sale de caché, pida en el navegador solo su propio estado y no la lista entera. Guardar un favorito nuevo suma una interacción `save`.
+Motivo: El contrato no tenía cómo preguntar por un solo destino, y cargar la lista completa en cada ficha no escala ni respeta el máximo de 50 por página (control 17).
+Consecuencias: Actualizados `03-api.md`, `02-modelo-de-datos.md` y `04-pantallas.md`.
+
+## D-079. Eliminar la cuenta
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `DELETE /v1/me` borra al usuario, y la base borra en cascada sus sesiones, tokens, cuentas de Google, membresías, favoritos y visitas. Hay dos casos que no se borran: el superadmin y quien es el único admin de una ciudad. Los dos responden 409, con un mensaje que explica por qué y, para el último admin, qué ciudades quedarían sin admin. La revisión del último admin y el borrado van en la misma transacción.
+Motivo: Sin superadmin nadie administra la plataforma, y una ciudad sin admin no puede invitar ni cambiar su equipo. Quien está en ese caso primero nombra otro admin.
+Consecuencias: Corregida la tabla de borrados de `02-modelo-de-datos.md`. Actualizados `03-api.md` y `04-pantallas.md`.
+
+## D-078. Cuentas públicas: registro, Google, verificación y pantallas
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión:
+- **Registro:** `POST /v1/auth/register` crea la cuenta, abre una sesión de usuario público (30 días) y envía el correo de verificación. Se puede guardar sin verificar el correo; un aviso pide verificarlo. Un correo ya registrado responde 409 `email_taken`. Cuenta con un tope propio de 5 por hora por IP.
+- **Reenviar verificación:** `POST /v1/auth/email/resend`, con sesión, 202, máximo 3 correos de verificación por hora por cuenta, y dentro del tope de 5 por hora por IP de recuperación y verificación.
+- **Google:** flujo OpenID Connect con `state` y PKCE guardados en Redis por 10 minutos, sin paquetes nuevos: la API cambia el código por los datos del usuario directamente con Google (`fetch`). Solo se acepta un correo que Google marque como verificado; si ya existe una cuenta con ese correo, se vincula. `next` solo admite rutas de la web que empiezan por `/es/` o `/en/`. Nueva variable `API_URL` para armar la dirección de vuelta.
+- **Pantallas nuevas:** `/{locale}/verificar` y `/{locale}/verify`, y la página de recuperar con `?token=` para la contraseña nueva.
+Motivo: Registrarse sin esperar la verificación quita fricción en una cuenta que solo guarda favoritos. Avisar que un correo ya existe deja saber si alguien tiene cuenta, pero el captcha y el tope por IP lo vuelven lento y caro, y la alternativa (fingir que se creó) confunde a quien olvidó que ya tenía cuenta. Vincular solo correos verificados por Google evita que alguien tome una cuenta ajena con un correo sin confirmar.
+Consecuencias: Actualizados `03-api.md` y `04-pantallas.md`. Al topar los correos de verificación aparece el tope por cuenta.
+
 ## D-064. Aviso de cross-spawn corregido con el lockfile
 Fecha: 2026-12-09
 Estado: Vigente
@@ -360,7 +420,7 @@ Estado: Vigente
 Decisión:
 - **Duro por IP y cuenta juntas:** 5 fallos en 15 minutos bloquean esa pareja, con espera creciente (cada bloqueo nuevo dura el doble, hasta 32 veces).
 - **Duro por IP:** 20 fallos en 15 minutos contra cualquier cuenta bloquean la IP, con espera creciente.
-- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. En el sprint 5 este nivel pide captcha (Turnstile) en lugar de rechazar.
+- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. Este nivel pedirá captcha (Turnstile) en lugar de rechazar; se pasó del sprint 5 al 7 (D-085).
 - **Recuperación por cuenta:** además de 5 por hora por IP, máximo 3 correos de recuperación por hora a la misma cuenta. Pasado el tope responde el mismo 202 sin enviar nada.
 Motivo: Con el tope solo por cuenta, cualquiera podía dejar al superadmin sin acceso con 5 peticiones cada 8 horas desde una sola IP. Con la pareja IP y cuenta, el dueño entra desde su propia IP; el tope por IP frena a quien prueba muchas cuentas, y el suave por cuenta frena ataques repartidos en muchas IP sin dejar a nadie fuera más de 15 minutos. Desde el sprint 2, el doble factor obligatorio quita valor a adivinar la contraseña de quien tiene acceso al panel.
 Consecuencias: Actualizado `03-api.md`. El criterio "el sexto intento fallido responde 429" se cumple con la pareja IP y cuenta.
@@ -634,6 +694,6 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
 | Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | D-066 |
-| Herramienta de analítica web | Sprint 5 | |
+| ~~Herramienta de analítica web~~ | Sprint 5 | D-084 |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |

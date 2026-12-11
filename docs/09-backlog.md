@@ -246,7 +246,7 @@ Reglas:
 - Eliminar la cuenta borra sus favoritos y visitas.
 - El registro sin captcha válido es rechazado.
 - Las interacciones se cuentan por día sin guardar quién las hizo.
-- El sitio se puede instalar en el celular.
+- El sitio se puede instalar desde Chrome de escritorio, con manifiesto e íconos válidos. La instalación en el celular se confirma en el sprint 7, con HTTPS (D-083).
 - Las páginas de contenido siguen sirviéndose desde caché aunque el usuario tenga sesión.
 
 **Seguridad de este sprint:** control 12 en registro; privacidad; política por usuario en favoritos y visitas.
@@ -311,6 +311,8 @@ Reglas:
 12. Decidir cómo se compila y arranca la API en producción (hoy corre con `tsx` y los paquetes exportan TypeScript sin compilar) y anotarlo en `decisiones.md`.
 13. ~~Decidir el proveedor de mapas antes del lanzamiento.~~ Cerrada en el sprint 4: MapLibre GL JS con OpenFreeMap, sin token, en la web y el admin (D-065).
 14. Decidir cómo se sirven las fotos desde un dominio de AndaVibe, junto con la elección del hosting (tarea 2): proxy de la web, dominio propio de Cloudinary u otra opción. Comparar costo mensual y efecto en el LCP de la ficha con el 4G lento de Lighthouse, medidos con fotos reales, y anotarlo en `decisiones.md`. Con las fotos en `res.cloudinary.com`, la ficha queda en 2,9–3,2 s frente a la meta de 2,5 s; servidas desde el dominio de la web, una prueba dio 1,1 s (D-076).
+15. Confirmar en un celular, con HTTPS, que el sitio se instala como PWA (pasado del sprint 5, D-083).
+16. Que el tope suave por cuenta del inicio de sesión pida captcha (Turnstile) en lugar de rechazar, como pedía D-034 para el sprint 5 (D-085).
 
 **Criterios de aceptación**
 

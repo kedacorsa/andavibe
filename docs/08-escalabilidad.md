@@ -68,6 +68,8 @@ Todo trabajo es reintentable y seguro de repetir.
 
 Hasta el sprint 6 los correos se envían sin cola, con un tiempo máximo y sin bloquear la respuesta. Todo envío pasa por la interfaz `mailer` de la API, así que pasarlo a BullMQ en el sprint 6 no toca los módulos (D-027).
 
+La cola (BullMQ) llega en el sprint 5 con el volcado de interacciones, como trabajo repetible cada 5 minutos (D-082). El trabajador corre dentro del proceso de la API, con un trabajo a la vez; BullMQ garantiza que el trabajo repetible exista una sola vez aunque haya varias instancias. Redis guarda el total del día por ciudad, destino y tipo, y el volcado escribe ese total, nunca una suma: repetir un volcado deja el mismo número. Cada volcado cubre hoy y ayer, y las claves de Redis vencen a los dos días.
+
 ## Presupuesto de rendimiento
 
 | Medida | Meta |

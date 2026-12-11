@@ -27,13 +27,21 @@ Páginas sin ciudad:
 | Raíz | `/` redirige a `/{locale}/cali` según el idioma del navegador. Con más ciudades será un selector |
 | Ingresar | `/{locale}/ingresar`, `/{locale}/login` |
 | Crear cuenta | `/{locale}/registro`, `/{locale}/signup` |
-| Recuperar contraseña | `/{locale}/recuperar`, `/{locale}/reset` |
+| Recuperar contraseña | `/{locale}/recuperar`, `/{locale}/reset`. Sin `?token=` pide el correo; con `?token=` (el enlace del correo) pide la contraseña nueva |
+| Verificar correo | `/{locale}/verificar`, `/{locale}/verify`. Llega con `?token=` desde el correo, confirma al abrir y muestra "correo verificado", o el error con el botón para reenviar (D-078) |
 | Mi cuenta | `/{locale}/cuenta`, `/{locale}/account` |
 | Acerca de | `/{locale}/acerca`, `/{locale}/about` |
 | Privacidad | `/{locale}/privacidad`, `/{locale}/privacy` |
 | Términos | `/{locale}/terminos`, `/{locale}/terms` |
 
 Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas.
+
+Cuentas (D-078):
+
+- Ingresar y Crear cuenta reciben `?next=`, la página a la que vuelve el visitante al terminar; solo se aceptan rutas de la web que empiezan por `/es/` o `/en/`. Las dos ofrecen "Continuar con Google". Si el flujo de Google falla, vuelve a Ingresar con `?error=google` y un aviso.
+- Crear cuenta pide nombre, correo y contraseña, enlaza los términos y la política de privacidad, y lleva el captcha invisible de Turnstile. Al terminar, el visitante queda con sesión y un aviso le pide verificar el correo, con el botón para reenviarlo.
+- Mi cuenta: cambiar nombre e idioma, reenviar la verificación si falta, cerrar sesión y eliminar la cuenta, con una confirmación que dice que se borran favoritos y visitas y no se puede deshacer. Si la API responde 409, muestra el motivo.
+- Ninguna de estas pantallas se guarda en caché ni se indexa. Sin sesión, Mi cuenta y Guardados llevan a Ingresar con `next`.
 
 ### Qué muestra cada pantalla
 
@@ -51,7 +59,7 @@ Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas
 | Publica tu evento | Formulario con captcha. Avisa que pasa por revisión | Sin caché |
 | Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | Datos 10 minutos |
 | Buscar | Campo de búsqueda y resultados de lugares, escapadas y rutas con foto, nombre y tipo; avisos de escribir al menos 2 letras, sin resultados y demasiadas búsquedas. Los resultados los pide el navegador del visitante (D-072) y la página no se indexa | Sin caché |
-| Guardados | Favoritos y "ya fui". Requiere sesión | Sin caché |
+| Guardados | Dos pestañas, Favoritos y "Ya fui", con tarjetas de foto, nombre y tipo que enlazan a su ficha y un botón para quitar cada una. Requiere sesión; sin ella lleva a Ingresar. Los datos los pide el navegador | Sin caché |
 
 ### Reglas de la web
 
@@ -63,7 +71,10 @@ Los slugs de contenido no se traducen: `cristo-rey` es el mismo en ambos idiomas
 - Diseño pensado primero para celular. En celular, una barra inferior fija con Inicio, Lugares, Mapa y Rutas; en escritorio, la navegación va arriba. El selector de idioma resalta el idioma actual (D-070).
 - Contraste del tema: sobre el primario y el llamado a la acción el texto va en el color oscuro; el primario y el acento nunca son color de texto sobre el fondo claro (D-068).
 - Accesible: contraste suficiente, navegación con teclado, texto alternativo en toda imagen.
-- Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto.
+- Lo personal se pide desde el navegador. Las páginas de contenido nunca leen la cookie de sesión en el servidor, así que con sesión o sin ella se sirven de la misma caché. La barra de navegación muestra Ingresar o Mi cuenta según `GET /v1/me`, pedido también en el navegador.
+- En la ficha, Guardar y "Ya fui" sin sesión llevan a Ingresar con `next` hacia la ficha. Con sesión cambian de estado en el momento y lo anuncian a los lectores de pantalla.
+- Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto. En el sprint 5 se prueba la instalación en Chrome de escritorio; la del celular se confirma en el sprint 7, con HTTPS (D-083).
+- Analítica con Cloudflare Web Analytics, sin cookies (D-084).
 
 ### Estados que toda pantalla debe tener
 
