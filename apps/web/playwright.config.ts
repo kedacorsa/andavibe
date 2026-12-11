@@ -13,6 +13,7 @@ export default defineConfig({
   forbidOnly: CI,
   retries: 0,
   timeout: 90_000,
+  globalSetup: './e2e/reset-signup-limit.ts',
   reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: WEB_URL,

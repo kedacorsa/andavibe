@@ -32,6 +32,7 @@ src/
   app.ts                    createApp(deps): recibe base, Redis, logger y correo, para poder probarla
   server.ts                 Arranque y apagado ordenado
   mail-last.ts              pnpm mail:last: el último correo guardado en .mail/ (D-059)
+  reset-signup-limit.ts     pnpm e2e:reset-signup-limit: vacía el límite de registro de un Redis local antes de los recorridos de la web (D-060)
 tests/                      Ayudantes y preparación de las pruebas de integración; panel.ts arma el panel de una ciudad
 ```
 

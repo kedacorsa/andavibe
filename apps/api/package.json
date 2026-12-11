@@ -26,6 +26,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "mail:last": "tsx src/mail-last.ts"
+    "mail:last": "tsx src/mail-last.ts",
+    "e2e:reset-signup-limit": "tsx --env-file-if-exists=.env src/reset-signup-limit.ts"
   }
 }

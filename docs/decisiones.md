@@ -206,7 +206,7 @@ Fecha: 2026-11-20
 Estado: Vigente
 Decisión: Todo lo que crean los recorridos de Playwright lleva el prefijo `E2E` en su nombre, y la ciudad de prueba es `prueba-e2e`. `pnpm db:clean-e2e` borra, con el rol de migraciones y solo contra una base local, esos lugares, paradas y rutas, también los de corridas anteriores ("Recorrido 1794…", "Uno 1795…", "Ruta de prueba …"), y la ciudad de prueba con todo lo suyo. Playwright lo corre antes y después de cada corrida. La bitácora conserva sus filas, porque solo se inserta. Los logs de la API registran la ruta completa de la petición (`req.originalUrl` sin la consulta), no lo que queda dentro de un router montado.
 Motivo: Los recorridos usan la base de desarrollo cuando reutilizan `pnpm dev`, y la llenaban de restos sin forma de borrarlos por la API. Una base aparte exigiría otra API y otro admin en otros puertos. En los logs, casi todo salía como `"path":"/"`.
-Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug.
+Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug. Desde el sprint 5 también borra las cuentas del recorrido de la web (`e2e-{hora}-{proyecto}@andavibe.test`), que se borran solas desde Mi cuenta salvo que la corrida se corte. Como cada corrida crea dos cuentas y la API permite 5 registros por hora por IP, Playwright de la web corre antes `pnpm e2e:reset-signup-limit`, que vacía solo ese contador y solo en un Redis local.
 
 ## D-059. Invitación más fácil de aceptar
 Fecha: 2026-11-20

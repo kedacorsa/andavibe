@@ -7,12 +7,15 @@ import { routes, routeStops, places, tenants, users } from './schema';
 
 /**
  * What the Playwright walkthroughs leave behind in a local database (D-060): places,
- * stops and routes named by them, and the test city. The patterns also catch the rows of
- * runs from before they were cleaned: "Recorrido 1794…", "Uno 1795…", "Ruta de prueba …".
+ * stops and routes named by them, the test city, and the accounts of the web walkthrough
+ * (`e2e-{time}-{project}@andavibe.test`), which delete themselves unless a run stops halfway.
+ * The patterns also catch the rows of runs from before they were cleaned: "Recorrido 1794…",
+ * "Uno 1795…", "Ruta de prueba …".
  */
 export const E2E_CITY = 'prueba-e2e';
 const PLACE_NAMES = String.raw`^(E2E .+|Recorrido \d{13}|(Uno|Dos|Tres) \d{13})$`;
 const ROUTE_NAMES = String.raw`^(E2E .+|Ruta de prueba \d{13})$`;
+const USER_EMAILS = String.raw`^e2e-\d{13}-[a-z]+@andavibe\.test$`;
 
 /**
  * Deletes every user's favorites and visits in the city set on the transaction. Their own_rows
@@ -49,12 +52,13 @@ const CITY_TABLES = [
 export interface CleanResult {
   places: number;
   routes: number;
+  users: number;
   cityRemoved: boolean;
 }
 
 /** Removes the walkthrough rows of every city, and the test city with all its rows. */
 export async function cleanE2e(client: DbClient): Promise<CleanResult> {
-  const result: CleanResult = { places: 0, routes: 0, cityRemoved: false };
+  const result: CleanResult = { places: 0, routes: 0, users: 0, cityRemoved: false };
   const cities = await client.db.select({ id: tenants.id, slug: tenants.slug }).from(tenants);
   for (const city of cities) {
     await client.withTenant({ tenantId: city.id }, async (tx) => {
@@ -82,6 +86,12 @@ export async function cleanE2e(client: DbClient): Promise<CleanResult> {
       result.places += placeIds.length;
     });
   }
+  // Their favorites and visits go with them (ON DELETE CASCADE).
+  const removed = await client.db
+    .delete(users)
+    .where(sql`${users.email} ~ ${USER_EMAILS}`)
+    .returning({ id: users.id });
+  result.users = removed.length;
   return result;
 }
 
@@ -91,9 +101,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   assertSafeToSeed(process.env.NODE_ENV, url);
   const client = createDbClient(url, { max: 1 });
   try {
-    const { places: placeCount, routes: routeCount, cityRemoved } = await cleanE2e(client);
+    const removed = await cleanE2e(client);
+    const { places: placeCount, routes: routeCount, users: userCount, cityRemoved } = removed;
     process.stdout.write(
-      `Borrados: ${String(placeCount)} lugares y paradas, ${String(routeCount)} rutas` +
+      `Borrados: ${String(placeCount)} lugares y paradas, ${String(routeCount)} rutas, ` +
+        `${String(userCount)} cuentas` +
         `${cityRemoved ? `, y la ciudad ${E2E_CITY}` : ''}.\n`,
     );
   } finally {
