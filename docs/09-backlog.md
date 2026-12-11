@@ -313,6 +313,7 @@ Reglas:
 14. Decidir cómo se sirven las fotos desde un dominio de AndaVibe, junto con la elección del hosting (tarea 2): proxy de la web, dominio propio de Cloudinary u otra opción. Comparar costo mensual y efecto en el LCP de la ficha con el 4G lento de Lighthouse, medidos con fotos reales, y anotarlo en `decisiones.md`. Con las fotos en `res.cloudinary.com`, la ficha queda en 2,9–3,2 s frente a la meta de 2,5 s; servidas desde el dominio de la web, una prueba dio 1,1 s (D-076).
 15. Confirmar en un celular, con HTTPS, que el sitio se instala como PWA (pasado del sprint 5, D-083).
 16. Que el tope suave por cuenta del inicio de sesión pida captcha (Turnstile) en lugar de rechazar, como pedía D-034 para el sprint 5 (D-085).
+17. Probar la entrada con Google contra el cliente OAuth real de desarrollo y luego el de producción. En el sprint 5 quedó construida y probada con el proveedor simulado (D-087).
 
 **Criterios de aceptación**
 

@@ -15,6 +15,13 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-087. La entrada con Google se prueba con el cliente real en el sprint 7
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: En el sprint 5 la entrada con Google queda construida (PKCE, estado en Redis, cuenta nueva o vinculada por correo verificado) y probada con el proveedor simulado `MemoryGoogle` en `signup.test.ts`. La prueba contra el cliente OAuth real pasa a la tarea 17 del sprint 7.
+Motivo: Lo pidió el dueño del proyecto al probar el sprint 5. Una prueba con el cliente real exige iniciar sesión con una cuenta de Google de una persona, que no se automatiza.
+Consecuencias: Agregada la tarea 17 del sprint 7 en `09-backlog.md`. Sin credenciales de Google la API sigue respondiendo 404 en `/v1/auth/google` fuera de producción; en producción las exige (D-078).
+
 ## D-086. Enlaces de idioma repetidos tras navegar en celular (Next 16.4.6)
 Fecha: 2026-12-11
 Estado: Vigente
