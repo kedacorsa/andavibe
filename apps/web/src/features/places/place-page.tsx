@@ -71,7 +71,7 @@ export function PlacePage({
 
           <div className="mt-4 space-y-4 lg:hidden">
             <FactTiles place={place} />
-            <PlaceActions place={place} />
+            <PlaceActions city={city} place={place} />
           </div>
 
           {place.whyGo ? <Block title={t('whyGo')}>{place.whyGo}</Block> : null}
@@ -95,7 +95,7 @@ export function PlacePage({
           <div className="sticky top-20 mt-6 space-y-4 rounded-2xl border border-dark/10 bg-white p-5">
             <FactList place={place} />
             {map}
-            <PlaceActions place={place} />
+            <PlaceActions city={city} place={place} />
           </div>
         </aside>
 

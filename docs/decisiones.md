@@ -55,7 +55,7 @@ Fecha: 2026-12-10
 Estado: Vigente
 Decisión: En el sprint 5 la API acepta favoritos de tipo `place` (lugares y escapadas) y `route`; `event` llega con la agenda. El `CHECK` de la tabla ya lo admite, para no migrar otra vez. Toda consulta corre con `withTenant` y el `app.user_id` de la sesión, y la política `own_rows` (`AS RESTRICTIVE`) limita cada fila a su dueño. Se agregan `GET /v1/{city}/me/favorites/{type}/{id}` y `GET /v1/{city}/me/visits/{placeId}`, para que la ficha, que sale de caché, pida en el navegador solo su propio estado y no la lista entera. Guardar un favorito nuevo suma una interacción `save`.
 Motivo: El contrato no tenía cómo preguntar por un solo destino, y cargar la lista completa en cada ficha no escala ni respeta el máximo de 50 por página (control 17).
-Consecuencias: Actualizados `03-api.md`, `02-modelo-de-datos.md` y `04-pantallas.md`.
+Consecuencias: Actualizados `03-api.md`, `02-modelo-de-datos.md` y `04-pantallas.md`. Como las rutas de favoritos y visitas llevan el `id`, la ficha de lugar y el detalle de ruta lo agregan a su respuesta.
 
 ## D-079. Eliminar la cuenta
 Fecha: 2026-12-10

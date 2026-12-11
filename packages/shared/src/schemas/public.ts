@@ -147,6 +147,8 @@ export const placeSummaryOutputSchema = z.object({
 export const placeDetailOutputSchema = placeSummaryOutputSchema
   .omit({ distanceMeters: true, cover: true })
   .extend({
+    // Favorites and visits name their target by id (D-080).
+    id: z.uuid(),
     whyGo: z.string().nullable(),
     howToGet: z.string().nullable(),
     whatToDo: z.string().nullable(),
@@ -174,6 +176,7 @@ export const routeSummaryOutputSchema = z.object({
 });
 
 export const routeDetailOutputSchema = routeSummaryOutputSchema.extend({
+  id: z.uuid(),
   description: z.string().nullable(),
   stops: z.array(
     z.object({

@@ -106,8 +106,6 @@
     "website": "Website",
     "directions": "Directions",
     "directionsLabel": "Directions to {name}, on Google Maps",
-    "save": "Save",
-    "beenThere": "Been there",
     "share": "Share",
     "copied": "Link copied",
     "actions": "Actions",
@@ -370,15 +368,11 @@
         },
         {
           "title": "Governing law",
-          "paragraphs": [
-            "These terms are governed by the laws of Colombia."
-          ]
+          "paragraphs": ["These terms are governed by the laws of Colombia."]
         },
         {
           "title": "Changes",
-          "paragraphs": [
-            "If we change these terms we publish them here with their date."
-          ]
+          "paragraphs": ["If we change these terms we publish them here with their date."]
         }
       ]
     }
@@ -462,6 +456,34 @@
       "lastAdmin": "You are the only admin of a city. Name another admin in the panel before deleting your account.",
       "mfa": "Yours is a team account: sign in to the panel with your two-factor code and try again.",
       "generic": "Something failed. Try again."
+    }
+  },
+  "saved": {
+    "save": "Save",
+    "savedState": "Saved",
+    "beenThere": "Been there",
+    "announceSaved": "{name} is now in your saved list.",
+    "announceUnsaved": "{name} left your saved list.",
+    "announceVisited": "You marked {name} as visited.",
+    "announceUnvisited": "{name} is no longer marked as visited.",
+    "failed": "The change was not saved. Try again.",
+    "title": "My saved places",
+    "intro": "The places and routes you saved in {city}, and the places you have been to.",
+    "tabs": "Your lists",
+    "tabFavorites": "Favorites",
+    "tabVisits": "Been there",
+    "emptyFavorites": "Nothing saved yet. Tap Save on a place or a route.",
+    "emptyVisits": "No places marked as visited yet. Tap Been there on a place page.",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "loading": "Loading…",
+    "error": "We could not load your saved places. Try again.",
+    "more": "See more",
+    "types": {
+      "place": "Place",
+      "getaway": "Getaway",
+      "stop": "Stop",
+      "route": "Route"
     }
   }
 }

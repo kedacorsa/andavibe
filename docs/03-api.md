@@ -86,9 +86,9 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event`. Cada una trae su `id`, que el panel manda como `categoryId` (D-045) |
 | GET | `/v1/{city}/zones` | Zonas de la ciudad, cada una con su `id`, que el panel manda como `zoneId` |
 | GET | `/v1/{city}/places` | Lista de lugares publicados |
-| GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen |
+| GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen. Trae su `id`, que usan favoritos y visitas (D-080) |
 | GET | `/v1/{city}/routes` | Rutas publicadas |
-| GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden |
+| GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden. Trae su `id` (D-080) |
 | GET | `/v1/{city}/events` | Eventos publicados y vigentes |
 | GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
 | GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, escapadas y rutas; `?q=`. Eventos desde el sprint 6 (D-067) |

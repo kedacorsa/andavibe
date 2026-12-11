@@ -1,26 +1,17 @@
 import type { RouteDetail } from '@andavibe/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { Icon } from '../../components/icon';
 import { Photo } from '../../components/photo';
 import { Link } from '../../i18n/navigation';
 import { distance, duration } from '../../lib/format';
 import { LazyRouteMap } from '../map/lazy-route-map';
+import { FavoriteButton } from '../saved/toggle-button';
 
 /**
  * A route (docs/04-pantallas.md): cover, description, the map with its line and the numbered
  * stops, each with its note and a link to its page. The numbers on the map are the ones here.
  */
-export function RoutePage({
-  city,
-  route,
-  actions,
-}: {
-  city: string;
-  route: RouteDetail;
-  /** Save, from the visitor's browser: content pages never read the session (D-080). */
-  actions?: ReactNode;
-}) {
+export function RoutePage({ city, route }: { city: string; route: RouteDetail }) {
   const t = useTranslations();
   const locale = useLocale();
   const time = route.durationMinutes ? duration(route.durationMinutes) : null;
@@ -59,7 +50,16 @@ export function RoutePage({
             </li>
           ))}
         </ul>
-        {actions ? <div className="mt-4">{actions}</div> : null}
+        {/* Save asks for its state in the browser: content pages never read the session (D-080). */}
+        <div className="mt-4 flex">
+          <FavoriteButton
+            city={city}
+            type="route"
+            id={route.id}
+            name={route.name}
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-dark px-4 py-2.5 text-sm hover:bg-dark/5"
+          />
+        </div>
         {route.description ? (
           <p className="mt-6 leading-relaxed whitespace-pre-line">{route.description}</p>
         ) : null}

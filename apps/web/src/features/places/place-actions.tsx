@@ -1,7 +1,7 @@
 import type { PlaceDetail } from '@andavibe/shared';
 import { useTranslations } from 'next-intl';
 import { Icon } from '../../components/icon';
-import { Link } from '../../i18n/navigation';
+import { FavoriteButton, VisitButton } from '../saved/toggle-button';
 import { ShareButton } from './share-button';
 
 const SECONDARY =
@@ -15,9 +15,9 @@ export function directionsUrl(location: PlaceDetail['location']): string {
 
 /**
  * "Cómo llegar" is the one call to action, dark text on orange (D-068). Save and "Ya fui"
- * need an account, which arrives in sprint 5: until then they lead to sign in.
+ * need an account: their state is asked in the browser, so the page stays cached (D-080).
  */
-export function PlaceActions({ place }: { place: PlaceDetail }) {
+export function PlaceActions({ city, place }: { city: string; place: PlaceDetail }) {
   const t = useTranslations('place');
   return (
     <div className="space-y-2">
@@ -32,14 +32,14 @@ export function PlaceActions({ place }: { place: PlaceDetail }) {
         {t('directions')}
       </a>
       <div role="group" aria-label={t('actions')} className="flex gap-2">
-        <Link href="/login" className={SECONDARY}>
-          <Icon name="heart" className="h-4 w-4" />
-          {t('save')}
-        </Link>
-        <Link href="/login" className={SECONDARY}>
-          <Icon name="check" className="h-4 w-4" />
-          {t('beenThere')}
-        </Link>
+        <FavoriteButton
+          city={city}
+          type="place"
+          id={place.id}
+          name={place.name}
+          className={SECONDARY}
+        />
+        <VisitButton city={city} placeId={place.id} name={place.name} className={SECONDARY} />
         <ShareButton title={place.name} className={SECONDARY} />
       </div>
     </div>
