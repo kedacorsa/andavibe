@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PlaceCard } from '../../components/cards';
 import { Section } from '../../components/section';
 import { Link } from '../../i18n/navigation';
+import { TrackView } from '../interactions/track-view';
 import { LazyPlaceMap } from '../map/lazy-place-map';
 import { PlaceActions } from './place-actions';
 import { FactList, FactTiles } from './place-facts';
@@ -44,6 +45,7 @@ export function PlacePage({
 
   return (
     <article className="mx-auto max-w-6xl md:px-4 md:pt-6">
+      <TrackView city={city} targetType="place" targetId={place.id} />
       <PlaceGallery name={place.name} media={place.media} />
 
       {/*

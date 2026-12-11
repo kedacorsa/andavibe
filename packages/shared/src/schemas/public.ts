@@ -213,3 +213,14 @@ export type RouteDetail = z.infer<typeof routeDetailOutputSchema>;
 export type CategoryOutput = z.infer<typeof categoryOutputSchema>;
 export type CityConfig = z.infer<typeof cityConfigOutputSchema>;
 export type ZoneOutput = z.infer<typeof zoneOutputSchema>;
+
+/** What a visitor can count from the site; `save` is counted by the API itself (D-082). */
+export const PUBLIC_INTERACTION_KINDS = ['view', 'directions', 'share'] as const;
+
+/** `POST /v1/{city}/interactions`. Events join with the agenda in sprint 6. */
+export const interactionInputSchema = z.strictObject({
+  targetType: z.enum(['place', 'route']),
+  targetId: z.uuid(),
+  kind: z.enum(PUBLIC_INTERACTION_KINDS),
+});
+export type InteractionInput = z.infer<typeof interactionInputSchema>;

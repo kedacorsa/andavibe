@@ -12,6 +12,7 @@ import type { AppDeps } from '../../app';
 import type { TenantContext } from '../../lib/context';
 import { decodeCursor, paginate } from '../../lib/cursor';
 import { AppError } from '../../lib/errors';
+import { countInteraction } from '../../lib/interactions';
 import { pickTranslation, resolveLocale } from '../../lib/locale';
 import { type MediaRow, toMediaOutput } from '../../lib/media';
 import {
@@ -121,16 +122,26 @@ export async function favoriteState(deps: Pick<AppDeps, 'db'>, who: Who, params:
   return { saved };
 }
 
-/** PUT: saves a published place or route; 404 otherwise. Repeating it changes nothing. */
+/**
+ * PUT: saves a published place or route; 404 otherwise. Repeating it changes nothing. The
+ * first save adds an anonymous `save` interaction, once the row is written (D-082).
+ */
 export async function saveFavorite(
-  deps: Pick<AppDeps, 'db'>,
+  deps: Pick<AppDeps, 'db' | 'redis'>,
   who: Who,
   params: { type: FavoriteType; id: string },
 ): Promise<void> {
-  await deps.db.withTenant(scope(who), async (tx) => {
+  const added = await deps.db.withTenant(scope(who), async (tx) => {
     if (!(await isPublished(tx, params.type, params.id))) throw new AppError('not_found');
-    await addFavorite(tx, { ...scope(who), type: params.type, id: params.id });
+    return addFavorite(tx, { ...scope(who), type: params.type, id: params.id });
   });
+  if (added) {
+    await countInteraction(deps.redis, who.tenant, {
+      targetType: params.type,
+      targetId: params.id,
+      kind: 'save',
+    });
+  }
 }
 
 export async function unsaveFavorite(deps: Pick<AppDeps, 'db'>, who: Who, params: FavoriteParams) {

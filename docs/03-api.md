@@ -93,7 +93,7 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
 | GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, escapadas y rutas; `?q=`. Eventos desde el sprint 6 (D-067) |
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
-| POST | `/v1/{city}/interactions` | Registra una interacción anónima: `{ targetType, targetId, kind }`, con `kind` en `view`, `directions` o `share`. Responde 202. Suma en un contador de Redis por ciudad y día, sin usuario ni IP, que un trabajo de la cola vuelca a `interactions_daily` cada 5 minutos (D-082) |
+| POST | `/v1/{city}/interactions` | Registra una interacción anónima: `{ targetType, targetId, kind }`, con `targetType` en `place` o `route` (`event` llega en el sprint 6) y `kind` en `view`, `directions` o `share`. Responde 202 con `{ data: { counted: true } }`. Suma en un contador de Redis por ciudad y día, sin usuario ni IP, que un trabajo de la cola vuelca a `interactions_daily` cada 5 minutos (D-082) |
 
 Las respuestas públicas que pasan por Redis llevan la cabecera `X-Cache: HIT` o `X-Cache: MISS`.
 

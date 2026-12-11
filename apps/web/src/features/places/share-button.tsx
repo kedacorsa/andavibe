@@ -3,9 +3,20 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../components/icon';
+import { track } from '../interactions/track';
 
-/** The phone's share sheet when there is one; otherwise copies the link. */
-export function ShareButton({ title, className }: { title: string; className: string }) {
+/** The phone's share sheet when there is one; otherwise copies the link. Counts a `share`. */
+export function ShareButton({
+  city,
+  placeId,
+  title,
+  className,
+}: {
+  city: string;
+  placeId: string;
+  title: string;
+  className: string;
+}) {
   const t = useTranslations('place');
   const [copied, setCopied] = useState(false);
 
@@ -14,6 +25,7 @@ export function ShareButton({ title, className }: { title: string; className: st
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title, url });
+        shared();
       } catch {
         // Closing the share sheet is not an error worth showing.
       }
@@ -21,6 +33,11 @@ export function ShareButton({ title, className }: { title: string; className: st
     }
     await navigator.clipboard.writeText(url);
     setCopied(true);
+    shared();
+  }
+
+  function shared() {
+    track(city, { targetType: 'place', targetId: placeId, kind: 'share' });
   }
 
   return (

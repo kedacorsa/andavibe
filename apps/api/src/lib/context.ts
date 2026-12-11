@@ -7,6 +7,8 @@ export interface TenantContext {
   slug: string;
   defaultLocale: string;
   locales: string[];
+  /** IANA zone: interaction days are counted in the city's own calendar (D-082). */
+  timezone: string;
 }
 
 /** The signed-in user, set by the session middleware. */

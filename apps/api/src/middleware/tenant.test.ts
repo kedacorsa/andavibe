@@ -56,6 +56,7 @@ describe('tenant middleware', () => {
         slug: 'cali',
         defaultLocale: 'es',
         locales: ['es', 'en'],
+        timezone: 'America/Bogota',
       },
     });
   });

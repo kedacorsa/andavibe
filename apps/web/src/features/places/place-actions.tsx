@@ -1,6 +1,7 @@
 import type { PlaceDetail } from '@andavibe/shared';
 import { useTranslations } from 'next-intl';
 import { Icon } from '../../components/icon';
+import { DirectionsLink } from '../interactions/directions-link';
 import { FavoriteButton, VisitButton } from '../saved/toggle-button';
 import { ShareButton } from './share-button';
 
@@ -21,16 +22,16 @@ export function PlaceActions({ city, place }: { city: string; place: PlaceDetail
   const t = useTranslations('place');
   return (
     <div className="space-y-2">
-      <a
+      <DirectionsLink
+        city={city}
+        placeId={place.id}
         href={directionsUrl(place.location)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t('directionsLabel', { name: place.name })}
+        label={t('directionsLabel', { name: place.name })}
         className="flex items-center justify-center gap-2 rounded-xl bg-cta px-4 py-3 font-medium text-dark hover:brightness-95"
       >
         <Icon name="navigation" className="h-4 w-4" />
         {t('directions')}
-      </a>
+      </DirectionsLink>
       <div role="group" aria-label={t('actions')} className="flex gap-2">
         <FavoriteButton
           city={city}
@@ -40,7 +41,7 @@ export function PlaceActions({ city, place }: { city: string; place: PlaceDetail
           className={SECONDARY}
         />
         <VisitButton city={city} placeId={place.id} name={place.name} className={SECONDARY} />
-        <ShareButton title={place.name} className={SECONDARY} />
+        <ShareButton city={city} placeId={place.id} title={place.name} className={SECONDARY} />
       </div>
     </div>
   );

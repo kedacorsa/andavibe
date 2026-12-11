@@ -5,6 +5,7 @@ import { Photo } from '../../components/photo';
 import { Link } from '../../i18n/navigation';
 import { distance, duration } from '../../lib/format';
 import { LazyRouteMap } from '../map/lazy-route-map';
+import { TrackView } from '../interactions/track-view';
 import { FavoriteButton } from '../saved/toggle-button';
 
 /**
@@ -25,6 +26,7 @@ export function RoutePage({ city, route }: { city: string; route: RouteDetail })
 
   return (
     <article className="mx-auto max-w-4xl md:px-4 md:pt-6">
+      <TrackView city={city} targetType="route" targetId={route.id} />
       <Photo
         media={route.cover}
         fallbackAlt={route.name}
