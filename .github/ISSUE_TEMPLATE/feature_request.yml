@@ -1,0 +1,40 @@
+name: Propuesta / Feature request
+description: Una idea o mejora para AndaVibe. / An idea or improvement for AndaVibe.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AndaVibe se construye con un plano (`docs/`) y un backlog por sprints (`docs/09-backlog.md`). Una propuesta que no está en el sprint activo se discute aquí antes de escribir código.
+        AndaVibe follows a written blueprint (`docs/`) and a sprint backlog. Proposals outside the active sprint are discussed here before any code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema / Problem
+      description: Qué necesidad resuelve y para quién (visitante, editor, admin de ciudad, quien instala AndaVibe). / What need it solves and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta / Proposal
+      description: Cómo lo resolverías. / How you would solve it.
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Docs afectados / Affected docs
+      description: Qué documentos de `docs/` cambiarían (modelo de datos, API, pantallas, permisos...). / Which blueprint docs would change.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas / Alternatives
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Antes de enviar / Before submitting
+      options:
+        - label: Busqué issues parecidos. / I searched for similar issues.
+          required: true
+        - label: Respeta tenants, los dos idiomas y la validación en la API. / It respects tenants, both languages and API-side validation.
