@@ -13,3 +13,21 @@ export function safeNext(value: unknown): string | null {
 export function landingOf(next: string | null, locale: Locale): string {
   return next ?? `/${locale}`;
 }
+
+/** The account screens, in both languages: coming back to one of them after signing in is useless. */
+const ACCOUNT_SEGMENTS = new Set([
+  'ingresar',
+  'login',
+  'registro',
+  'signup',
+  'recuperar',
+  'reset',
+  'verificar',
+  'verify',
+]);
+
+/** The page the header's "Ingresar" should come back to: this one, unless it is an account screen. */
+export function returnPathOf(pathname: string): string | null {
+  const segment = pathname.split('/')[2] ?? '';
+  return ACCOUNT_SEGMENTS.has(segment) ? null : safeNext(pathname);
+}

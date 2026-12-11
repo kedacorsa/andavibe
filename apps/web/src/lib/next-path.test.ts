@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landingOf, safeNext } from './next-path';
+import { landingOf, returnPathOf, safeNext } from './next-path';
 
 describe('safeNext (D-078)', () => {
   it('keeps pages of the web', () => {
@@ -16,5 +16,14 @@ describe('safeNext (D-078)', () => {
   it('lands on the home of the locale without a next', () => {
     expect(landingOf(null, 'en')).toBe('/en');
     expect(landingOf('/es/cali', 'es')).toBe('/es/cali');
+  });
+});
+
+describe('returnPathOf', () => {
+  it('comes back to content pages, never to an account screen', () => {
+    expect(returnPathOf('/es/cali/lugares/cristo-rey')).toBe('/es/cali/lugares/cristo-rey');
+    expect(returnPathOf('/es/ingresar')).toBeNull();
+    expect(returnPathOf('/en/signup')).toBeNull();
+    expect(returnPathOf('/es/recuperar')).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Link } from '../i18n/navigation';
-import { safeNext } from '../lib/next-path';
+import { returnPathOf } from '../lib/next-path';
 import { useSession } from '../lib/session';
 import { Icon } from './icon';
 
@@ -21,7 +21,7 @@ export function AccountLink() {
       </Link>
     );
   }
-  const next = safeNext(pathname);
+  const next = returnPathOf(pathname);
   return (
     <Link
       href={{ pathname: '/login', query: next ? { next } : undefined }}
