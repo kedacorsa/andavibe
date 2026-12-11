@@ -121,6 +121,16 @@ describe('cities (criterion: the superadmin creates a second city, and it starts
     }
   });
 
+  it('rejects an unknown IANA timezone with 400 before touching the database', async () => {
+    const res = await ctx.call('POST', '/v1/admin/tenants', ctx.cookies.superadmin, {
+      ...newCity('test-platform-bad-tz'),
+      timezone: 'Mars/Olympus',
+    });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { details?: { path?: string }[] };
+    expect(body.details?.some((detail) => detail.path === 'timezone')).toBe(true);
+  });
+
   it('activates a city, which then answers in public, and lists every status', async () => {
     const [created] = (
       await dataOf<City[]>(

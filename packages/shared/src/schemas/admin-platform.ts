@@ -20,7 +20,22 @@ export const citySlugSchema = z
   });
 
 const cityNameSchema = z.string().trim().min(1).max(100);
-const timezoneSchema = z.string().min(1).max(64);
+
+function isValidIanaTimeZone(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const timezoneSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .refine(isValidIanaTimeZone, { error: 'invalid_timezone' });
 
 const localesSchema = z
   .array(localeSchema)
