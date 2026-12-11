@@ -1,0 +1,56 @@
+name: Reporte de error / Bug report
+description: Algo no funciona como dice el plano o como esperabas. / Something doesn't work as documented or expected.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportarlo. **Si es una vulnerabilidad, no la reportes aquí:** sigue `SECURITY.md`.
+        Thanks for reporting. **Security issues go through `SECURITY.md`, not here.**
+  - type: dropdown
+    id: area
+    attributes:
+      label: Parte afectada / Affected area
+      options:
+        - apps/web (sitio público)
+        - apps/admin (panel)
+        - apps/api
+        - packages/db (esquema, migraciones, seed)
+        - packages/shared o packages/ui
+        - CI, Docker o entorno local
+        - Documentación
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa / What happens
+      description: Qué viste y qué esperabas ver. / What you saw and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo / Steps to reproduce
+      placeholder: |
+        1. pnpm dev
+        2. Abrir http://localhost:3000/es/cali/...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: city
+    attributes:
+      label: Ciudad e idioma / City and locale
+      placeholder: cali, es
+  - type: textarea
+    id: env
+    attributes:
+      label: Entorno / Environment
+      description: Sistema operativo, versión de Node y pnpm, navegador, commit. / OS, Node and pnpm versions, browser, commit.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o capturas / Logs or screenshots
+      description: Sin contraseñas, tokens, cookies ni correos reales. / No passwords, tokens, cookies or real emails.
+      render: text
