@@ -5,7 +5,9 @@ import type { Express } from 'express';
 import type { AppDeps } from '../src/app';
 import type { Config } from '../src/config';
 import { createLogger } from '../src/lib/logger';
+import { MemoryCaptcha } from '../src/lib/captcha';
 import { MemoryMediaStore } from '../src/lib/cloudinary';
+import { MemoryGoogle } from '../src/lib/google';
 import { MemoryWebCache } from '../src/lib/web-cache';
 import { MemoryMailer } from '../src/lib/mailer';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from '../src/lib/rate-limit';
@@ -40,6 +42,9 @@ export function testConfig(): Config {
     csrfSecret: 'test-only-csrf-secret-0123456789abcdef',
     totpKey: TEST_TOTP_KEY,
     webUrl: WEB_ORIGIN,
+    apiUrl: 'http://localhost:4000',
+    captchaSecret: '1x0000000000000000000000000000000AA',
+    google: { clientId: 'test-client', clientSecret: 'test-secret' },
     revalidateSecret: undefined,
     webSigningSecret: undefined,
     adminUrl: ADMIN_ORIGIN,
@@ -64,6 +69,8 @@ export function createTestDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     mailer: new MemoryMailer(),
     media: new MemoryMediaStore(),
     webCache: new MemoryWebCache(),
+    captcha: new MemoryCaptcha(),
+    google: new MemoryGoogle(),
     ...overrides,
   };
 }

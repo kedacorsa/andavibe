@@ -1,7 +1,9 @@
 import { createDbClient } from '@andavibe/db';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { createTurnstileVerifier } from './lib/captcha';
 import { createCloudinaryStore, type MediaStore, MemoryMediaStore } from './lib/cloudinary';
+import { createGoogleOAuth } from './lib/google';
 import { createLogger } from './lib/logger';
 import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from './lib/mailer';
 import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
@@ -51,6 +53,8 @@ const server = createApp({
   mailer: createMailer(),
   media: createMediaStore(),
   webCache: createWebCache(),
+  captcha: createTurnstileVerifier({ secret: config.captchaSecret, logger }),
+  google: config.google ? createGoogleOAuth(config.google) : null,
 }).listen(config.port, () => {
   logger.info({ port: config.port }, 'api listening');
 });

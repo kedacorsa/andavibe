@@ -23,10 +23,12 @@ import {
   writeHeaders,
 } from '../../../tests/helpers';
 import { type AppDeps, createApp } from '../../app';
+import { MemoryCaptcha } from '../../lib/captcha';
 import { MemoryMailer } from '../../lib/mailer';
 import { hashToken, PENDING_MFA_SECONDS, PUBLIC_SESSION_SECONDS } from '../../lib/sessions';
 
 const PASSWORD = 'a-good-test-password';
+const VALID = MemoryCaptcha.VALID;
 const EMAILS = {
   visitor: 'auth-visitor@andavibe.test',
   editor: 'auth-editor@andavibe.test',
@@ -253,8 +255,14 @@ describe('password recovery', () => {
   const mailsTo = (email: string) => mailer.messages.filter((m) => m.to === email);
 
   it('answers the same whether the account exists or not, and mails only real accounts', async () => {
-    const known = await post('/v1/auth/password/forgot', { email: EMAILS.reset });
-    const unknown = await post('/v1/auth/password/forgot', { email: 'nobody@andavibe.test' });
+    const known = await post('/v1/auth/password/forgot', {
+      email: EMAILS.reset,
+      captchaToken: VALID,
+    });
+    const unknown = await post('/v1/auth/password/forgot', {
+      email: 'nobody@andavibe.test',
+      captchaToken: VALID,
+    });
 
     expect(known.status).toBe(202);
     expect(unknown.status).toBe(202);
@@ -266,7 +274,7 @@ describe('password recovery', () => {
   it('resets the password with the mailed link, closes old sessions and burns the token', async () => {
     const oldSession = await signIn(EMAILS.reset);
     mailer.messages.length = 0;
-    await post('/v1/auth/password/forgot', { email: EMAILS.reset });
+    await post('/v1/auth/password/forgot', { email: EMAILS.reset, captchaToken: VALID });
     await expect.poll(() => mailsTo(EMAILS.reset).length).toBe(1);
     const mail = mailsTo(EMAILS.reset)[0];
     const token = /token=([A-Za-z0-9_-]{43})/.exec(mail?.text ?? '')?.[1] ?? '';
@@ -415,6 +423,7 @@ describe('limits with real values, from several IPs (D-034)', () => {
     for (let i = 0; i < 5; i += 1) {
       const res = await from(`192.0.2.${String(i)}`, '/v1/auth/password/forgot', {
         email: EMAILS.reset,
+        captchaToken: VALID,
       });
       expect(res.status).toBe(202);
       bodies.push(await res.json());

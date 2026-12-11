@@ -1,4 +1,4 @@
-import { authTokens, type Database, users } from '@andavibe/db';
+import { authTokens, type Database, oauthAccounts, users } from '@andavibe/db';
 import type { AuthTokenKind } from '@andavibe/shared';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 
@@ -138,4 +138,63 @@ export async function acceptTotpStep(db: Database, userId: string, step: number)
     .where(and(eq(users.id, userId), or(isNull(users.totpLastStep), lt(users.totpLastStep, step))))
     .returning({ id: users.id });
   return rows.length === 1;
+}
+
+/** A new public account. Returns null if the email is already taken. */
+export async function insertUser(
+  db: Database,
+  values: {
+    email: string;
+    name: string;
+    locale: string;
+    passwordHash: string | null;
+    emailVerified: boolean;
+  },
+): Promise<{ id: string } | null> {
+  const [row] = await db
+    .insert(users)
+    .values({
+      email: values.email,
+      name: values.name,
+      locale: values.locale,
+      passwordHash: values.passwordHash,
+      emailVerifiedAt: values.emailVerified ? sql`now()` : null,
+    })
+    .onConflictDoNothing({ target: users.email })
+    .returning({ id: users.id });
+  return row ?? null;
+}
+
+/** The account a Google identity is linked to, if any. */
+export async function findUserByOAuth(db: Database, provider: string, providerUserId: string) {
+  const [row] = await db
+    .select({ id: users.id, status: users.status, isSuperadmin: users.isSuperadmin })
+    .from(oauthAccounts)
+    .innerJoin(users, eq(users.id, oauthAccounts.userId))
+    .where(
+      and(eq(oauthAccounts.provider, provider), eq(oauthAccounts.providerUserId, providerUserId)),
+    );
+  return row ?? null;
+}
+
+/** Links a Google identity to an account. A second link of the same identity does nothing. */
+export async function linkOAuthAccount(
+  db: Database,
+  values: { userId: string; provider: string; providerUserId: string },
+): Promise<void> {
+  await db.insert(oauthAccounts).values(values).onConflictDoNothing();
+}
+
+/** Who gets a verification email: their name, language and whether it is already verified. */
+export async function findVerificationTarget(db: Database, userId: string) {
+  const [row] = await db
+    .select({
+      email: users.email,
+      name: users.name,
+      locale: users.locale,
+      emailVerifiedAt: users.emailVerifiedAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row ?? null;
 }

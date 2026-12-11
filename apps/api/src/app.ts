@@ -1,7 +1,9 @@
 import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
+import type { CaptchaVerifier } from './lib/captcha';
 import type { MediaStore } from './lib/cloudinary';
+import type { GoogleOAuth } from './lib/google';
 import type { WebCache } from './lib/web-cache';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
@@ -52,6 +54,9 @@ export interface AppDeps {
   mailer: Mailer;
   media: MediaStore;
   webCache: WebCache;
+  captcha: CaptchaVerifier;
+  /** Null when no Google client is configured: the Google flow answers 404 (D-078). */
+  google: GoogleOAuth | null;
 }
 
 export function createApp(deps: AppDeps): express.Express {

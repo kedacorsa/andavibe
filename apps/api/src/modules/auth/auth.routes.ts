@@ -2,7 +2,10 @@ import {
   acceptInviteInputSchema,
   emptyBodySchema,
   forgotPasswordInputSchema,
+  googleCallbackQuerySchema,
+  googleStartQuerySchema,
   loginInputSchema,
+  registerInputSchema,
   resetPasswordInputSchema,
   verifyEmailInputSchema,
   verifyMfaInputSchema,
@@ -30,13 +33,28 @@ export function authRoutes(deps: AppDeps): Router {
       byToken: createLimiter(deps.redis, 'invite-token', deps.rateLimits.inviteByToken),
       failuresByIp: createLimiter(deps.redis, 'invite-ip', deps.rateLimits.inviteFailuresByIp),
     },
+    createLimiter(deps.redis, 'verify-account', deps.rateLimits.verifyEmailsByAccount),
   );
+  // Sign-up: 5 per hour per IP, apart from recovery (D-078).
+  const registerLimit = rateLimit(createLimiter(deps.redis, 'register', deps.rateLimits.register));
   // Recovery and verification: 5 per hour per IP (docs/03-api.md).
   const recovery = rateLimit(createLimiter(deps.redis, 'recovery', deps.rateLimits.recovery));
   const router = Router();
   router.use(session(deps), csrf(deps));
   router.get('/csrf', controller.csrfToken);
   router.post('/login', validate({ body: loginInputSchema }), controller.signIn);
+  router.post(
+    '/register',
+    registerLimit,
+    validate({ body: registerInputSchema }),
+    controller.signUp,
+  );
+  router.get('/google', validate({ query: googleStartQuerySchema }), controller.googleStart);
+  router.get(
+    '/google/callback',
+    validate({ query: googleCallbackQuerySchema }),
+    controller.googleCallback,
+  );
   // Writes without a body still have a schema: an empty, strict one (control 14).
   const noBody = validate({ body: emptyBodySchema });
   router.post('/logout', noBody, controller.signOut);
@@ -64,6 +82,7 @@ export function authRoutes(deps: AppDeps): Router {
     validate({ body: verifyEmailInputSchema }),
     controller.confirmEmail,
   );
+  router.post('/email/resend', requireSession, recovery, noBody, controller.resendVerification);
   router.post('/2fa/setup', requireSession, noBody, controller.startMfa);
   router.post(
     '/2fa/verify',

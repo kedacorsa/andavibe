@@ -17,6 +17,16 @@ function isSecretKey(value: string): boolean {
   }
 }
 
+/**
+ * Cloudflare's published Turnstile test secrets: they always pass, always fail or report a used
+ * token. Fine for local work, never for production (D-081).
+ */
+export const TURNSTILE_TEST_SECRETS = [
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+] as const;
+
 // Every value is required: a missing variable stops the process, it never falls back (D-016).
 const configSchema = z
   .object({
@@ -37,6 +47,8 @@ const configSchema = z
     TOTP_ENCRYPTION_KEY: z.string().refine(isSecretKey),
     // Where links in emails point to (D-027).
     WEB_URL: z.url(),
+    // Public address of the API itself, for the Google sign-in return address (D-078).
+    API_URL: z.url(),
     // Where invitation links to the panel point to (D-054).
     ADMIN_URL: z.url(),
     MAIL_TRANSPORT: z.enum(['resend', 'file', 'memory']),
@@ -47,6 +59,11 @@ const configSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
+    // Checks the captcha of sign-up and recovery (D-081).
+    TURNSTILE_SECRET_KEY: z.string().min(1),
+    // Sign-in with Google (D-078). Empty in local work without a client: the flow answers 404.
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
     // Shared with apps/web to expire its page cache on publish (D-071). Empty: no call.
     REVALIDATE_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
     // Shared with apps/web: its signed reads skip the per-IP public limit (D-074). Empty: none do.
@@ -65,6 +82,20 @@ const configSchema = z
     }
     if (vars.NODE_ENV === 'production' && !vars.WEB_SIGNING_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['WEB_SIGNING_SECRET'], message: 'required' });
+    }
+    if (
+      vars.NODE_ENV === 'production' &&
+      (TURNSTILE_TEST_SECRETS as readonly string[]).includes(vars.TURNSTILE_SECRET_KEY)
+    ) {
+      ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'test key' });
+    }
+    if (vars.NODE_ENV === 'production') {
+      for (const name of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const) {
+        if (!vars[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'required' });
+      }
+    }
+    if (Boolean(vars.GOOGLE_CLIENT_ID) !== Boolean(vars.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_SECRET'], message: 'both or none' });
     }
     if (vars.NODE_ENV === 'production' && vars.MEDIA_TRANSPORT !== 'cloudinary') {
       ctx.addIssue({ code: 'custom', path: ['MEDIA_TRANSPORT'], message: 'cloudinary required' });
@@ -96,7 +127,10 @@ export interface Config {
   csrfSecret: string;
   totpKey: Buffer;
   webUrl: string;
+  apiUrl: string;
   adminUrl: string;
+  captchaSecret: string;
+  google: { clientId: string; clientSecret: string } | undefined;
   revalidateSecret: string | undefined;
   webSigningSecret: string | undefined;
   mail: {
@@ -133,7 +167,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     csrfSecret: vars.CSRF_SECRET,
     totpKey: parseSecretKey(vars.TOTP_ENCRYPTION_KEY),
     webUrl: new URL(vars.WEB_URL).origin,
+    apiUrl: new URL(vars.API_URL).origin,
     adminUrl: new URL(vars.ADMIN_URL).origin,
+    captchaSecret: vars.TURNSTILE_SECRET_KEY,
+    google:
+      vars.GOOGLE_CLIENT_ID && vars.GOOGLE_CLIENT_SECRET
+        ? { clientId: vars.GOOGLE_CLIENT_ID, clientSecret: vars.GOOGLE_CLIENT_SECRET }
+        : undefined,
     revalidateSecret: vars.REVALIDATE_SECRET || undefined,
     webSigningSecret: vars.WEB_SIGNING_SECRET || undefined,
     mail: {
