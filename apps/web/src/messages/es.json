@@ -370,11 +370,15 @@
         },
         {
           "title": "Ley aplicable",
-          "paragraphs": ["Estos términos se rigen por las leyes de Colombia."]
+          "paragraphs": [
+            "Estos términos se rigen por las leyes de Colombia."
+          ]
         },
         {
           "title": "Cambios",
-          "paragraphs": ["Si cambiamos estos términos los publicamos aquí con su fecha."]
+          "paragraphs": [
+            "Si cambiamos estos términos los publicamos aquí con su fecha."
+          ]
         }
       ]
     }
@@ -432,6 +436,31 @@
       "nameRequired": "Escribe tu nombre.",
       "alreadyVerified": "Tu correo ya estaba confirmado.",
       "network": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+      "generic": "Algo falló. Intenta de nuevo."
+    }
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "loading": "Cargando tu cuenta…",
+    "email": "Correo",
+    "profile": "Tus datos",
+    "name": "Nombre",
+    "language": "Idioma",
+    "save": "Guardar cambios",
+    "saved": "Cambios guardados.",
+    "unverified": "Tu correo todavía no está confirmado. Revisa tu bandeja de entrada o pide otro enlace.",
+    "savedLink": "Ver mis guardados",
+    "signOut": "Cerrar sesión",
+    "deleteTitle": "Eliminar la cuenta",
+    "deleteIntro": "Se borran tu cuenta, tus favoritos y los lugares que marcaste como visitados. No se puede deshacer.",
+    "deleteButton": "Eliminar mi cuenta",
+    "deleteConfirm": "¿Seguro? Esta acción no se puede deshacer.",
+    "deleteYes": "Sí, eliminar mi cuenta",
+    "deleteCancel": "Cancelar",
+    "errors": {
+      "superadmin": "La cuenta de superadmin no se puede eliminar.",
+      "lastAdmin": "Eres el único admin de una ciudad. Nombra otro admin en el panel antes de eliminar tu cuenta.",
+      "mfa": "Tu cuenta es del equipo: entra al panel con tu doble factor y vuelve a intentarlo.",
       "generic": "Algo falló. Intenta de nuevo."
     }
   }

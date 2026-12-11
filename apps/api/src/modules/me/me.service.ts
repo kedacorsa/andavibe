@@ -1,7 +1,7 @@
-import { type Me, type MfaStatus, meOutputSchema } from '@andavibe/shared';
+import { type Me, type MfaStatus, meOutputSchema, type UpdateMeInput } from '@andavibe/shared';
 import type { AppDeps } from '../../app';
 import { AppError } from '../../lib/errors';
-import { findUserProfile, listUserCities } from './me.repo';
+import { deleteAccount, findUserProfile, listUserCities, updateProfile } from './me.repo';
 
 type City = Awaited<ReturnType<typeof listUserCities>>[number];
 
@@ -58,4 +58,36 @@ export async function accessOf(
     staff: user.isSuperadmin || cities.length > 0,
     mfa: needsMfa(user.isSuperadmin, cities),
   };
+}
+
+/** PATCH /v1/me: name and language only (control 8). Answers like GET /v1/me. */
+export async function updateMe(
+  deps: Pick<AppDeps, 'db'>,
+  userId: string,
+  sessionMfaVerified: boolean,
+  input: UpdateMeInput,
+): Promise<Me> {
+  await updateProfile(deps.db.db, userId, input);
+  return getMe(deps, userId, sessionMfaVerified);
+}
+
+/** DELETE /v1/me, with the two refusals of D-079. */
+export async function deleteMe(deps: Pick<AppDeps, 'db'>, userId: string): Promise<void> {
+  const outcome = await deleteAccount(deps.db.db, userId);
+  switch (outcome.status) {
+    case 'deleted':
+      return;
+    case 'missing':
+      throw new AppError('unauthenticated');
+    case 'superadmin':
+      throw new AppError('conflict', 'El superadmin no puede eliminar su cuenta', [
+        { path: 'user', code: 'superadmin' },
+      ]);
+    case 'last_admin':
+      throw new AppError(
+        'conflict',
+        `Eres el único admin de ${outcome.cities.join(', ')}: nombra otro admin antes de eliminar tu cuenta`,
+        [{ path: 'user', code: 'last_admin' }],
+      );
+  }
 }

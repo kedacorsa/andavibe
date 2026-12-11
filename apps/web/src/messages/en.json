@@ -370,11 +370,15 @@
         },
         {
           "title": "Governing law",
-          "paragraphs": ["These terms are governed by the laws of Colombia."]
+          "paragraphs": [
+            "These terms are governed by the laws of Colombia."
+          ]
         },
         {
           "title": "Changes",
-          "paragraphs": ["If we change these terms we publish them here with their date."]
+          "paragraphs": [
+            "If we change these terms we publish them here with their date."
+          ]
         }
       ]
     }
@@ -432,6 +436,31 @@
       "nameRequired": "Write your name.",
       "alreadyVerified": "Your email was already confirmed.",
       "network": "No connection to the server. Check your internet and try again.",
+      "generic": "Something failed. Try again."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "loading": "Loading your account…",
+    "email": "Email",
+    "profile": "Your details",
+    "name": "Name",
+    "language": "Language",
+    "save": "Save changes",
+    "saved": "Changes saved.",
+    "unverified": "Your email is not confirmed yet. Check your inbox or ask for another link.",
+    "savedLink": "See my saved places",
+    "signOut": "Sign out",
+    "deleteTitle": "Delete the account",
+    "deleteIntro": "Your account, your favorites and the places you marked as visited are deleted. This cannot be undone.",
+    "deleteButton": "Delete my account",
+    "deleteConfirm": "Are you sure? This cannot be undone.",
+    "deleteYes": "Yes, delete my account",
+    "deleteCancel": "Cancel",
+    "errors": {
+      "superadmin": "The superadmin account cannot be deleted.",
+      "lastAdmin": "You are the only admin of a city. Name another admin in the panel before deleting your account.",
+      "mfa": "Yours is a team account: sign in to the panel with your two-factor code and try again.",
       "generic": "Something failed. Try again."
     }
   }
