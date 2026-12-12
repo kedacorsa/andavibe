@@ -38,6 +38,8 @@ Lugares y rutas, en listas y fichas, llevan además la versión de contenido de 
 
 Las páginas de la web siguen la misma regla con etiquetas por ciudad: `cali:content`, `cali:catalogs` y `cali:city`. La API las expira llamando a la web después de guardar, así que un cambio publicado se ve en la siguiente visita (D-071).
 
+El HTML de cada página de contenido sale con `s-maxage` y sin cookies, con sesión o sin ella. Lo comprueba una prueba contra la compilación de producción (`apps/web/e2e-production`), que falla si alguna sale con `no-store` (D-089).
+
 ## Reglas de la API
 
 - **Sin estado.** Sesiones en la base, contadores y caché en Redis. Reiniciar o duplicar una instancia no rompe nada.

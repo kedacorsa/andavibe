@@ -19,7 +19,7 @@ test('a route with its map and numbered stops, in Spanish and English', async ({
   await expect(page).toHaveURL(/\/es\/cali\/rutas\/cali-en-un-dia$/, FIRST_LOAD);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cali en un día', FIRST_LOAD);
   // After client navigations Next can leave the first page's alternates in the head on phones;
-  // crawlers load each page on its own, so only this page's link is checked (D-086).
+  // crawlers load each page on its own, so only this page's link is checked (D-088).
   await expect(
     page.locator('link[rel="alternate"][hreflang="en"][href$="/en/cali/routes/cali-en-un-dia"]'),
   ).toHaveCount(1, FIRST_LOAD);

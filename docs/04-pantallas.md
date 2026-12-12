@@ -57,21 +57,21 @@ Cuentas (D-078):
 | Agenda | Filtros: hoy, este fin de semana, esta semana, gratis, categoría. Lista por día | 5 minutos |
 | Detalle de evento | Título, fecha, lugar, precio, descripción, enlace a la fuente, mapa si tiene ubicación | 5 minutos |
 | Publica tu evento | Formulario con captcha. Avisa que pasa por revisión | Sin caché |
-| Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | Datos 10 minutos |
+| Mapa | Mapa completo con capas de lugares, escapadas y eventos, y "cerca de mí" | 10 minutos |
 | Buscar | Campo de búsqueda y resultados de lugares, escapadas y rutas con foto, nombre y tipo; avisos de escribir al menos 2 letras, sin resultados y demasiadas búsquedas. Los resultados los pide el navegador del visitante (D-072) y la página no se indexa | Sin caché |
 | Guardados | Dos pestañas, Favoritos y "Ya fui", con tarjetas de foto, nombre y tipo que enlazan a su ficha y un botón para quitar cada una. Requiere sesión; sin ella lleva a Ingresar. Los datos los pide el navegador | Sin caché |
 
 ### Reglas de la web
 
 - Todo funciona sin cuenta. La cuenta solo agrega guardar, "ya fui" y alertas.
-- Las páginas de contenido se generan en el servidor y se guardan en caché. Lo personal (si un lugar está guardado) se carga después, en el navegador.
+- Las páginas de contenido se generan en el servidor en su primera visita y quedan en caché el tiempo de la tabla, también los listados con filtros (D-089). Lo personal (si un lugar está guardado o visitado) se carga después, en el navegador.
 - El mapa (MapLibre con OpenFreeMap, D-065) se carga solo cuando el usuario lo abre o llega a él, y muestra siempre los créditos de OpenFreeMap, OpenMapTiles y OpenStreetMap.
 - Cada página de contenido lleva título, descripción, `hreflang` entre `es` y `en`, datos estructurados y Open Graph.
 - Un sitemap por ciudad e idioma.
 - Diseño pensado primero para celular. En celular, una barra inferior fija con Inicio, Lugares, Mapa y Rutas; en escritorio, la navegación va arriba. El selector de idioma resalta el idioma actual (D-070).
 - Contraste del tema: sobre el primario y el llamado a la acción el texto va en el color oscuro; el primario y el acento nunca son color de texto sobre el fondo claro (D-068).
 - Accesible: contraste suficiente, navegación con teclado, texto alternativo en toda imagen.
-- Lo personal se pide desde el navegador. Las páginas de contenido nunca leen la cookie de sesión en el servidor, así que con sesión o sin ella se sirven de la misma caché. La barra de navegación muestra Ingresar o Mi cuenta según `GET /v1/me`, pedido también en el navegador, y un corazón que lleva a Guardados.
+- Lo personal se pide desde el navegador. Las páginas de contenido nunca leen cookies ni `searchParams` en el servidor, ni envían cookies, así que con sesión o sin ella se sirven de la misma caché, y un CDN puede guardarlas (D-089). La barra de navegación muestra Ingresar o Mi cuenta según `GET /v1/me`, pedido también en el navegador, y un corazón que lleva a Guardados.
 - En la ficha, Guardar y "Ya fui" sin sesión llevan a Ingresar con `next` hacia la ficha. Con sesión cambian de estado en el momento y lo anuncian a los lectores de pantalla.
 - Instalable como PWA, con ícono y pantalla de inicio. Sin modo sin conexión en el piloto. En el sprint 5 se prueba la instalación en Chrome de escritorio; la del celular se confirma en el sprint 7, con HTTPS (D-083).
 - Analítica con Cloudflare Web Analytics, sin cookies (D-084).

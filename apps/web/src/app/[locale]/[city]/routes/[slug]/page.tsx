@@ -21,6 +21,11 @@ const loadRoute = cache(async (city: string, slug: string, locale: Locale) => {
   return route;
 });
 
+/** No page at build time: each one is generated on its first visit and cached (D-089). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, city, slug } = await params;
   const [config, route] = await Promise.all([requireCity(city), loadRoute(city, slug, locale)]);

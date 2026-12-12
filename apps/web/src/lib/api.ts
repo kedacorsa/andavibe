@@ -70,9 +70,10 @@ function query(params: Record<string, string | number | boolean | undefined>): s
   return new URLSearchParams(entries.map(([key, value]) => [key, String(value)])).toString();
 }
 
+/** The city is on the frame of every page, so it takes the longest time: the shortest one wins. */
 export function getCity(city: string) {
   return read(`/v1/${city}`, dataEnvelope(cityConfigOutputSchema), {
-    revalidate: CACHE_SECONDS.list,
+    revalidate: CACHE_SECONDS.detail,
     tags: [cacheTag(city, 'city')],
   });
 }

@@ -51,6 +51,7 @@ src/
   architecture.test.ts      Falla si la app alcanza packages/db
 AGENTS.md                   Lo genera next dev (nextjs-agent-rules); guía técnica de Next, no manda sobre CLAUDE.md ni docs/
 e2e/                        Recorridos de Playwright de cada app; en el admin, clean.ts corre pnpm db:clean-e2e antes y después (D-060, D-073)
+e2e-production/             Solo en la web: pruebas contra next build y next start, con su propia configuración (D-089)
 ```
 
 `packages/db`
@@ -124,7 +125,7 @@ scripts/                    write-tokens.ts genera tokens.css
 | --- | --- | --- |
 | Unidad | Vitest | Servicios, validaciones, permisos |
 | Integración | Vitest con base real en Docker | Endpoints, RLS, aislamiento entre ciudades |
-| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y `apps/web/e2e` y corren con `pnpm e2e`, uno detrás del otro y fuera de `pnpm test` (D-046, D-073). Los de la web pasan cada página por axe y corren en escritorio y en celular |
+| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y `apps/web/e2e` y corren con `pnpm e2e`, uno detrás del otro, seguidos de la prueba de caché de `apps/web/e2e-production` (D-089), y fuera de `pnpm test` (D-046, D-073). Los de la web pasan cada página por axe y corren en escritorio y en celular |
 
 - Toda regla de negocio y todo endpoint tienen prueba.
 - Las pruebas de integración corren contra PostgreSQL de verdad, nunca contra simulaciones de la base.
@@ -144,7 +145,7 @@ Si algo falla, no se integra.
 
 - Antes de agregar una, revisa si ya hay algo en el repo que lo resuelva.
 - Toda dependencia nueva se anota en `decisiones.md` con el motivo.
-- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama. Al subir `next`, revisar los pendientes que dependen de su versión (D-086).
+- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama. Al subir `next`, revisar los pendientes que dependen de su versión (D-088).
 
 ## Errores y logs
 

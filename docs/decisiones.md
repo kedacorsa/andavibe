@@ -15,19 +15,26 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-089. Páginas de contenido en caché, también con filtros
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: Las páginas de contenido de la web se guardan en caché al generarse en su primera visita: cada una declara `generateStaticParams` con una lista vacía, sin páginas en el build. Salen con `s-maxage` de 10 minutos o 1 hora, según `04-pantallas.md`, y pueden servirse vencidas un día como máximo mientras se regeneran (`expireTime`). Para que también queden en caché los listados con filtros o con cursor, `proxy.ts` los lleva a una dirección interna con los filtros en la ruta (`places/list/{filtros}`), en un orden fijo; el visitante sigue viendo `?zone=oeste&free=1`, y otros parámetros, como los de una campaña, no crean páginas nuevas. El servidor ya no envía la cookie de idioma en las páginas; la escribe el navegador al cambiar de idioma. La navegación y el selector de idioma toman la página actual de las carpetas (`usePage`) y no de la dirección.
+Motivo: El cierre del sprint 5 encontró que en producción todas las páginas de ciudad salían con `no-store` desde el sprint 4: solo los datos estaban en caché. Next genera en cada visita una ruta con parámetros que no declara `generateStaticParams`, y también cualquiera que lea `searchParams`. Una caché compartida no guarda respuestas con `Set-Cookie`. Y una página guardada se genera con su dirección interna, así que leer la dirección daba un valor en el servidor y otro en el navegador.
+Consecuencias: `apps/web/e2e-production/cache.spec.ts` corre contra `next start` y falla si una página de contenido sale con `no-store`, con cookie o sin `HIT`. Toma las páginas de `routing.ts`, así que una página nueva entra sola; las que no son de contenido (Buscar y Guardados) se listan ahí. Una página de contenido nueva no puede leer `searchParams` en el servidor: la agenda del sprint 6, que lleva filtros, usa el mismo camino que los listados. Las etiquetas de D-071 expiran la página completa, incluidos los 404 guardados. En Vercel esa invalidación llega también al CDN; con otro CDN delante habría que purgarlo aparte. Actualizados `04-pantallas.md`, `06-convenciones.md` y `08-escalabilidad.md`.
+
+## D-088. Enlaces de idioma repetidos tras navegar en celular (Next 16.4.6)
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: La prueba de la ficha de ruta (`apps/web/e2e/routes-getaways.spec.ts`) ya no exige un solo `<link rel="alternate" hreflang="en">` en el `<head>`; exige que el de la ruta exista una vez. El problema se deja anotado y se revisa en cada actualización de `next`.
+Motivo: Con Next 16.4.6 en desarrollo y el perfil `mobile` de Playwright (Pixel 7), después de dos navegaciones dentro del sitio el `<head>` conserva los enlaces `alternate` de la primera página además de los de la actual. Cómo reproducirlo: `pnpm dev`, luego en `apps/web` `npx playwright test e2e/routes-getaways.spec.ts --project=mobile` con la aserción anterior (`toHaveCount(1)` sobre `link[rel="alternate"][hreflang="en"]`), o a mano: abrir `/es/cali` con emulación de Pixel 7, tocar Rutas en la barra inferior, tocar "Cali en un día" y contar los `alternate`: salen los de `/es/cali` y los de la ruta. En escritorio no pasa, y tampoco con clics por JavaScript en el panel del navegador. Se descartó que venga del sprint 5: falla igual sin el `SessionProvider`, con el layout de ciudad anterior y sin el botón Guardar. Los buscadores cargan cada página por separado, así que no afecta el SEO.
+Consecuencias: Al subir la versión de `next`, volver a correr la prueba con la aserción anterior; si pasa en los dos perfiles, se restaura y esta decisión se marca como reemplazada. Si sigue, se reporta a Next con este caso.
+
 ## D-087. La entrada con Google se prueba con el cliente real en el sprint 7
 Fecha: 2026-12-11
 Estado: Vigente
 Decisión: En el sprint 5 la entrada con Google queda construida (PKCE, estado en Redis, cuenta nueva o vinculada por correo verificado) y probada con el proveedor simulado `MemoryGoogle` en `signup.test.ts`. La prueba contra el cliente OAuth real pasa a la tarea 17 del sprint 7.
 Motivo: Lo pidió el dueño del proyecto al probar el sprint 5. Una prueba con el cliente real exige iniciar sesión con una cuenta de Google de una persona, que no se automatiza.
 Consecuencias: Agregada la tarea 17 del sprint 7 en `09-backlog.md`. Sin credenciales de Google la API sigue respondiendo 404 en `/v1/auth/google` fuera de producción; en producción las exige (D-078).
-
-## D-086. Enlaces de idioma repetidos tras navegar en celular (Next 16.4.6)
-Fecha: 2026-12-11
-Estado: Vigente
-Decisión: La prueba de la ficha de ruta (`apps/web/e2e/routes-getaways.spec.ts`) ya no exige un solo `<link rel="alternate" hreflang="en">` en el `<head>`; exige que el de la ruta exista una vez. El problema se deja anotado y se revisa en cada actualización de `next`.
-Motivo: Con Next 16.4.6 en desarrollo y el perfil `mobile` de Playwright (Pixel 7), después de dos navegaciones dentro del sitio el `<head>` conserva los enlaces `alternate` de la primera página además de los de la actual. Cómo reproducirlo: `pnpm dev`, luego en `apps/web` `npx playwright test e2e/routes-getaways.spec.ts --project=mobile` con la aserción anterior (`toHaveCount(1)` sobre `link[rel="alternate"][hreflang="en"]`), o a mano: abrir `/es/cali` con emulación de Pixel 7, tocar Rutas en la barra inferior, tocar "Cali en un día" y contar los `alternate`: salen los de `/es/cali` y los de la ruta. En escritorio no pasa, y tampoco con clics por JavaScript en el panel del navegador. Se descartó que venga del sprint 5: falla igual sin el `SessionProvider`, con el layout de ciudad anterior y sin el botón Guardar. Los buscadores cargan cada página por separado, así que no afecta el SEO.
-Consecuencias: Al subir la versión de `next`, volver a correr la prueba con la aserción anterior; si pasa en los dos perfiles, se restaura y esta decisión se marca como reemplazada. Si sigue, se reporta a Next con este caso.
 
 ## D-085. Captcha del tope por cuenta pasa al sprint 7
 Fecha: 2026-12-10
