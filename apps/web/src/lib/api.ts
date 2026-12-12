@@ -5,10 +5,12 @@ import {
   dataEnvelope,
   pageEnvelope,
   type PlaceSummary,
+  type RouteSummary,
   tenantSummaryOutputSchema,
   type Locale,
   placeDetailOutputSchema,
   placeSummaryOutputSchema,
+  routeDetailOutputSchema,
   routeSummaryOutputSchema,
   zoneOutputSchema,
 } from '@andavibe/shared';
@@ -68,9 +70,10 @@ function query(params: Record<string, string | number | boolean | undefined>): s
   return new URLSearchParams(entries.map(([key, value]) => [key, String(value)])).toString();
 }
 
+/** The city is on the frame of every page, so it takes the longest time: the shortest one wins. */
 export function getCity(city: string) {
   return read(`/v1/${city}`, dataEnvelope(cityConfigOutputSchema), {
-    revalidate: CACHE_SECONDS.list,
+    revalidate: CACHE_SECONDS.detail,
     tags: [cacheTag(city, 'city')],
   });
 }
@@ -160,13 +163,43 @@ export function getPlace(city: string, slug: string, locale: Locale) {
   );
 }
 
-export async function listRoutes(city: string, locale: Locale, limit = 6) {
-  const rows = await read(
-    `/v1/${city}/routes?${query({ locale, limit })}`,
-    dataEnvelope(routeSummaryOutputSchema.array()),
-    { revalidate: CACHE_SECONDS.list, tags: [cacheTag(city, 'content')] },
+/** One page of routes, with the cursor of the next one. */
+export async function listRoutesPage(
+  city: string,
+  locale: Locale,
+  options: { limit?: number; cursor?: string } = {},
+) {
+  const body = await readBody(
+    `/v1/${city}/routes?${query({ locale, ...options })}`,
+    pageEnvelope(routeSummaryOutputSchema),
+    { revalidate: CACHE_SECONDS.detail, tags: [cacheTag(city, 'content')] },
   );
-  return rows ?? [];
+  return { items: body?.data ?? [], nextCursor: body?.page.nextCursor ?? null };
+}
+
+export async function listRoutes(city: string, locale: Locale, limit = 6) {
+  return (await listRoutesPage(city, locale, { limit })).items;
+}
+
+/** Every published route, for the sitemap. */
+export async function listAllRoutes(city: string, locale: Locale) {
+  const all: RouteSummary[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { items, nextCursor } = await listRoutesPage(city, locale, { limit: 50, cursor });
+    all.push(...items);
+    if (!nextCursor) break;
+    cursor = nextCursor;
+  }
+  return all;
+}
+
+export function getRoute(city: string, slug: string, locale: Locale) {
+  return read(
+    `/v1/${city}/routes/${encodeURIComponent(slug)}?${query({ locale })}`,
+    dataEnvelope(routeDetailOutputSchema),
+    { revalidate: CACHE_SECONDS.detail, tags: [cacheTag(city, 'content')] },
+  );
 }
 
 /** Active cities, for the sitemaps. A new city shows within the hour. */

@@ -12,5 +12,9 @@
     "subject": "You now have access to AndaVibe {city}",
     "text": "Hi {name},\n\nYou can now edit AndaVibe {city} as {role}. Sign in to the panel with your usual account:\n\n{link}\n\nIf you did not expect this access, let the AndaVibe team know.",
     "button": "Go to the panel"
+  },
+  "emailVerify": {
+    "subject": "Confirm your email on AndaVibe",
+    "text": "Hi {name},\n\nThanks for creating your account. To confirm your email, open this link. It expires in {hours} hours and works only once.\n\n{link}\n\nIf you did not create an AndaVibe account, ignore this email."
   }
 }

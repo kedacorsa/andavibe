@@ -22,6 +22,13 @@ export const DEFAULT_RATE_LIMITS = {
   admin: { points: 300, durationSeconds: 60 },
   recovery: { points: 5, durationSeconds: 60 * 60 },
   recoveryEmailsByAccount: { points: 3, durationSeconds: 60 * 60 },
+  // Sign-up on its own budget, and verification emails per account (D-078).
+  register: { points: 5, durationSeconds: 60 * 60 },
+  verifyEmailsByAccount: { points: 3, durationSeconds: 60 * 60 },
+  // Saving and removing favorites and visits, per signed-in user (D-080).
+  savedWrites: { points: 120, durationSeconds: 60 },
+  // Anonymous interactions per IP (D-082).
+  interactions: { points: 60, durationSeconds: 60 },
   // Accepting an invitation: tries per link, and wrong links per IP (D-059).
   inviteByToken: { points: 5, durationSeconds: 60 * 60 },
   inviteFailuresByIp: { points: 20, durationSeconds: 60 * 60 },

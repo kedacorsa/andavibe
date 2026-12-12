@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanE2e, E2E_CITY } from '../src/clean-e2e';
 import { createDbClient } from '../src/client';
@@ -10,6 +10,7 @@ import {
   routeStops,
   routeTranslations,
   tenants,
+  users,
 } from '../src/schema';
 import { createTestCity, deleteTestCity, type TestCity } from './fixtures';
 
@@ -86,5 +87,25 @@ describe('cleanE2e', () => {
     expect(leftRoutes.map((row) => row.id)).toEqual([city.routeId]);
     expect(leftRoutes.map((row) => row.id)).not.toContain(e2eRoute);
     expect(testCity).toEqual([]);
+  });
+
+  it('removes the accounts of the web walkthrough and no other', async () => {
+    const emails = {
+      gone: 'e2e-1795000000000-mobile@andavibe.test',
+      kept: 'e2e-cuenta@andavibe.test',
+    };
+    await migrator.db
+      .insert(users)
+      .values(Object.values(emails).map((email) => ({ email, name: 'E2E' })));
+
+    const result = await cleanE2e(migrator);
+    const left = await migrator.db
+      .select({ email: users.email })
+      .from(users)
+      .where(inArray(users.email, Object.values(emails)));
+    await migrator.db.delete(users).where(eq(users.email, emails.kept));
+
+    expect(result.users).toBe(1);
+    expect(left.map((row) => row.email)).toEqual([emails.kept]);
   });
 });

@@ -1,10 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../i18n/navigation';
+import { AccountLink } from './account-link';
 import { Icon } from './icon';
 import { LanguageSwitcher } from './language-switcher';
 import { DesktopNav } from './site-nav';
 
-/** Brand, sections (from tablets up), search and the language switcher. */
+/** Brand, sections (from tablets up), search, saved, the language switcher and the account. */
 export async function SiteHeader({ city, cityName }: { city: string; cityName: string }) {
   const t = await getTranslations('nav');
   return (
@@ -28,7 +29,15 @@ export async function SiteHeader({ city, cityName }: { city: string; cityName: s
           >
             <Icon name="search" />
           </Link>
+          <Link
+            href={{ pathname: '/[city]/saved', params: { city } }}
+            aria-label={t('saved')}
+            className="rounded-full p-2 hover:bg-dark/10"
+          >
+            <Icon name="heart" />
+          </Link>
           <LanguageSwitcher />
+          <AccountLink />
         </div>
       </div>
     </header>

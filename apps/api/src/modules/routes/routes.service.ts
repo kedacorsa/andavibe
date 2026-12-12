@@ -77,6 +77,7 @@ export async function getRoute(
     return {
       data: routeDetailOutputSchema.parse({
         ...summary,
+        id: route.id,
         description: summary.fallback ? route.defaultDescription : route.description,
         stops: stops.map((stop) => ({
           position: stop.position,

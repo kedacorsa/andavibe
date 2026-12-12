@@ -14,6 +14,7 @@ export async function findActiveTenantBySlug(
       slug: tenants.slug,
       defaultLocale: tenants.defaultLocale,
       locales: tenants.locales,
+      timezone: tenants.timezone,
     })
     .from(tenants)
     .where(and(eq(tenants.slug, slug), eq(tenants.status, 'active')));
@@ -65,6 +66,7 @@ export async function findTenantBySlug(db: Database, slug: string): Promise<Tena
       slug: tenants.slug,
       defaultLocale: tenants.defaultLocale,
       locales: tenants.locales,
+      timezone: tenants.timezone,
     })
     .from(tenants)
     .where(eq(tenants.slug, slug));

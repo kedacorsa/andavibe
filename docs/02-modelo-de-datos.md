@@ -105,7 +105,7 @@ Además, una prueba recorre el catálogo y falla si existe una tabla con columna
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `tenants` | `slug` único (nunca `tenants`, `auth`, `me` ni `admin`, que son rutas de `/v1`, ni `ingresar` ni `plataforma`, que son rutas fijas del admin; ver `RESERVED_CITY_SLUGS` en `packages/shared` y D-044), `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Escribe por tres funciones `SECURITY DEFINER` que solo ella puede ejecutar: `create_tenant`, `update_tenant` y `update_tenant_settings`; cada una toca solo sus columnas y valida sus entradas, incluidos los slugs reservados (migración `0009`, D-050) |
+| `tenants` | `slug` único (nunca `tenants`, `auth`, `me` ni `admin`, que son rutas de `/v1`, ni `ingresar` ni `plataforma`, que son rutas fijas del admin, ni los segmentos de las páginas sin ciudad de la web en los dos idiomas, como `registro` o `privacy` (D-078, migración `0012`); ver `RESERVED_CITY_SLUGS` en `packages/shared` y D-044), `name`, `status` (`draft`, `active`, `paused`), `default_locale`, `locales text[]`, `timezone`, `center geography`, `default_zoom`, `theme jsonb` (obligatorio, sin valor por defecto, con la forma de `tenantThemeSchema`; ver D-024) | La API solo tiene `SELECT`. Escribe por tres funciones `SECURITY DEFINER` que solo ella puede ejecutar: `create_tenant`, `update_tenant` y `update_tenant_settings`; cada una toca solo sus columnas y valida sus entradas, incluidos los slugs reservados (migración `0009`, D-050) |
 | `users` | `email citext` único, `password_hash` nulo si entra con Google, `name`, `locale`, `is_superadmin`, `email_verified_at`, `totp_secret_enc`, `totp_enabled_at`, `totp_last_step`, `status` (`active`, `disabled`) | Una cuenta sirve en todas las ciudades. `totp_secret_enc` va cifrado con AES-256-GCM; `totp_enabled_at` es nulo mientras el secreto no se confirma con un código; `totp_last_step` es el último paso de 30 segundos aceptado, para que un código no sirva dos veces (D-037) |
 | `oauth_accounts` | `user_id`, `provider`, `provider_user_id`; único (`provider`, `provider_user_id`) | Por ahora solo `google` |
 | `sessions` | `user_id`, `token_hash` único, `expires_at`, `last_seen_at`, `idle_timeout_seconds` (nulo para usuarios públicos), `mfa_verified_at`, `ip`, `user_agent` | Nunca se guarda el token, solo su hash. Duraciones en D-029. Una sesión de admin, editor o superadmin con `mfa_verified_at` nulo no entra al panel (D-037) |
@@ -181,18 +181,18 @@ Los eventos vencidos no se borran: las consultas públicas filtran por fecha y d
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `favorites` | `user_id`, `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; único (`tenant_id`, `user_id`, `target_type`, `target_id`) | La API valida que el destino exista en la ciudad |
-| `visits` | `user_id`, `place_id`, `visited_at`; único (`tenant_id`, `user_id`, `place_id`) | El "ya fui" |
+| `favorites` | `user_id` (borrado en cascada con el usuario), `target_type` (`place`, `route`, `event`), `target_id`, `created_at`; único (`tenant_id`, `user_id`, `target_type`, `target_id`) | La API valida que el destino esté publicado en la ciudad. El `CHECK` ya admite `event`; la API lo acepta desde el sprint 6 (D-080). `target_id` no tiene llave foránea porque apunta a varias tablas: un favorito cuyo destino ya no está publicado no se muestra |
+| `visits` | `user_id` (borrado en cascada con el usuario), `place_id` con llave (`tenant_id`, `place_id`) a `places` y borrado en cascada, `visited_at`; único (`tenant_id`, `user_id`, `place_id`) | El "ya fui" |
 
-En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código. Esa condición se suma a la de ciudad (política `AS RESTRICTIVE` o dentro de la misma política), nunca como una permisiva aparte (regla 6).
+En estas dos tablas la política exige además `user_id = NULLIF(current_setting('app.user_id', true), '')::uuid`. Un usuario no puede leer favoritos ajenos ni por error de código. Esa condición se suma a la de ciudad con una política `AS RESTRICTIVE` llamada `own_rows`, nunca como una permisiva aparte (regla 6). La prueba de aislamiento cubre las dos condiciones: otra ciudad y otro usuario.
 
 ### Medición
 
 | Tabla | Columnas clave | Notas |
 | --- | --- | --- |
-| `interactions_daily` | `day`, `target_type`, `target_id`, `kind` (`view`, `directions`, `save`, `share`, `open_source`), `count`; llave (`tenant_id`, `day`, `target_type`, `target_id`, `kind`) | Los contadores se acumulan en Redis y se vuelcan cada pocos minutos |
+| `interactions_daily` | `day`, `target_type` (`place`, `route`, `event`), `target_id`, `kind` (`view`, `directions`, `save`, `share`, `open_source`), `count`; llave (`tenant_id`, `day`, `target_type`, `target_id`, `kind`) | Los contadores se acumulan en Redis y un trabajo de la cola los vuelca cada 5 minutos (D-082). `save` lo suma la API al guardar un favorito nuevo; `open_source` llega con la agenda en el sprint 6 |
 
-No se guarda quién hizo cada interacción. Solo conteos por día.
+No se guarda quién hizo cada interacción. Solo conteos por día. La tabla no tiene columna de usuario ni de IP, y el contador de Redis tampoco las lleva en su clave.
 
 ## Índices mínimos
 
@@ -222,10 +222,10 @@ Qué pasa al borrar:
 | Se borra | Efecto |
 | --- | --- |
 | Un registro con traducciones (zona, lugar, ruta, parada, categoría) | Sus traducciones se borran en cascada |
-| Un lugar | Sus filas de `place_media` se borran; si es parada de una ruta, el borrado se rechaza |
+| Un lugar | Sus filas de `place_media` y sus visitas se borran; si es parada de una ruta, el borrado se rechaza |
 | Una ruta | Sus paradas y las traducciones de las paradas se borran |
 | Un medio, una zona o una categoría en uso | Se rechaza |
-| Un usuario | Se borran sus sesiones, tokens, cuentas de Google y membresías; `created_by`, `updated_by` y `actor_id` quedan en nulo |
+| Un usuario | Se borran en cascada sus sesiones, tokens, cuentas de Google, membresías, favoritos y visitas; `created_by`, `updated_by` y `actor_id` quedan en nulo. La API no borra al superadmin ni al único admin de una ciudad (D-079) |
 | Una ciudad con datos | Se rechaza |
 
 ## Reservado para la fase 3

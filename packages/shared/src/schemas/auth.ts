@@ -34,10 +34,55 @@ export const loginInputSchema = z.strictObject({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 
+/** The token the Turnstile widget hands the form (D-081). Checked by the API, never trusted. */
+export const captchaTokenSchema = z.string().min(1).max(2048);
+
+/** A person's name, as shown in the account and in emails. */
+export const nameSchema = z.string().trim().min(1).max(100);
+
+/** Creates a public account (D-078). Strict: role or isSuperadmin are rejected (control 8). */
+export const registerInputSchema = z.strictObject({
+  email: emailSchema,
+  password: passwordSchema,
+  name: nameSchema,
+  locale: localeSchema,
+  captchaToken: captchaTokenSchema,
+});
+
 export const forgotPasswordInputSchema = z.strictObject({
   email: emailSchema,
   locale: localeSchema.optional(),
+  captchaToken: captchaTokenSchema,
 });
+
+/**
+ * Where the visitor goes back to after signing in: a page of the web in one of its languages,
+ * never another site (D-078).
+ */
+export const nextPathSchema = z
+  .string()
+  .max(300)
+  .regex(/^\/(es|en)(\/[A-Za-z0-9-]+)*\/?$/);
+
+/** `GET /v1/auth/google` */
+export const googleStartQuerySchema = z.object({
+  locale: localeSchema.optional(),
+  next: nextPathSchema.optional().catch(undefined),
+});
+
+/** `GET /v1/auth/google/callback`: what Google sends back, success or not. */
+export const googleCallbackQuerySchema = z.object({
+  code: z.string().max(2048).optional(),
+  state: z.string().max(200).optional(),
+  error: z.string().max(200).optional(),
+});
+
+/** `PATCH /v1/me`: name and language, nothing else (control 8). */
+export const updateMeInputSchema = z
+  .strictObject({ name: nameSchema.optional(), locale: localeSchema.optional() })
+  .refine((input) => input.name !== undefined || input.locale !== undefined, {
+    error: 'nothing to change',
+  });
 
 export const resetPasswordInputSchema = z.strictObject({
   token: tokenSchema,
@@ -49,7 +94,7 @@ export const verifyEmailInputSchema = z.strictObject({ token: tokenSchema });
 /** Accepts an invitation to a city team: sets name and password (D-054). */
 export const acceptInviteInputSchema = z.strictObject({
   token: tokenSchema,
-  name: z.string().trim().min(1).max(100),
+  name: nameSchema,
   password: passwordSchema,
 });
 
@@ -88,5 +133,7 @@ export const meOutputSchema = z.object({
 });
 
 export type LoginInput = z.output<typeof loginInputSchema>;
+export type RegisterInput = z.output<typeof registerInputSchema>;
+export type UpdateMeInput = z.output<typeof updateMeInputSchema>;
 export type MfaSetup = z.infer<typeof mfaSetupOutputSchema>;
 export type Me = z.infer<typeof meOutputSchema>;

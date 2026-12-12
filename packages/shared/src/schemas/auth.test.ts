@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   forgotPasswordInputSchema,
   loginInputSchema,
+  nextPathSchema,
   PASSWORD_MAX_LENGTH,
+  registerInputSchema,
   resetPasswordInputSchema,
+  updateMeInputSchema,
 } from './auth';
 
 const TOKEN = 'a'.repeat(43);
@@ -45,5 +48,54 @@ describe('auth input schemas', () => {
     expect(
       resetPasswordInputSchema.safeParse({ token: 'short', password: 'long-enough-1' }).success,
     ).toBe(false);
+  });
+});
+
+describe('account schemas of sprint 5', () => {
+  const signup = {
+    email: 'Ana@Example.com',
+    password: 'una-clave-larga',
+    name: ' Ana ',
+    locale: 'es',
+    captchaToken: 'token',
+  };
+
+  it('reads a sign-up and requires its captcha token', () => {
+    expect(registerInputSchema.parse(signup)).toEqual({
+      ...signup,
+      email: 'ana@example.com',
+      name: 'Ana',
+    });
+    expect(registerInputSchema.safeParse({ ...signup, captchaToken: undefined }).success).toBe(
+      false,
+    );
+    expect(forgotPasswordInputSchema.safeParse({ email: 'a@b.co' }).success).toBe(false);
+  });
+
+  it('rejects role fields in a sign-up (control 8)', () => {
+    expect(registerInputSchema.safeParse({ ...signup, isSuperadmin: true }).success).toBe(false);
+  });
+
+  it('only takes web pages as the place to come back to', () => {
+    for (const ok of ['/es', '/en/cali', '/es/cali/lugares/cristo-rey', '/en/cali/saved/']) {
+      expect(nextPathSchema.safeParse(ok).success, ok).toBe(true);
+    }
+    for (const bad of [
+      'https://evil.test',
+      '//evil.test',
+      '/es//evil.test',
+      '/fr/cali',
+      '/es/cali?x=1',
+      '/es/../admin',
+      '/es\\evil',
+    ]) {
+      expect(nextPathSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it('asks a profile change for at least one of name and language', () => {
+    expect(updateMeInputSchema.safeParse({}).success).toBe(false);
+    expect(updateMeInputSchema.parse({ locale: 'en' })).toEqual({ locale: 'en' });
+    expect(updateMeInputSchema.safeParse({ email: 'x@y.co' }).success).toBe(false);
   });
 });

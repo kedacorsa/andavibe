@@ -86,14 +86,14 @@ No requieren sesión. Todos se pueden guardar en caché.
 | GET | `/v1/{city}/categories` | Categorías, con `?kind=place\|event`. Cada una trae su `id`, que el panel manda como `categoryId` (D-045) |
 | GET | `/v1/{city}/zones` | Zonas de la ciudad, cada una con su `id`, que el panel manda como `zoneId` |
 | GET | `/v1/{city}/places` | Lista de lugares publicados |
-| GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen |
+| GET | `/v1/{city}/places/{slug}` | Ficha de un lugar, con fotos y rutas que lo incluyen. Trae su `id`, que usan favoritos y visitas (D-080) |
 | GET | `/v1/{city}/routes` | Rutas publicadas |
-| GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden |
+| GET | `/v1/{city}/routes/{slug}` | Ruta con sus paradas en orden. Trae su `id` (D-080) |
 | GET | `/v1/{city}/events` | Eventos publicados y vigentes |
 | GET | `/v1/{city}/events/{slug}` | Detalle de un evento |
 | GET | `/v1/{city}/search` | Búsqueda por nombre en lugares, escapadas y rutas; `?q=`. Eventos desde el sprint 6 (D-067) |
 | POST | `/v1/{city}/events/submissions` | Formulario "Publica tu evento". Exige captcha. Crea un evento `pending` |
-| POST | `/v1/{city}/interactions` | Registra una interacción anónima: vista, cómo llegar, compartir |
+| POST | `/v1/{city}/interactions` | Registra una interacción anónima: `{ targetType, targetId, kind }`, con `targetType` en `place` o `route` (`event` llega en el sprint 6) y `kind` en `view`, `directions` o `share`. Responde 202 con `{ data: { counted: true } }`. Suma en un contador de Redis por ciudad y día, sin usuario ni IP, que un trabajo de la cola vuelca a `interactions_daily` cada 5 minutos (D-082) |
 
 Las respuestas públicas que pasan por Redis llevan la cabecera `X-Cache: HIT` o `X-Cache: MISS`.
 
@@ -119,13 +119,14 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| POST | `/v1/auth/register` | Crea cuenta con correo y contraseña. Exige captcha |
+| POST | `/v1/auth/register` | Crea cuenta con correo y contraseña: `{ email, password, name, locale, captchaToken }`. Exige captcha (D-078) |
 | POST | `/v1/auth/login` | Inicia sesión. Tope por IP y por cuenta |
 | POST | `/v1/auth/logout` | Cierra la sesión actual |
-| GET | `/v1/auth/google` | Inicia el flujo con Google |
-| GET | `/v1/auth/google/callback` | Termina el flujo con Google |
+| GET | `/v1/auth/google` | Inicia el flujo con Google: `?locale=es&next=/es/cali/lugares/cristo-rey` (D-078) |
+| GET | `/v1/auth/google/callback` | Termina el flujo con Google y redirige a la web |
 | POST | `/v1/auth/email/verify` | Confirma el correo con un token |
-| POST | `/v1/auth/password/forgot` | Envía enlace de recuperación. Responde igual exista o no la cuenta |
+| POST | `/v1/auth/email/resend` | Reenvía el correo de verificación a la cuenta de la sesión. Requiere sesión (D-078) |
+| POST | `/v1/auth/password/forgot` | Envía enlace de recuperación: `{ email, locale?, captchaToken }`. Exige captcha. Responde igual exista o no la cuenta |
 | POST | `/v1/auth/password/reset` | Cambia la contraseña con un token |
 | POST | `/v1/auth/invite/accept` | Acepta una invitación al equipo: `{ token, name, password }`. Fija nombre y contraseña, marca el correo como verificado y responde 204 (D-054). Un enlace que no sirve responde 400 en `body.token` con `invalid_token`, `token_used` o `token_expired` (D-059) |
 | POST | `/v1/auth/2fa/setup` | Genera el secreto de doble factor, si la cuenta aún no lo tiene activo |
@@ -133,11 +134,13 @@ Filtros de `/events`: `from`, `to` (fechas), `category`, `free`. Sin fechas, dev
 | GET | `/v1/auth/csrf` | Entrega el token CSRF |
 | GET | `/v1/me` | Datos del usuario, las ciudades que administra y su estado de doble factor (`mfa`) |
 | PATCH | `/v1/me` | Cambia nombre e idioma |
-| DELETE | `/v1/me` | Elimina la cuenta y sus datos |
+| DELETE | `/v1/me` | Elimina la cuenta y sus datos (D-079) |
 | GET | `/v1/{city}/me/favorites` | Favoritos del usuario en la ciudad |
+| GET | `/v1/{city}/me/favorites/{type}/{id}` | Si ese destino está guardado: `{ "saved": true }` (D-080) |
 | PUT | `/v1/{city}/me/favorites/{type}/{id}` | Guarda un favorito |
 | DELETE | `/v1/{city}/me/favorites/{type}/{id}` | Quita un favorito |
 | GET | `/v1/{city}/me/visits` | Lugares marcados como "ya fui" |
+| GET | `/v1/{city}/me/visits/{placeId}` | Si el lugar está marcado: `{ "visited": true }` (D-080) |
 | PUT | `/v1/{city}/me/visits/{placeId}` | Marca "ya fui" |
 | DELETE | `/v1/{city}/me/visits/{placeId}` | Desmarca |
 
@@ -147,6 +150,13 @@ Respuestas de autenticación:
 - Los fallos se cuentan en tres niveles (D-034): la pareja IP y cuenta (5 en 15 minutos), la IP (20 en 15 minutos) y la cuenta desde cualquier IP (50 por hora). Pasado un tope responde 429 con `Retry-After`. En los dos primeros niveles cada bloqueo nuevo dura el doble que el anterior, hasta 32 veces la ventana; el de cuenta dura siempre 15 minutos. Así nadie puede dejar a otra persona fuera de su cuenta desde una IP distinta. Un inicio correcto borra los fallos de la pareja y de la cuenta.
 - `POST /v1/auth/password/forgot` responde siempre 202 con el mismo cuerpo, exista o no la cuenta, y envía el correo después de responder. A la misma cuenta llegan como máximo 3 correos por hora.
 - `POST /v1/auth/logout`, `/password/reset`, `/email/verify` e `/invite/accept` responden 204. Un token inválido, usado o vencido responde 400 con `details: [{ "path": "body.token", "code": "invalid_token" }]`.
+- Captcha (D-081): `register` y `password/forgot` revisan `captchaToken` con Cloudflare Turnstile antes de todo lo demás. Un token ausente o que Turnstile rechaza responde 400 con `details: [{ "path": "body.captchaToken", "code": "invalid_captcha" }]`.
+- `POST /v1/auth/register` responde 201 con los mismos datos que `GET /v1/me`, deja la cookie de una sesión de usuario público y envía el correo de verificación después de responder. La cuenta se usa de una vez, sin esperar la verificación. Un correo ya registrado responde 409 con `details: [{ "path": "body.email", "code": "email_taken" }]` (D-078).
+- `POST /v1/auth/email/resend` responde 202 `{ "sent": true }` y envía el correo después de responder. Si el correo ya está verificado responde 409 `conflict`. A la misma cuenta llegan como máximo 3 correos de verificación por hora; pasado el tope, el mismo 202 sin enviar nada.
+- `GET /v1/auth/google` guarda en Redis, por 10 minutos, el `state`, el verificador PKCE, el idioma y `next`, deja el `state` en una cookie `httpOnly` y redirige a Google. `next` solo se acepta si es una ruta de la web que empieza por `/es/` o `/en/`; si no, se usa el inicio de la ciudad. El callback exige que el `state` de la cookie y el de Google coincidan, cambia el código por los datos del usuario y exige `email_verified`. Si la cuenta de Google ya está vinculada, entra con ella; si el correo ya existe, la vincula; si no, crea la cuenta con el correo verificado. Abre la sesión igual que `login` (con doble factor pendiente si la cuenta lo necesita) y redirige a `{web}{next}`. Cualquier falla redirige a la página de ingresar con `?error=google`. Sin `GOOGLE_CLIENT_ID` el flujo responde 404; en producción las dos variables son obligatorias.
+- `PATCH /v1/me` recibe `{ name?, locale? }` y responde como `GET /v1/me`.
+- `DELETE /v1/me` recibe un cuerpo vacío, borra la cuenta con sus sesiones, tokens, cuentas de Google, membresías, favoritos y visitas, borra la cookie y responde 204. El superadmin no puede borrarse: 409 con `details: [{ "path": "user", "code": "superadmin" }]`. Quien es el único admin de una ciudad tampoco: 409 con `details: [{ "path": "user", "code": "last_admin" }]` y el nombre de esas ciudades en el mensaje (D-079). Una cuenta del equipo (admin o editor) necesita una sesión que pasó el doble factor; si no, 401 `mfa_required`, como en el panel.
+- Favoritos y visitas (D-080): `{type}` es `place` (incluye escapadas) o `route`; `event` llega en el sprint 6. `PUT` y `DELETE` responden 204 y se pueden repetir. `PUT` responde 404 si el destino no está publicado en la ciudad. Las listas traen, de los destinos que siguen publicados, `type`, `id`, `slug`, `kind`, `name`, `summary`, `cover` y `savedAt` (o `visitedAt`), con `?locale=` y paginación por cursor de máximo 50. La consulta corre con `app.user_id` de la sesión, así que un identificador ajeno nunca devuelve ni cambia nada. Guardar por primera vez suma una interacción `save`.
 
 ### Sesiones, contraseñas y CSRF
 
@@ -170,7 +180,7 @@ Obligatorio para quien tiene membresía de admin o editor en alguna ciudad, y pa
 1. `POST /v1/auth/login` con la contraseña correcta crea la sesión con `mfa_verified_at` nulo. Esa sesión vence a los 10 minutos si no se valida. La respuesta, igual que `GET /v1/me`, trae `mfa`: `not_required`, `setup_required` (la cuenta no tiene doble factor activo), `verify_required` o `verified`.
 2. Si es `setup_required`, `POST /v1/auth/2fa/setup` genera un secreto nuevo, lo guarda cifrado y devuelve `otpauthUri` y `secret` para la app autenticadora. Repetirlo reemplaza el secreto sin confirmar. Si la cuenta ya tiene el doble factor activo responde 409 `conflict`; si la cuenta no lo necesita, 403 `forbidden`.
 3. `POST /v1/auth/2fa/verify` con `{ "code": "123456" }` valida el código contra el paso actual, el anterior y el siguiente, con comparación en tiempo constante, y rechaza un paso igual o anterior a `totp_last_step`. Si es válido, activa el doble factor si hacía falta, marca la sesión como verificada, le da la duración de D-029, **cambia el token de la sesión** y responde como `GET /v1/me`. Un código errado o ya usado responde 400 con `details: [{ "path": "body.code", "code": "invalid_code" }]`. Sin secreto configurado responde 409 `conflict`; si la cuenta no necesita doble factor, 403 `forbidden`.
-4. Mientras la sesión no esté verificada, todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required`. Lo público, `GET /v1/me`, `/v1/auth/2fa/*` y `/v1/auth/logout` siguen funcionando.
+4. Mientras la sesión no esté verificada, todo `/v1/{city}/admin/*` y `/v1/admin/*` responde 401 `mfa_required`. Lo público, `GET /v1/me`, `/v1/auth/2fa/*` y `/v1/auth/logout` siguen funcionando; `DELETE /v1/me` no (D-079).
 
 No hay códigos de recuperación en el piloto. Quien pierda su autenticador pide al dueño correr `pnpm db:reset-2fa <correo>` (ver `packages/db`).
 
@@ -315,8 +325,12 @@ Cuando se publica, despublica, archiva o edita algo publicado, la API:
 | Inicio de sesión, por IP y cuenta | 5 fallos por 15 minutos, con espera creciente (D-034) |
 | Inicio de sesión, por IP | 20 fallos por 15 minutos contra cualquier cuenta, con espera creciente |
 | Inicio de sesión, por cuenta | 50 fallos por hora desde cualquier IP; bloqueo fijo de 15 minutos |
-| Registro y recuperación | 5 por hora por IP |
+| Registro | 5 por hora por IP, contados aparte de la recuperación |
+| Recuperación y verificación | 5 por hora por IP, sumando `password/forgot`, `password/reset`, `email/verify` y `email/resend` |
 | Correos de recuperación | 3 por hora por cuenta; pasado el tope, el mismo 202 sin enviar nada |
+| Correos de verificación | 3 por hora por cuenta, contando el del registro; pasado el tope, el mismo 202 sin enviar nada |
+| Flujo con Google | Lectura pública; el `state` vence a los 10 minutos y sirve una sola vez |
+| Favoritos y visitas | Lectura pública, y 120 escrituras por minuto por usuario |
 | Aceptar invitación, por enlace | 5 intentos por hora por token; un token mal formado responde 400 antes (D-059) |
 | Aceptar invitación, por IP | 20 enlaces inválidos por hora; los intentos con un enlace válido no cuentan (D-059) |
 | Códigos de doble factor | 5 fallos por 15 minutos por cuenta, con espera creciente (D-037) |

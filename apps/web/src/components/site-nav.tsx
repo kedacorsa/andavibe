@@ -1,14 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Link, usePathname } from '../i18n/navigation';
+import { Link } from '../i18n/navigation';
+import { usePage } from '../i18n/use-page';
 import { Icon } from './icon';
 import { DESKTOP_NAV, isCurrent, MOBILE_NAV } from './nav-items';
 
 /** Sections in the header, from tablets up. */
 export function DesktopNav({ city }: { city: string }) {
   const t = useTranslations('nav');
-  const pathname = usePathname();
+  const { pathname } = usePage();
   return (
     <nav aria-label={t('main')} className="hidden md:block">
       <ul className="flex items-center gap-6 text-sm">
@@ -34,7 +35,7 @@ export function DesktopNav({ city }: { city: string }) {
 /** The fixed bar at the bottom on phones (D-070). */
 export function BottomNav({ city }: { city: string }) {
   const t = useTranslations('nav');
-  const pathname = usePathname();
+  const { pathname } = usePage();
   return (
     <nav
       aria-label={t('main')}

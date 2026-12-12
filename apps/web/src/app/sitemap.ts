@@ -1,6 +1,6 @@
 import { type Locale, LOCALES } from '@andavibe/shared';
 import type { MetadataRoute } from 'next';
-import { listAllPlaces, listCities } from '../lib/api';
+import { listAllPlaces, listAllRoutes, listCities } from '../lib/api';
 import { absoluteUrl, languageAlternates, type PageHref } from '../lib/seo';
 
 // One sitemap per city and language (docs/04-pantallas.md): /sitemap/cali-es.xml. Each entry
@@ -30,14 +30,30 @@ export default async function sitemap(props: {
   const locale = LOCALES.find((candidate) => candidate === match?.locale);
   if (!match?.city || !locale) return [];
   const city = match.city;
-  const places = await listAllPlaces(city, locale, 'place');
+  const [places, getaways, routes] = await Promise.all([
+    listAllPlaces(city, locale, 'place'),
+    listAllPlaces(city, locale, 'getaway'),
+    listAllRoutes(city, locale),
+  ]);
 
   return [
     entry({ pathname: '/[city]', params: { city } }, locale, 1),
     entry({ pathname: '/[city]/places', params: { city } }, locale, 0.8),
+    entry({ pathname: '/[city]/routes', params: { city } }, locale, 0.8),
+    entry({ pathname: '/[city]/getaways', params: { city } }, locale, 0.8),
     entry({ pathname: '/[city]/map', params: { city } }, locale, 0.5),
     ...places.map((place) =>
       entry({ pathname: '/[city]/places/[slug]', params: { city, slug: place.slug } }, locale, 0.7),
+    ),
+    ...routes.map((route) =>
+      entry({ pathname: '/[city]/routes/[slug]', params: { city, slug: route.slug } }, locale, 0.7),
+    ),
+    ...getaways.map((getaway) =>
+      entry(
+        { pathname: '/[city]/getaways/[slug]', params: { city, slug: getaway.slug } },
+        locale,
+        0.6,
+      ),
     ),
   ];
 }

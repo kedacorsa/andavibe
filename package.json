@@ -20,7 +20,8 @@
     "db:seed": "pnpm --filter @andavibe/db seed",
     "db:reset-2fa": "pnpm --filter @andavibe/db reset-2fa",
     "mail:last": "pnpm --filter @andavibe/api mail:last",
-    "db:clean-e2e": "pnpm --filter @andavibe/db clean-e2e"
+    "db:clean-e2e": "pnpm --filter @andavibe/db clean-e2e",
+    "e2e:reset-signup-limit": "pnpm --filter @andavibe/api e2e:reset-signup-limit"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

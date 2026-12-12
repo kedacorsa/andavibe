@@ -20,5 +20,17 @@ export function siteUrl(): string {
   return new URL(value).origin;
 }
 
-/** Where the browser reads the API from: only the search, so its limit counts per visitor. */
+/**
+ * Where the browser calls the API: the search, so its limit counts per visitor, and everything
+ * personal (session, account, favorites), which never goes through the web server (D-078).
+ */
 export const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
+
+/** Turnstile widget of sign-up and recovery (D-081). Its secret half lives only in the API. */
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+
+/** Cloudflare Web Analytics site token, public by design; empty loads no script (D-084). */
+export const CF_ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN ?? '';
+
+/** Where visitors write about their data and the site (privacy policy, terms). */
+export const CONTACT_EMAIL = 'contacto@andavibe.com';

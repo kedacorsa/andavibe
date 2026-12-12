@@ -9,6 +9,22 @@ Todos los cambios notables de AndaVibe se anotan aquí. El formato sigue [Keep a
 - Licencia AGPL-3.0, README bilingüe, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, este changelog y plantillas de issues y PR (D-086).
 - Guía [`docs/agregar-ciudad.md`](docs/agregar-ciudad.md) para montar AndaVibe en otra ciudad.
 
+## Sprint 5: web, rutas, escapadas, cuentas y SEO (2026-12-11)
+
+### Agregado
+
+- Rutas en la web, con lista, ficha, trazado en el mapa y paradas numeradas, y escapadas con lista y ficha.
+- Cuentas opcionales: registro con captcha (Turnstile), entrada con Google, recuperación, reenvío de la verificación, cambio de nombre e idioma y eliminación de la cuenta. Google está probado con un proveedor simulado; el cliente real se prueba en el sprint 7.
+- Favoritos y "ya fui", con su pantalla de Guardados y Row Level Security por usuario.
+- Conteo diario de vistas, "cómo llegar" y compartir, sin guardar quién lo hizo, volcado cada 5 minutos con BullMQ.
+- Páginas de privacidad, términos y acerca de, y analítica sin cookies con Cloudflare Web Analytics.
+- Sitio instalable como PWA desde Chrome de escritorio.
+- Prueba contra la compilación de producción que falla si una página de contenido deja de servirse desde caché.
+
+### Corregido
+
+- Las páginas de contenido salían con `no-store` en producción. Ahora se sirven desde caché, también los listados con filtros, y un CDN puede guardarlas.
+
 ## Sprint 4: web, inicio, lugares y mapa (2026-12-10)
 
 ### Agregado

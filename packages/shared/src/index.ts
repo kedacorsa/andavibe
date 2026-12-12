@@ -20,3 +20,4 @@ export * from './schemas/admin-platform';
 export * from './publish-rules';
 export * from './schemas/admin-media';
 export * from './schemas/revalidate';
+export * from './schemas/user';

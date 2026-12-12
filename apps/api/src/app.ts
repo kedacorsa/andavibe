@@ -1,7 +1,9 @@
 import type { DbClient } from '@andavibe/db';
 import express, { Router } from 'express';
 import type { Config } from './config';
+import type { CaptchaVerifier } from './lib/captcha';
 import type { MediaStore } from './lib/cloudinary';
+import type { GoogleOAuth } from './lib/google';
 import type { WebCache } from './lib/web-cache';
 import type { Logger } from './lib/logger';
 import type { Mailer } from './lib/mailer';
@@ -31,6 +33,8 @@ import { membersRoutes } from './modules/members/members.routes';
 import { placesRoutes } from './modules/places/places.routes';
 import { routesRoutes } from './modules/routes/routes.routes';
 import { searchRoutes } from './modules/search/search.routes';
+import { savedRoutes } from './modules/saved/saved.routes';
+import { interactionsRoutes } from './modules/interactions/interactions.routes';
 import {
   cityConfigRoutes,
   platformTenantsRoutes,
@@ -52,6 +56,9 @@ export interface AppDeps {
   mailer: Mailer;
   media: MediaStore;
   webCache: WebCache;
+  captcha: CaptchaVerifier;
+  /** Null when no Google client is configured: the Google flow answers 404 (D-078). */
+  google: GoogleOAuth | null;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -125,6 +132,8 @@ export function createApp(deps: AppDeps): express.Express {
   city.use('/places', placesRoutes(deps));
   city.use('/routes', routesRoutes(deps));
   city.use('/search', searchRoutes(deps));
+  city.use('/me', savedRoutes(deps));
+  city.use('/interactions', interactionsRoutes(deps));
   city.use('/', cityConfigRoutes(deps));
   v1.use('/:city', tenant(deps), session(deps), csrf(deps), city);
   app.use('/v1', v1);

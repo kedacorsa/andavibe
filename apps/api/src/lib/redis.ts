@@ -5,4 +5,9 @@ export function createRedis(url: string): Redis {
   return new Redis(url, { maxRetriesPerRequest: 1 });
 }
 
+/** The queue's own client: its worker waits for Redis to come back, as BullMQ requires. */
+export function createQueueRedis(url: string): Redis {
+  return new Redis(url, { maxRetriesPerRequest: null });
+}
+
 export type { Redis };

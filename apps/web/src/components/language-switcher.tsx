@@ -1,9 +1,9 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useParams } from 'next/navigation';
-import { Link, usePathname } from '../i18n/navigation';
+import { Link } from '../i18n/navigation';
 import { routing } from '../i18n/routing';
+import { usePage } from '../i18n/use-page';
 
 /**
  * ES · EN, with the current one marked (D-070). The other keeps the same page: the pathname
@@ -12,11 +12,7 @@ import { routing } from '../i18n/routing';
 export function LanguageSwitcher() {
   const t = useTranslations('language');
   const current = useLocale();
-  const pathname = usePathname();
-  const params = useParams<Record<string, string>>();
-  const routeParams = Object.fromEntries(
-    Object.entries(params).filter(([key]) => key !== 'locale'),
-  );
+  const page = usePage();
 
   return (
     <nav aria-label={t('label')}>
@@ -37,7 +33,7 @@ export function LanguageSwitcher() {
               ) : (
                 <Link
                   // @ts-expect-error -- the params match the current pathname, whichever it is.
-                  href={{ pathname, params: routeParams }}
+                  href={page}
                   locale={locale}
                   hrefLang={locale}
                   lang={locale}

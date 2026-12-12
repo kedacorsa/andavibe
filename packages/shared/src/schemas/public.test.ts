@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearParamSchema, placesQuerySchema } from './public';
+import { interactionInputSchema, nearParamSchema, placesQuerySchema } from './public';
 
 describe('nearParamSchema', () => {
   it('reads lat,lng in that order', () => {
@@ -48,5 +48,32 @@ describe('placesQuerySchema', () => {
   it('requires near for radius and caps it at 50 km', () => {
     expect(placesQuerySchema.safeParse({ radius: '100' }).success).toBe(false);
     expect(placesQuerySchema.safeParse({ near: '3.4,-76.5', radius: '50001' }).success).toBe(false);
+  });
+});
+
+describe('interactionInputSchema', () => {
+  const valid = {
+    targetType: 'place',
+    targetId: '05ba1f53-6ad6-4585-abe3-8503d144ba1b',
+    kind: 'view',
+  };
+
+  it('takes a view, a directions tap or a share of a place or route', () => {
+    expect(interactionInputSchema.safeParse(valid).success).toBe(true);
+    expect(
+      interactionInputSchema.safeParse({ ...valid, targetType: 'route', kind: 'share' }).success,
+    ).toBe(true);
+  });
+
+  it('refuses save, unknown kinds, events for now and extra fields', () => {
+    for (const input of [
+      { ...valid, kind: 'save' },
+      { ...valid, kind: 'like' },
+      { ...valid, targetType: 'event' },
+      { ...valid, targetId: 'nope' },
+      { ...valid, userId: valid.targetId },
+    ]) {
+      expect(interactionInputSchema.safeParse(input).success).toBe(false);
+    }
   });
 });

@@ -94,6 +94,7 @@ export async function getPlace(
     );
     return {
       data: placeDetailOutputSchema.parse({
+        id: place.id,
         slug: place.slug,
         kind: place.kind,
         name: text.value?.name ?? place.slug,

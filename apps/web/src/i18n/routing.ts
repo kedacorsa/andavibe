@@ -22,7 +22,16 @@ export const routing = defineRouting({
     '/[city]/getaways/[slug]': { es: '/[city]/escapadas/[slug]', en: '/[city]/getaways/[slug]' },
     '/[city]/map': { es: '/[city]/mapa', en: '/[city]/map' },
     '/[city]/search': { es: '/[city]/buscar', en: '/[city]/search' },
+    '/[city]/saved': { es: '/[city]/guardados', en: '/[city]/saved' },
+    // Pages without a city. Their segments are reserved city slugs (D-044, D-078).
     '/login': { es: '/ingresar', en: '/login' },
+    '/signup': { es: '/registro', en: '/signup' },
+    '/reset': { es: '/recuperar', en: '/reset' },
+    '/verify': { es: '/verificar', en: '/verify' },
+    '/account': { es: '/cuenta', en: '/account' },
+    '/about': { es: '/acerca', en: '/about' },
+    '/privacy': { es: '/privacidad', en: '/privacy' },
+    '/terms': { es: '/terminos', en: '/terms' },
   },
 });
 

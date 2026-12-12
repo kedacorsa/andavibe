@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { VERDE_PACIFICO } from '@andavibe/shared';
 import type { DbClient } from '../src/client';
 import {
   auditLog,
   categories,
+  favorites,
+  interactionsDaily,
   media,
   memberships,
   placeMedia,
@@ -16,6 +18,7 @@ import {
   routeTranslations,
   tenants,
   users,
+  visits,
   zones,
   zoneTranslations,
 } from '../src/schema';
@@ -126,6 +129,20 @@ export async function createTestCity(migrator: DbClient, slug: string): Promise<
       .values({ tenantId, stopId: stop.id, locale: 'es', note: 'Nota' });
 
     await tx.insert(memberships).values({ tenantId, userId: user.id, role: 'editor' });
+    // Favorites and visits are the user's own (own_rows): they are written as that user.
+    await tx.execute(sql`select set_config('app.user_id', ${user.id}, true)`);
+    await tx
+      .insert(favorites)
+      .values({ tenantId, userId: user.id, targetType: 'place', targetId: place.id });
+    await tx.insert(visits).values({ tenantId, userId: user.id, placeId: place.id });
+    await tx.insert(interactionsDaily).values({
+      tenantId,
+      day: '2026-12-01',
+      targetType: 'place',
+      targetId: place.id,
+      kind: 'view',
+      count: 3,
+    });
     await tx.insert(auditLog).values({
       tenantId,
       actorId: user.id,

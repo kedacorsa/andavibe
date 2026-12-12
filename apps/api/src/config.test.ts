@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './config';
+import { loadConfig, TURNSTILE_TEST_SECRETS } from './config';
 
 const VALID = {
   NODE_ENV: 'test',
@@ -14,7 +14,9 @@ const VALID = {
   CSRF_SECRET: 'x'.repeat(32),
   TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   WEB_URL: 'http://localhost:3000/',
+  API_URL: 'http://localhost:4000/',
   ADMIN_URL: 'http://localhost:3001/',
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   MAIL_TRANSPORT: 'file',
   MAIL_FROM: 'AndaVibe <no-reply@andavibe.test>',
   MEDIA_TRANSPORT: 'memory',
@@ -34,7 +36,10 @@ describe('loadConfig', () => {
       csrfSecret: VALID.CSRF_SECRET,
       totpKey: Buffer.alloc(32, 7),
       webUrl: 'http://localhost:3000',
+      apiUrl: 'http://localhost:4000',
       adminUrl: 'http://localhost:3001',
+      captchaSecret: '1x0000000000000000000000000000000AA',
+      google: undefined,
       mail: {
         transport: 'file',
         from: 'AndaVibe <no-reply@andavibe.test>',
@@ -52,7 +57,7 @@ describe('loadConfig', () => {
 
   it('names every missing variable', () => {
     expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow(
-      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, TOTP_ENCRYPTION_KEY, WEB_URL, ADMIN_URL, MAIL_TRANSPORT, MAIL_FROM, MEDIA_TRANSPORT/,
+      /API_PORT, DATABASE_URL, DB_POOL_MAX, REDIS_URL, CORS_ORIGINS, TRUST_PROXY, SESSION_COOKIE_NAME, CSRF_SECRET, TOTP_ENCRYPTION_KEY, WEB_URL, API_URL, ADMIN_URL, MAIL_TRANSPORT, MAIL_FROM, MEDIA_TRANSPORT, TURNSTILE_SECRET_KEY/,
     );
   });
 
@@ -79,6 +84,9 @@ describe('loadConfig', () => {
         CLOUDINARY_API_SECRET: 'secret',
         REVALIDATE_SECRET: 'x'.repeat(32),
         WEB_SIGNING_SECRET: 'w'.repeat(32),
+        TURNSTILE_SECRET_KEY: 'real-turnstile-secret',
+        GOOGLE_CLIENT_ID: 'id',
+        GOOGLE_CLIENT_SECRET: 'secret',
       }).mail.transport,
     ).toBe('resend');
   });
@@ -133,6 +141,9 @@ describe('web revalidation (D-071)', () => {
     CLOUDINARY_API_KEY: 'key',
     CLOUDINARY_API_SECRET: 'secret',
     WEB_SIGNING_SECRET: 'w'.repeat(32),
+    TURNSTILE_SECRET_KEY: 'real-turnstile-secret',
+    GOOGLE_CLIENT_ID: 'id',
+    GOOGLE_CLIENT_SECRET: 'secret',
   };
 
   it('is optional in development and required in production', () => {
@@ -159,6 +170,9 @@ describe('signed reads of the web (D-074)', () => {
     CLOUDINARY_API_KEY: 'key',
     CLOUDINARY_API_SECRET: 'secret',
     REVALIDATE_SECRET: 'x'.repeat(32),
+    TURNSTILE_SECRET_KEY: 'real-turnstile-secret',
+    GOOGLE_CLIENT_ID: 'id',
+    GOOGLE_CLIENT_SECRET: 'secret',
   };
 
   it('is optional in development and required in production', () => {
@@ -173,5 +187,49 @@ describe('signed reads of the web (D-074)', () => {
     expect(() => loadConfig({ ...VALID, WEB_SIGNING_SECRET: 'short' })).toThrow(
       /WEB_SIGNING_SECRET/,
     );
+  });
+});
+
+describe('captcha and Google (D-078, D-081)', () => {
+  const PRODUCTION = {
+    ...VALID,
+    NODE_ENV: 'production',
+    MAIL_TRANSPORT: 'resend',
+    RESEND_API_KEY: 'k',
+    MEDIA_TRANSPORT: 'cloudinary',
+    CLOUDINARY_CLOUD_NAME: 'demo',
+    CLOUDINARY_API_KEY: 'key',
+    CLOUDINARY_API_SECRET: 'secret',
+    REVALIDATE_SECRET: 'x'.repeat(32),
+    WEB_SIGNING_SECRET: 'w'.repeat(32),
+    TURNSTILE_SECRET_KEY: 'real-turnstile-secret',
+    GOOGLE_CLIENT_ID: 'id',
+    GOOGLE_CLIENT_SECRET: 'secret',
+  };
+
+  it('accepts the production environment with real keys', () => {
+    expect(loadConfig(PRODUCTION).captchaSecret).toBe('real-turnstile-secret');
+  });
+
+  it('refuses to start in production with any Turnstile test key', () => {
+    for (const key of TURNSTILE_TEST_SECRETS) {
+      expect(() => loadConfig({ ...PRODUCTION, TURNSTILE_SECRET_KEY: key })).toThrow(
+        /TURNSTILE_SECRET_KEY/,
+      );
+    }
+  });
+
+  it('allows the test keys in development', () => {
+    for (const key of TURNSTILE_TEST_SECRETS) {
+      expect(loadConfig({ ...VALID, TURNSTILE_SECRET_KEY: key }).captchaSecret).toBe(key);
+    }
+  });
+
+  it('requires the Google client in production, and both of its values anywhere', () => {
+    expect(() => loadConfig({ ...PRODUCTION, GOOGLE_CLIENT_ID: '' })).toThrow(/GOOGLE_CLIENT_ID/);
+    expect(() => loadConfig({ ...VALID, GOOGLE_CLIENT_ID: 'id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(
+      loadConfig({ ...VALID, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' }).google,
+    ).toEqual({ clientId: 'id', clientSecret: 'secret' });
   });
 });

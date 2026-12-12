@@ -25,6 +25,7 @@ src/
       places.service.ts     Reglas de negocio
       places.repo.ts        Consultas; siempre recibe la transacción del tenant
       places.test.ts
+    interactions/           Además de lo habitual, interactions.queue.ts: la cola que vuelca los contadores cada 5 minutos (D-082)
   middleware/               tenant, session, csrf, rateLimit, authorize, validate, errors
   lib/                      redis, cloudinary, logger, cache
   messages/                 es.json, en.json: textos de los correos
@@ -32,6 +33,7 @@ src/
   app.ts                    createApp(deps): recibe base, Redis, logger y correo, para poder probarla
   server.ts                 Arranque y apagado ordenado
   mail-last.ts              pnpm mail:last: el último correo guardado en .mail/ (D-059)
+  reset-signup-limit.ts     pnpm e2e:reset-signup-limit: vacía el límite de registro de un Redis local antes de los recorridos de la web (D-060)
 tests/                      Ayudantes y preparación de las pruebas de integración; panel.ts arma el panel de una ciudad
 ```
 
@@ -50,6 +52,8 @@ src/
   architecture.test.ts      Falla si la app alcanza packages/db
 AGENTS.md                   Lo genera next dev (nextjs-agent-rules); guía técnica de Next, no manda sobre CLAUDE.md ni docs/
 e2e/                        Recorridos de Playwright de cada app; en el admin, clean.ts corre pnpm db:clean-e2e antes y después (D-060, D-073)
+e2e/reset-signup-limit.ts   En la web: vacía el límite de registro antes de los recorridos (D-060)
+e2e-production/             Solo en la web: pruebas contra next build y next start, con su propia configuración (D-089)
 ```
 
 `packages/db`
@@ -113,7 +117,7 @@ scripts/                    write-tokens.ts genera tokens.css
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.
-- Se integra a `main` por pull request, con CI en verde. GitHub no lo fuerza en este plan; lo verifica el cierre de sprint antes de abrir el PR (D-025).
+- Se integra a `main` por pull request, con CI en verde. El cierre de sprint verifica el CI antes de abrir el PR, y el ruleset de `main` propuesto en D-025 lo exige cuando esté activo.
 - Nunca se hace commit de `.env`, respaldos ni credenciales.
 - Antes de cada commit, lefthook corre gitleaks sobre los cambios preparados (D-020).
 
@@ -123,7 +127,7 @@ scripts/                    write-tokens.ts genera tokens.css
 | --- | --- | --- |
 | Unidad | Vitest | Servicios, validaciones, permisos |
 | Integración | Vitest con base real en Docker | Endpoints, RLS, aislamiento entre ciudades |
-| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y `apps/web/e2e` y corren con `pnpm e2e`, uno detrás del otro y fuera de `pnpm test` (D-046, D-073). Los de la web pasan cada página por axe y corren en escritorio y en celular |
+| Recorridos | Playwright | Ver un lugar, iniciar sesión, crear y publicar un lugar, aprobar un evento. Viven en `apps/admin/e2e` y `apps/web/e2e` y corren con `pnpm e2e`, uno detrás del otro, seguidos de la prueba de caché de `apps/web/e2e-production` (D-089), y fuera de `pnpm test` (D-046, D-073). Los de la web pasan cada página por axe y corren en escritorio y en celular |
 
 - Toda regla de negocio y todo endpoint tienen prueba.
 - Las pruebas de integración corren contra PostgreSQL de verdad, nunca contra simulaciones de la base.
@@ -143,7 +147,7 @@ Si algo falla, no se integra.
 
 - Antes de agregar una, revisa si ya hay algo en el repo que lo resuelva.
 - Toda dependencia nueva se anota en `decisiones.md` con el motivo.
-- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama.
+- Versiones fijas en `package.json`. Las actualizaciones van en su propia rama. Al subir `next`, revisar los pendientes que dependen de su versión (D-088).
 
 ## Errores y logs
 

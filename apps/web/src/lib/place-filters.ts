@@ -9,7 +9,7 @@ export interface PlaceListFilters {
   cursor?: string;
 }
 
-type SearchParams = Record<string, string | string[] | undefined>;
+export type SearchParams = Record<string, string | string[] | undefined>;
 
 function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -19,15 +19,20 @@ function slug(value: string | undefined): string | undefined {
   return value && slugSchema.safeParse(value).success ? value : undefined;
 }
 
+/** The cursor of the next page, if it looks like one; any list takes it from the address. */
+export function parseCursor(params: SearchParams): string | undefined {
+  const cursor = single(params.cursor);
+  return cursor && cursor.length <= 500 ? cursor : undefined;
+}
+
 /** Keeps only valid values: a broken address shows the list without that filter, never an error. */
 export function parsePlaceFilters(params: SearchParams): PlaceListFilters {
-  const cursor = single(params.cursor);
   const filters: PlaceListFilters = {
     category: slug(single(params.category)),
     zone: slug(single(params.zone)),
     free: single(params.free) === '1' ? true : undefined,
     iconic: single(params.iconic) === '1' ? true : undefined,
-    cursor: cursor && cursor.length <= 500 ? cursor : undefined,
+    cursor: parseCursor(params),
   };
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined));
 }

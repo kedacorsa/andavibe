@@ -147,6 +147,8 @@ export const placeSummaryOutputSchema = z.object({
 export const placeDetailOutputSchema = placeSummaryOutputSchema
   .omit({ distanceMeters: true, cover: true })
   .extend({
+    // Favorites and visits name their target by id (D-080).
+    id: z.uuid(),
     whyGo: z.string().nullable(),
     howToGet: z.string().nullable(),
     whatToDo: z.string().nullable(),
@@ -174,6 +176,7 @@ export const routeSummaryOutputSchema = z.object({
 });
 
 export const routeDetailOutputSchema = routeSummaryOutputSchema.extend({
+  id: z.uuid(),
   description: z.string().nullable(),
   stops: z.array(
     z.object({
@@ -208,4 +211,16 @@ export type PlaceDetail = z.infer<typeof placeDetailOutputSchema>;
 export type RouteSummary = z.infer<typeof routeSummaryOutputSchema>;
 export type RouteDetail = z.infer<typeof routeDetailOutputSchema>;
 export type CategoryOutput = z.infer<typeof categoryOutputSchema>;
+export type CityConfig = z.infer<typeof cityConfigOutputSchema>;
 export type ZoneOutput = z.infer<typeof zoneOutputSchema>;
+
+/** What a visitor can count from the site; `save` is counted by the API itself (D-082). */
+export const PUBLIC_INTERACTION_KINDS = ['view', 'directions', 'share'] as const;
+
+/** `POST /v1/{city}/interactions`. Events join with the agenda in sprint 6. */
+export const interactionInputSchema = z.strictObject({
+  targetType: z.enum(['place', 'route']),
+  targetId: z.uuid(),
+  kind: z.enum(PUBLIC_INTERACTION_KINDS),
+});
+export type InteractionInput = z.infer<typeof interactionInputSchema>;

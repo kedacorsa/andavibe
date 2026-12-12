@@ -9,7 +9,19 @@
     "placesDescription": "Museos, miradores, parques y barrios de {city}, con filtros por categoría, zona y precio.",
     "mapTitle": "Mapa de {city} | AndaVibe",
     "mapDescription": "Los lugares y escapadas de {city} en un mapa, y lo que tienes cerca.",
-    "searchTitle": "Buscar en {city} | AndaVibe"
+    "searchTitle": "Buscar en {city} | AndaVibe",
+    "routesTitle": "Rutas por {city} | AndaVibe",
+    "routesDescription": "Recorridos a pie y en carro por {city}, con sus paradas en orden y un mapa.",
+    "routeTitle": "{name}: ruta por {city} | AndaVibe",
+    "getawaysTitle": "Escapadas desde {city} | AndaVibe",
+    "getawaysDescription": "Planes de un día cerca de {city}: cómo llegar, cuánto se tarda y qué hacer.",
+    "getawayTitle": "{name}, escapada desde {city} | AndaVibe",
+    "loginTitle": "Ingresar",
+    "signupTitle": "Crear cuenta",
+    "resetTitle": "Recuperar contraseña",
+    "verifyTitle": "Confirmar correo",
+    "accountTitle": "Mi cuenta",
+    "savedTitle": "Guardados en {city}"
   },
   "nav": {
     "main": "Navegación principal",
@@ -21,7 +33,10 @@
     "map": "Mapa",
     "search": "Buscar",
     "breadcrumb": "Ruta de navegación",
-    "homeSuffix": "(inicio)"
+    "homeSuffix": "(inicio)",
+    "signIn": "Ingresar",
+    "account": "Mi cuenta",
+    "saved": "Guardados"
   },
   "language": {
     "label": "Idioma",
@@ -91,8 +106,6 @@
     "website": "Sitio web",
     "directions": "Cómo llegar",
     "directionsLabel": "Cómo llegar a {name}, en Google Maps",
-    "save": "Guardar",
-    "beenThere": "Ya fui",
     "share": "Compartir",
     "copied": "Enlace copiado",
     "actions": "Acciones",
@@ -118,7 +131,11 @@
   },
   "footer": {
     "about": "AndaVibe es una guía independiente de {city}, hecha con criterio editorial y sin pauta.",
-    "testImages": "Algunas imágenes son de prueba y se reemplazarán por fotos reales."
+    "testImages": "Algunas imágenes son de prueba y se reemplazarán por fotos reales.",
+    "legal": "Información del sitio",
+    "aboutLink": "Acerca de",
+    "privacyLink": "Privacidad",
+    "termsLink": "Términos"
   },
   "places": {
     "title": "Lugares en {city}",
@@ -166,6 +183,306 @@
     "types": {
       "place": "Lugar",
       "getaway": "Escapada",
+      "route": "Ruta"
+    }
+  },
+  "routes": {
+    "title": "Rutas por {city}",
+    "lead": "Recorridos armados para conocer {city} parada por parada.",
+    "listLabel": "Rutas",
+    "empty": "Todavía no hay rutas publicadas en {city}.",
+    "more": "Ver más rutas"
+  },
+  "route": {
+    "facts": "Datos de la ruta",
+    "map": "El recorrido",
+    "mapLabel": "Mapa de la ruta {name}",
+    "showMap": "Ver el recorrido en el mapa",
+    "stops": "Paradas",
+    "stopNumber": "Parada {number}:",
+    "openStop": "Ver la ficha de {name}",
+    "fallback": "Esta ruta aún no está traducida; la ves en su idioma original."
+  },
+  "getaways": {
+    "title": "Escapadas desde {city}",
+    "lead": "Planes de un día a las afueras de {city}.",
+    "listLabel": "Escapadas",
+    "empty": "Todavía no hay escapadas publicadas desde {city}.",
+    "more": "Ver más escapadas"
+  },
+  "legal": {
+    "about": {
+      "metaTitle": "Acerca de AndaVibe",
+      "metaDescription": "Quiénes somos y cómo escogemos los lugares, rutas y escapadas de cada ciudad.",
+      "title": "Acerca de AndaVibe",
+      "updated": "Actualizado el 10 de diciembre de 2026",
+      "lead": "AndaVibe es una guía independiente de lugares, rutas, escapadas y agenda cultural, ciudad por ciudad, en español y en inglés.",
+      "sections": [
+        {
+          "title": "Cómo escogemos",
+          "paragraphs": [
+            "Cada lugar entra porque vale la pena, no porque pagó. No vendemos pauta ni posiciones, y ninguna ficha está patrocinada.",
+            "Las fichas dicen por qué ir, cómo llegar, cuánto cuesta y cuál es el mejor momento, con un tip de seguridad cuando hace falta."
+          ]
+        },
+        {
+          "title": "Dónde estamos",
+          "paragraphs": [
+            "Empezamos por Cali, Colombia. Otras ciudades llegarán con el mismo criterio."
+          ]
+        },
+        {
+          "title": "Tu cuenta es opcional",
+          "paragraphs": [
+            "Todo el sitio se usa sin cuenta. Con una cuenta puedes guardar favoritos y marcar los lugares donde ya fuiste."
+          ]
+        },
+        {
+          "title": "Escríbenos",
+          "paragraphs": [
+            "Si un dato cambió, si falta un lugar o si quieres decirnos algo, escribe a {email}."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "metaTitle": "Política de privacidad | AndaVibe",
+      "metaDescription": "Qué datos recoge AndaVibe, para qué los usa y cómo puedes consultarlos, corregirlos o borrarlos.",
+      "title": "Política de privacidad",
+      "updated": "Actualizada el 10 de diciembre de 2026",
+      "lead": "Esta política explica cómo AndaVibe trata tus datos personales, conforme a la Ley 1581 de 2012 de Colombia y sus decretos. Recogemos lo mínimo y nunca vendemos tus datos.",
+      "sections": [
+        {
+          "title": "Responsable",
+          "paragraphs": [
+            "El responsable del tratamiento es AndaVibe. Para cualquier asunto sobre tus datos personales escribe a {email}."
+          ]
+        },
+        {
+          "title": "Sin cuenta",
+          "paragraphs": [
+            "Puedes usar todo el sitio sin darnos ningún dato. No usamos cookies de seguimiento ni de publicidad.",
+            "Medimos las visitas con Cloudflare Web Analytics, que no usa cookies ni identifica a nadie. También contamos cuántas veces se abre una ficha, se pide cómo llegar o se comparte, solo como totales por día, sin saber quién lo hizo."
+          ]
+        },
+        {
+          "title": "Con cuenta",
+          "paragraphs": [
+            "Si creas una cuenta guardamos tu nombre, tu correo, tu idioma y tu contraseña cifrada, que nadie puede leer. Si entras con Google guardamos además el identificador que Google nos da para tu cuenta.",
+            "Guardamos los lugares y rutas que marcas como favoritos y los lugares donde marcas \"ya fui\". Por seguridad, cada sesión guarda la dirección IP y el navegador desde los que se abrió."
+          ]
+        },
+        {
+          "title": "Para qué usamos tus datos",
+          "paragraphs": [
+            "Para crear y mantener tu cuenta, guardar tus favoritos, enviarte los correos de verificación y de recuperación de contraseña, y proteger el sitio de abusos. No te enviamos publicidad ni compartimos tus datos con anunciantes."
+          ]
+        },
+        {
+          "title": "Autorización",
+          "paragraphs": [
+            "Al crear tu cuenta nos autorizas a tratar tus datos para estas finalidades. Puedes revocar la autorización cuando quieras eliminando tu cuenta."
+          ]
+        },
+        {
+          "title": "Con quién los compartimos",
+          "paragraphs": [
+            "Solo con los proveedores que nos ayudan a prestar el servicio: el alojamiento del sitio y de la base de datos, el envío de correos (Resend), las imágenes (Cloudinary), Cloudflare para el captcha y la analítica, y Google si eliges entrar con Google. Algunos están fuera de Colombia; con todos trabajamos bajo condiciones que protegen tus datos."
+          ]
+        },
+        {
+          "title": "Cuánto tiempo",
+          "paragraphs": [
+            "Mientras tengas tu cuenta. Al eliminarla borramos de inmediato tu cuenta, tus favoritos, tus visitas y tus sesiones. Las sesiones vencen solas a los 30 días sin uso."
+          ]
+        },
+        {
+          "title": "Tus derechos",
+          "paragraphs": [
+            "Puedes conocer, actualizar y corregir tus datos, pedir prueba de la autorización, saber cómo los usamos, revocar la autorización, pedir que los borremos y presentar quejas ante la Superintendencia de Industria y Comercio.",
+            "En Mi cuenta puedes cambiar tu nombre y tu idioma y eliminar tu cuenta. Para lo demás escribe a {email}: respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles."
+          ]
+        },
+        {
+          "title": "Menores de edad",
+          "paragraphs": [
+            "Las cuentas son para mayores de 18 años. Si sabemos que una cuenta es de un menor, la eliminamos."
+          ]
+        },
+        {
+          "title": "Cambios a esta política",
+          "paragraphs": [
+            "Si cambiamos esta política la publicamos aquí con su fecha. Si el cambio es importante, te avisamos por correo."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "metaTitle": "Términos de uso | AndaVibe",
+      "metaDescription": "Las reglas para usar AndaVibe, con o sin cuenta.",
+      "title": "Términos de uso",
+      "updated": "Actualizados el 10 de diciembre de 2026",
+      "lead": "Al usar AndaVibe aceptas estos términos. Si no estás de acuerdo, no uses el sitio. Para cualquier duda escribe a {email}.",
+      "sections": [
+        {
+          "title": "Qué es AndaVibe",
+          "paragraphs": [
+            "Una guía informativa y gratuita. Revisamos cada ficha, pero horarios, precios y condiciones cambian: confírmalos antes de ir."
+          ]
+        },
+        {
+          "title": "Tu cuenta",
+          "paragraphs": [
+            "La cuenta es opcional. Si creas una, da datos reales y cuida tu contraseña: lo que pase con tu sesión es tu responsabilidad. Puedes eliminar tu cuenta cuando quieras desde Mi cuenta."
+          ]
+        },
+        {
+          "title": "Uso aceptable",
+          "paragraphs": [
+            "No intentes entrar a cuentas ajenas, saltarte los controles de seguridad, sobrecargar el sitio ni copiar su contenido de forma automática. Podemos suspender las cuentas que lo hagan."
+          ]
+        },
+        {
+          "title": "Contenido y fotos",
+          "paragraphs": [
+            "Los textos y la selección de lugares son de AndaVibe. Las fotos son de sus autores, con el crédito y la licencia que se indica en cada una. No los reproduzcas sin permiso."
+          ]
+        },
+        {
+          "title": "Tu seguridad",
+          "paragraphs": [
+            "Los tips de seguridad son orientativos. Cada visitante decide cómo y cuándo hace sus planes."
+          ]
+        },
+        {
+          "title": "Enlaces a otros sitios",
+          "paragraphs": [
+            "Enlazamos a mapas y a sitios de terceros que no controlamos. Sus propias condiciones aplican."
+          ]
+        },
+        {
+          "title": "Responsabilidad",
+          "paragraphs": [
+            "Ofrecemos el sitio tal como está, sin garantizar que esté siempre disponible o libre de errores. En la medida que la ley lo permite, no respondemos por daños que vengan de su uso."
+          ]
+        },
+        {
+          "title": "Ley aplicable",
+          "paragraphs": ["Estos términos se rigen por las leyes de Colombia."]
+        },
+        {
+          "title": "Cambios",
+          "paragraphs": ["Si cambiamos estos términos los publicamos aquí con su fecha."]
+        }
+      ]
+    }
+  },
+  "auth": {
+    "loginTitle": "Ingresa a tu cuenta",
+    "loginIntro": "Guarda lugares y rutas, y marca los que ya visitaste.",
+    "signupTitle": "Crea tu cuenta",
+    "signupIntro": "Es gratis. Con tu cuenta guardas lugares y rutas para tenerlos a mano.",
+    "name": "Nombre",
+    "email": "Correo",
+    "password": "Contraseña",
+    "newPassword": "Contraseña nueva",
+    "passwordHint": "Entre 10 y 128 caracteres.",
+    "submitLogin": "Ingresar",
+    "submitSignup": "Crear cuenta",
+    "sending": "Enviando…",
+    "google": "Continuar con Google",
+    "or": "o",
+    "noAccount": "¿No tienes cuenta?",
+    "signupLink": "Crea una",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "loginLink": "Ingresa",
+    "forgotLink": "¿Olvidaste tu contraseña?",
+    "terms": "Al crear tu cuenta aceptas los <terms>términos</terms> y la <privacy>política de privacidad</privacy>.",
+    "captchaWaiting": "Estamos comprobando que eres una persona. Espera un momento.",
+    "signupDone": "Listo, {name}. Tu cuenta quedó creada.",
+    "verifyNotice": "Te enviamos un correo a {email} para confirmar tu dirección. Mientras tanto ya puedes guardar lugares.",
+    "resend": "Reenviar el correo",
+    "resent": "Te enviamos un correo nuevo. Revisa también la carpeta de spam.",
+    "continue": "Seguir explorando",
+    "forgotTitle": "Recupera tu contraseña",
+    "forgotIntro": "Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.",
+    "forgotSubmit": "Enviar enlace",
+    "forgotSent": "Si hay una cuenta con ese correo, te llegará un enlace en unos minutos. Revisa también la carpeta de spam.",
+    "resetTitle": "Crea una contraseña nueva",
+    "resetSubmit": "Guardar contraseña",
+    "resetDone": "Tu contraseña quedó cambiada. Ya puedes ingresar con ella.",
+    "verifyTitle": "Confirma tu correo",
+    "verifying": "Confirmando tu correo…",
+    "verified": "Tu correo quedó confirmado.",
+    "verifyNeedsLogin": "Ingresa a tu cuenta para pedir un enlace nuevo.",
+    "googleFailed": "No pudimos ingresar con Google. Intenta de nuevo o usa tu correo.",
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailTaken": "Ya hay una cuenta con ese correo. Ingresa o recupera tu contraseña.",
+      "captcha": "No pudimos comprobar que eres una persona. Intenta de nuevo.",
+      "unavailable": "La comprobación no respondió. Intenta en un momento.",
+      "tooMany": "Demasiados intentos. Espera un rato e intenta de nuevo.",
+      "invalidToken": "Este enlace no es válido. Pide uno nuevo.",
+      "tokenUsed": "Este enlace ya se usó.",
+      "tokenExpired": "Este enlace venció. Pide uno nuevo.",
+      "passwordLength": "La contraseña debe tener entre 10 y 128 caracteres.",
+      "invalidEmail": "Escribe un correo válido.",
+      "nameRequired": "Escribe tu nombre.",
+      "alreadyVerified": "Tu correo ya estaba confirmado.",
+      "network": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+      "generic": "Algo falló. Intenta de nuevo."
+    }
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "loading": "Cargando tu cuenta…",
+    "email": "Correo",
+    "profile": "Tus datos",
+    "name": "Nombre",
+    "language": "Idioma",
+    "save": "Guardar cambios",
+    "saved": "Cambios guardados.",
+    "unverified": "Tu correo todavía no está confirmado. Revisa tu bandeja de entrada o pide otro enlace.",
+    "savedLink": "Ver mis guardados",
+    "signOut": "Cerrar sesión",
+    "deleteTitle": "Eliminar la cuenta",
+    "deleteIntro": "Se borran tu cuenta, tus favoritos y los lugares que marcaste como visitados. No se puede deshacer.",
+    "deleteButton": "Eliminar mi cuenta",
+    "deleteConfirm": "¿Seguro? Esta acción no se puede deshacer.",
+    "deleteYes": "Sí, eliminar mi cuenta",
+    "deleteCancel": "Cancelar",
+    "errors": {
+      "superadmin": "La cuenta de superadmin no se puede eliminar.",
+      "lastAdmin": "Eres el único admin de una ciudad. Nombra otro admin en el panel antes de eliminar tu cuenta.",
+      "mfa": "Tu cuenta es del equipo: entra al panel con tu doble factor y vuelve a intentarlo.",
+      "generic": "Algo falló. Intenta de nuevo."
+    }
+  },
+  "saved": {
+    "save": "Guardar",
+    "savedState": "Guardado",
+    "beenThere": "Ya fui",
+    "announceSaved": "{name} quedó en tus guardados.",
+    "announceUnsaved": "{name} salió de tus guardados.",
+    "announceVisited": "Marcaste {name} como visitado.",
+    "announceUnvisited": "{name} ya no está marcado como visitado.",
+    "failed": "No se pudo guardar el cambio. Intenta de nuevo.",
+    "title": "Mis guardados",
+    "intro": "Los lugares y rutas que guardaste en {city}, y los lugares donde ya estuviste.",
+    "tabs": "Tus listas",
+    "tabFavorites": "Favoritos",
+    "tabVisits": "Ya fui",
+    "emptyFavorites": "Todavía no guardas nada. Toca Guardar en un lugar o una ruta.",
+    "emptyVisits": "Todavía no marcas lugares como visitados. Toca Ya fui en la ficha de un lugar.",
+    "remove": "Quitar",
+    "removeLabel": "Quitar {name}",
+    "loading": "Cargando…",
+    "error": "No pudimos cargar tus guardados. Intenta de nuevo.",
+    "more": "Ver más",
+    "types": {
+      "place": "Lugar",
+      "getaway": "Escapada",
+      "stop": "Parada",
       "route": "Ruta"
     }
   }

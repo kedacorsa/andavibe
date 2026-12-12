@@ -50,7 +50,8 @@ Cada app es un proyecto independiente: tiene su `package.json`, su `.env` (con s
 | Imágenes | Cloudinary con subida firmada |
 | Pruebas | Vitest para unidad e integración; Playwright para recorridos críticos |
 | Logs y errores | pino para logs; Sentry para errores |
-| Captcha | Cloudflare Turnstile |
+| Captcha | Cloudflare Turnstile; llaves de prueba solo en desarrollo (D-081) |
+| Analítica web | Cloudflare Web Analytics, sin cookies (D-084) |
 | CI | GitHub Actions: lint, tipos, pruebas, auditoría de dependencias y escaneo de secretos con gitleaks |
 
 ## Camino de una petición pública
@@ -121,5 +122,5 @@ No bloquean el sprint 0. Se resuelven en el sprint indicado y se anotan en `deci
 | --- | --- |
 | Proveedor de PostgreSQL gestionado con PostGIS | 7 |
 | Proveedor de correo transaccional | 1 |
-| Herramienta de analítica web | 5 |
+| ~~Herramienta de analítica web~~ | 5: Cloudflare Web Analytics (D-084) |
 | Proveedor y modelo de IA para extraer eventos | 6 |

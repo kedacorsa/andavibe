@@ -11,6 +11,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // A cached page may be served while a new one is made for a day at most, not a year (D-089).
+  expireTime: 86_400,
   // Workspace packages ship TypeScript sources.
   transpilePackages: ['@andavibe/shared', '@andavibe/ui'],
   headers: () =>
@@ -20,6 +22,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           apiOrigin: new URL(publicApiUrl).origin,
           production: process.env.NODE_ENV === 'production',
+          analytics: Boolean(process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN),
         }),
       },
     ]),

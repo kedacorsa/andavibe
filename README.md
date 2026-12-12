@@ -17,12 +17,12 @@ AndaVibe es esa plataforma, abierta y multi-ciudad: una ciudad nueva es un regis
 
 ## Funcionalidades
 
-- **Sitio público** en español e inglés: lugares con filtros, búsqueda, mapa con "cerca de mí" y ficha completa, SEO con `hreflang`, datos estructurados y sitemaps por ciudad e idioma. Las rutas a pie y las escapadas llegan a la web en el sprint 5.
+- **Sitio público** en español e inglés: lugares con filtros, rutas a pie con sus paradas, escapadas, búsqueda, mapa con "cerca de mí" y ficha completa, SEO con `hreflang`, datos estructurados y sitemaps por ciudad e idioma.
 - **Panel de administración** para editores que no programan: lugares, rutas con editor de paradas, escapadas, zonas, equipo y ajustes; fichas con textos lado a lado en los dos idiomas, pin en el mapa, fotos con crédito, licencia y texto alternativo, lista de "falta para publicar" y vista previa.
 - **Multi-ciudad (multi-tenant)** con Row Level Security de PostgreSQL: el aislamiento lo hace la base, no solo el código.
 - **Roles** de superadmin, admin y editor por ciudad, con doble factor obligatorio para el equipo y bitácora de cambios.
 - **Tema por ciudad**: colores y tipografías en variables CSS, con revisión de contraste.
-- **Cuentas opcionales** para guardar lugares (en curso).
+- **Cuentas opcionales** para guardar lugares y marcar los visitados.
 - **Agenda cultural** con cola de revisión (planeada).
 
 ## Stack
@@ -113,7 +113,7 @@ Una ciudad nueva no necesita código: el superadmin la crea en `/plataforma/ciud
 | Sprint 2: panel, lugares y medios | Hecho |
 | Sprint 3: rutas, escapadas, equipo y bitácora | Hecho |
 | Sprint 4: sitio público, lugares y mapa | Hecho |
-| Sprint 5: rutas y escapadas en la web, cuentas, SEO y PWA | En curso |
+| Sprint 5: rutas y escapadas en la web, cuentas, SEO y PWA | Hecho |
 | Sprint 6: agenda cultural con cola de revisión | Planeado |
 | Sprint 7: endurecimiento, prueba de carga y lanzamiento de Cali | Planeado |
 | Después: segunda ciudad, fichas para negocios, app móvil | Ideas |
@@ -146,12 +146,12 @@ AndaVibe is that platform, open source and multi-city: a new city is a database 
 
 ## Features
 
-- **Public site** in Spanish and English: places with filters, search, a map with "near me" and full detail pages, SEO with `hreflang`, structured data and sitemaps per city and language. Walking routes and day trips reach the site in sprint 5.
+- **Public site** in Spanish and English: places with filters, walking routes with their stops, day trips, search, a map with "near me" and full detail pages, SEO with `hreflang`, structured data and sitemaps per city and language.
 - **Admin panel** for non-technical editors: places, routes with a stop editor, day trips, zones, team and settings; side-by-side texts in both languages, a draggable map pin, photos with credit, license and alt text, a "missing before publishing" checklist and preview.
 - **Multi-tenant** through PostgreSQL Row Level Security: isolation is enforced by the database, not just the code.
 - **Roles**: superadmin, plus admin and editor per city, with mandatory two-factor authentication for staff and an audit log.
 - **Per-city theme**: colors and fonts as CSS variables, with contrast checks.
-- **Optional user accounts** to save places (in progress).
+- **Optional user accounts** to save places and mark the ones visited.
 - **Cultural agenda** with a review queue (planned).
 
 ## Stack
@@ -180,7 +180,7 @@ No code needed: the superadmin creates it at `/plataforma/ciudades` in the panel
 
 ## Roadmap
 
-Sprints 0 to 4 are done (foundations, API and auth, admin panel, public site and map). Sprint 5 (accounts, SEO, PWA) is in progress, followed by the cultural agenda (sprint 6) and hardening plus launch of Cali (sprint 7). See [`docs/09-backlog.md`](docs/09-backlog.md).
+Sprints 0 to 5 are done (foundations, API and auth, admin panel, public site and map, accounts, SEO and PWA). Next come the cultural agenda (sprint 6) and hardening plus launch of Cali (sprint 7). See [`docs/09-backlog.md`](docs/09-backlog.md).
 
 ## Contributing
 

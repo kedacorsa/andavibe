@@ -10,6 +10,7 @@ import {
   routeStopTranslations,
   routeTranslations,
 } from '@andavibe/db';
+import { deleteUserRowsOfCity } from '@andavibe/db/testing';
 import { and, eq, sql } from 'drizzle-orm';
 import { createEmptyCity, removeEmptyCity } from './fixtures';
 
@@ -24,6 +25,7 @@ export interface ReadCity {
 }
 
 const CITY_TABLES = [
+  'interactions_daily',
   'route_stop_translations',
   'route_stops',
   'route_translations',
@@ -45,6 +47,7 @@ export async function removeCityWithContent(migrator: DbClient, slug: string): P
   const tenantId = rows.rows[0]?.id;
   if (!tenantId) return;
   await migrator.withTenant({ tenantId }, async (tx) => {
+    await deleteUserRowsOfCity(tx);
     for (const table of CITY_TABLES) {
       await tx.execute(sql`DELETE FROM ${sql.identifier(table)}`);
     }

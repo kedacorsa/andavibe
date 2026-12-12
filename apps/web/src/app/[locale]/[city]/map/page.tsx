@@ -14,6 +14,11 @@ export const revalidate = 600;
 
 type Params = Promise<{ locale: Locale; city: string }>;
 
+/** No page at build time: each one is generated on its first visit and cached (D-089). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, city } = await params;
   const config = await requireCity(city);

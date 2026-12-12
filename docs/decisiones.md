@@ -15,12 +15,93 @@ Consecuencias: qué cambia en docs y código
 
 ---
 
+## D-089. Páginas de contenido en caché, también con filtros
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: Las páginas de contenido de la web se guardan en caché al generarse en su primera visita: cada una declara `generateStaticParams` con una lista vacía, sin páginas en el build. Salen con `s-maxage` de 10 minutos o 1 hora, según `04-pantallas.md`, y pueden servirse vencidas un día como máximo mientras se regeneran (`expireTime`). Para que también queden en caché los listados con filtros o con cursor, `proxy.ts` los lleva a una dirección interna con los filtros en la ruta (`places/list/{filtros}`), en un orden fijo; el visitante sigue viendo `?zone=oeste&free=1`, y otros parámetros, como los de una campaña, no crean páginas nuevas. El servidor ya no envía la cookie de idioma en las páginas; la escribe el navegador al cambiar de idioma. La navegación y el selector de idioma toman la página actual de las carpetas (`usePage`) y no de la dirección.
+Motivo: El cierre del sprint 5 encontró que en producción todas las páginas de ciudad salían con `no-store` desde el sprint 4: solo los datos estaban en caché. Next genera en cada visita una ruta con parámetros que no declara `generateStaticParams`, y también cualquiera que lea `searchParams`. Una caché compartida no guarda respuestas con `Set-Cookie`. Y una página guardada se genera con su dirección interna, así que leer la dirección daba un valor en el servidor y otro en el navegador.
+Consecuencias: `apps/web/e2e-production/cache.spec.ts` corre contra `next start` y falla si una página de contenido sale con `no-store`, con cookie o sin `HIT`. Toma las páginas de `routing.ts`, así que una página nueva entra sola; las que no son de contenido (Buscar y Guardados) se listan ahí. Una página de contenido nueva no puede leer `searchParams` en el servidor: la agenda del sprint 6, que lleva filtros, usa el mismo camino que los listados. Las etiquetas de D-071 expiran la página completa, incluidos los 404 guardados. En Vercel esa invalidación llega también al CDN; con otro CDN delante habría que purgarlo aparte. Actualizados `04-pantallas.md`, `06-convenciones.md` y `08-escalabilidad.md`.
+
+## D-088. Enlaces de idioma repetidos tras navegar en celular (Next 16.4.6)
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: La prueba de la ficha de ruta (`apps/web/e2e/routes-getaways.spec.ts`) ya no exige un solo `<link rel="alternate" hreflang="en">` en el `<head>`; exige que el de la ruta exista una vez. El problema se deja anotado y se revisa en cada actualización de `next`.
+Motivo: Con Next 16.4.6 en desarrollo y el perfil `mobile` de Playwright (Pixel 7), después de dos navegaciones dentro del sitio el `<head>` conserva los enlaces `alternate` de la primera página además de los de la actual. Cómo reproducirlo: `pnpm dev`, luego en `apps/web` `npx playwright test e2e/routes-getaways.spec.ts --project=mobile` con la aserción anterior (`toHaveCount(1)` sobre `link[rel="alternate"][hreflang="en"]`), o a mano: abrir `/es/cali` con emulación de Pixel 7, tocar Rutas en la barra inferior, tocar "Cali en un día" y contar los `alternate`: salen los de `/es/cali` y los de la ruta. En escritorio no pasa, y tampoco con clics por JavaScript en el panel del navegador. Se descartó que venga del sprint 5: falla igual sin el `SessionProvider`, con el layout de ciudad anterior y sin el botón Guardar. Los buscadores cargan cada página por separado, así que no afecta el SEO.
+Consecuencias: Al subir la versión de `next`, volver a correr la prueba con la aserción anterior; si pasa en los dos perfiles, se restaura y esta decisión se marca como reemplazada. Si sigue, se reporta a Next con este caso.
+
+## D-087. La entrada con Google se prueba con el cliente real en el sprint 7
+Fecha: 2026-12-11
+Estado: Vigente
+Decisión: En el sprint 5 la entrada con Google queda construida (PKCE, estado en Redis, cuenta nueva o vinculada por correo verificado) y probada con el proveedor simulado `MemoryGoogle` en `signup.test.ts`. La prueba contra el cliente OAuth real pasa a la tarea 17 del sprint 7.
+Motivo: Lo pidió el dueño del proyecto al probar el sprint 5. Una prueba con el cliente real exige iniciar sesión con una cuenta de Google de una persona, que no se automatiza.
+Consecuencias: Agregada la tarea 17 del sprint 7 en `09-backlog.md`. Sin credenciales de Google la API sigue respondiendo 404 en `/v1/auth/google` fuera de producción; en producción las exige (D-078).
+
 ## D-086. Código abierto con AGPL-3.0 y archivos de comunidad
 Fecha: 2026-12-10
 Estado: Vigente
 Decisión: El repo es público con licencia AGPL-3.0-only (`LICENSE` y campo `license` en cada `package.json`). Se suman `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (reporte privado por GitHub Security Advisories), `CHANGELOG.md`, plantillas de issues y PR en `.github/`, la guía `docs/agregar-ciudad.md` y los issues iniciales en `docs/issues-iniciales.md`. Los paquetes siguen `private`: nada se publica en npm sin otra decisión. El CI de D-041 no cambia.
 Motivo: Que cualquier ciudad pueda montar su propia guía. La AGPL obliga a compartir los cambios también cuando el código solo se sirve por la web, que es como se usa AndaVibe; una licencia permisiva dejaría cerrar una copia servida como SaaS. "Only" deja al dueño del repo decidir si adopta una versión futura de la licencia.
 Consecuencias: README reescrito en español e inglés. Los aportes externos entran por PR contra `main` con CI en verde, además de las ramas de sprint de `06-convenciones.md`. Agregados los dos docs nuevos al mapa de `CLAUDE.md`. Sin dependencias nuevas.
+
+## D-085. Captcha del tope por cuenta pasa al sprint 7
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El tope suave por cuenta del inicio de sesión (D-034) sigue rechazando con 429 durante 15 minutos. Que pida captcha en lugar de rechazar pasa a la tarea 16 del sprint 7.
+Motivo: D-034 lo anunciaba para el sprint 5, pero el backlog del sprint 5 no lo tenía como tarea, y el sprint ya trae registro, Google y captcha en dos formularios.
+Consecuencias: Actualizados D-034 y el sprint 7 de `09-backlog.md`.
+
+## D-084. Analítica con Cloudflare Web Analytics
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: La web mide visitas con Cloudflare Web Analytics: un script (`static.cloudflareinsights.com/beacon.min.js`) que manda a `cloudflareinsights.com`, sin cookies ni almacenamiento en el navegador. El token del sitio va en `NEXT_PUBLIC_CF_ANALYTICS_TOKEN`, que es público por diseño. Vacío, el script no se carga, como en desarrollo y en las pruebas. La CSP de la web suma esos dos orígenes solo cuando hay token. No se instala ningún paquete.
+Motivo: Sin cookies no hace falta banner de consentimiento y se recoge lo mínimo (Ley 1581, `07-seguridad.md`). Es gratuita, no depende del hosting de la web y es el mismo proveedor de Turnstile.
+Consecuencias: Se cierra la decisión abierta del sprint 5. Actualizados `01-arquitectura.md` y `04-pantallas.md`. Las interacciones por ficha (vista, cómo llegar, compartir) siguen en `interactions_daily`; la analítica solo cuenta visitas y páginas.
+
+## D-083. PWA: instalación en el celular se confirma en el sprint 7
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: En el sprint 5 la web lleva manifiesto (`app/manifest.ts`), íconos de 192 y 512 px (también *maskable*) y el ícono de Apple, y se prueba que Chrome de escritorio la ofrece para instalar. La instalación en un celular se confirma en el sprint 7, cuando haya HTTPS. Los íconos son provisionales, hechos con los colores del tema de Cali, mientras no haya logo.
+Motivo: Un celular solo instala una PWA servida por HTTPS, y en local la web corre en `http://localhost`. Chrome de escritorio acepta `localhost` como origen seguro.
+Consecuencias: Ajustado el criterio del sprint 5 y agregada la tarea 15 del sprint 7 en `09-backlog.md`. Sin service worker: el piloto no tiene modo sin conexión. Los íconos no son archivos: los dibuja `apps/web/src/features/pwa/app-icon.tsx` con `next/og` (incluido en Next) a partir de los colores de Verde Pacífico, y se sirven en `/icons/*.png`, `/icon` y `/apple-icon`; el proxy de idiomas no toca esas dos últimas. Cambiar el logo es cambiar ese archivo. La prueba `e2e/pwa.spec.ts` pide a Chrome sus errores de instalación y espera ninguno.
+
+## D-082. BullMQ desde el sprint 5 para volcar interacciones
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: Se instala `bullmq` en la API. La cola `interactions` tiene un trabajo repetible cada 5 minutos que vuelca los contadores de Redis a `interactions_daily`. `POST /v1/{city}/interactions` suma con `HINCRBY` en un hash por ciudad y día (`interactions:{tenantId}:{día}`), con campos `{tipo}:{id}:{kind}`; ni la clave ni los campos llevan usuario o IP. El volcado escribe el total del día con `GREATEST(actual, nuevo)`, nunca una suma, así que repetirlo deja el mismo número. Cubre hoy y ayer, en la zona horaria de la ciudad, y las claves vencen a los dos días. El trabajador corre en el proceso de la API, con un trabajo a la vez.
+Motivo: El plano pide que todo trabajo sea reintentable y seguro de repetir (`08-escalabilidad.md`). Un `setInterval` en cada instancia se repetiría por instancia y no se reintenta. BullMQ ya estaba elegido para la cola (`01-arquitectura.md`) y usa el mismo `ioredis` que la API.
+Consecuencias: Dependencia nueva `bullmq` (6.7.13, MIT) en `apps/api`. La conecta `modules/interactions/interactions.queue.ts` desde `server.ts`, con su propio cliente de Redis, que espera si Redis se cae; un volcado que falla se reintenta hasta 3 veces. Al apagar la API se espera a que termine el volcado en curso. El script de instalación de `msgpackr-extract`, que viene con BullMQ, queda bloqueado en `pnpm-workspace.yaml`: es una mejora opcional de velocidad. En el Redis de producción la política de memoria debe ser `noeviction`, como pide BullMQ, o podría borrar la cola al llenarse. Actualizados `03-api.md`, `02-modelo-de-datos.md` y `08-escalabilidad.md`. El sprint 6 suma a esta cola los correos, la extracción y las limpiezas diarias.
+
+## D-081. Turnstile con llaves de prueba solo en desarrollo
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `POST /v1/auth/register` y `POST /v1/auth/password/forgot` exigen `captchaToken`, que la API revisa con `siteverify` de Turnstile, con tiempo máximo de 3 segundos, antes de cualquier otra cosa. `.env.example` trae las llaves de prueba públicas de Cloudflare que siempre aprueban (`1x0000000000000000000000000000000AA` en la API y `1x00000000000000000000AA` en la web). La configuración de la API exige `TURNSTILE_SECRET_KEY` y se niega a arrancar en producción con cualquiera de las llaves de prueba de Cloudflare. Las pruebas de la API cambian el verificador por uno en memoria, sin red.
+Motivo: El control 12 pide rechazar el registro sin captcha válido. Las llaves de prueba dejan trabajar en local sin cuenta, y negarse a arrancar con ellas en producción evita desplegar un captcha que lo aprueba todo.
+Consecuencias: Actualizados `03-api.md` y `01-arquitectura.md`. La CSP de la web suma `challenges.cloudflare.com` en `script-src` y `frame-src`. Si Turnstile no responde a tiempo, el registro responde 503 en vez de dejar pasar.
+
+## D-080. Favoritos y visitas: destinos, consultas por usuario y estado en la ficha
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: En el sprint 5 la API acepta favoritos de tipo `place` (lugares y escapadas) y `route`; `event` llega con la agenda. El `CHECK` de la tabla ya lo admite, para no migrar otra vez. Toda consulta corre con `withTenant` y el `app.user_id` de la sesión, y la política `own_rows` (`AS RESTRICTIVE`) limita cada fila a su dueño. Se agregan `GET /v1/{city}/me/favorites/{type}/{id}` y `GET /v1/{city}/me/visits/{placeId}`, para que la ficha, que sale de caché, pida en el navegador solo su propio estado y no la lista entera. Guardar un favorito nuevo suma una interacción `save`.
+Motivo: El contrato no tenía cómo preguntar por un solo destino, y cargar la lista completa en cada ficha no escala ni respeta el máximo de 50 por página (control 17).
+Consecuencias: Actualizados `03-api.md`, `02-modelo-de-datos.md` y `04-pantallas.md`. Como las rutas de favoritos y visitas llevan el `id`, la ficha de lugar y el detalle de ruta lo agregan a su respuesta.
+
+## D-079. Eliminar la cuenta
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: `DELETE /v1/me` borra al usuario, y la base borra en cascada sus sesiones, tokens, cuentas de Google, membresías, favoritos y visitas. Hay dos casos que no se borran: el superadmin y quien es el único admin de una ciudad. Los dos responden 409, con un mensaje que explica por qué y, para el último admin, qué ciudades quedarían sin admin. La revisión del último admin y el borrado van en la misma transacción.
+Motivo: Sin superadmin nadie administra la plataforma, y una ciudad sin admin no puede invitar ni cambiar su equipo. Quien está en ese caso primero nombra otro admin.
+Consecuencias: Corregida la tabla de borrados de `02-modelo-de-datos.md`. Actualizados `03-api.md` y `04-pantallas.md`.
+
+## D-078. Cuentas públicas: registro, Google, verificación y pantallas
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión:
+- **Registro:** `POST /v1/auth/register` crea la cuenta, abre una sesión de usuario público (30 días) y envía el correo de verificación. Se puede guardar sin verificar el correo; un aviso pide verificarlo. Un correo ya registrado responde 409 `email_taken`. Cuenta con un tope propio de 5 por hora por IP.
+- **Reenviar verificación:** `POST /v1/auth/email/resend`, con sesión, 202, máximo 3 correos de verificación por hora por cuenta, y dentro del tope de 5 por hora por IP de recuperación y verificación.
+- **Google:** flujo OpenID Connect con `state` y PKCE guardados en Redis por 10 minutos, sin paquetes nuevos: la API cambia el código por los datos del usuario directamente con Google (`fetch`). Solo se acepta un correo que Google marque como verificado; si ya existe una cuenta con ese correo, se vincula. `next` solo admite rutas de la web que empiezan por `/es/` o `/en/`. Nueva variable `API_URL` para armar la dirección de vuelta.
+- **Pantallas nuevas:** `/{locale}/verificar` y `/{locale}/verify`, y la página de recuperar con `?token=` para la contraseña nueva.
+Motivo: Registrarse sin esperar la verificación quita fricción en una cuenta que solo guarda favoritos. Avisar que un correo ya existe deja saber si alguien tiene cuenta, pero el captcha y el tope por IP lo vuelven lento y caro, y la alternativa (fingir que se creó) confunde a quien olvidó que ya tenía cuenta. Vincular solo correos verificados por Google evita que alguien tome una cuenta ajena con un correo sin confirmar.
+Consecuencias: Actualizados `03-api.md` y `04-pantallas.md`. Al topar los correos de verificación aparece el tope por cuenta. Las páginas sin ciudad de la web viven en `/{locale}/{segmento}`, al mismo nivel que `/{locale}/{city}`, así que sus segmentos en los dos idiomas (`login`, `registro`, `privacy`...) se suman a `RESERVED_CITY_SLUGS` y a `create_tenant` (migración `0012`), como pide D-044; `login` ya existía desde el sprint 4 sin estar reservado. Una prueba de `apps/web` falla si una página fija falta en la lista.
 
 ## D-064. Aviso de cross-spawn corregido con el lockfile
 Fecha: 2026-12-09
@@ -146,7 +227,7 @@ Fecha: 2026-11-20
 Estado: Vigente
 Decisión: Todo lo que crean los recorridos de Playwright lleva el prefijo `E2E` en su nombre, y la ciudad de prueba es `prueba-e2e`. `pnpm db:clean-e2e` borra, con el rol de migraciones y solo contra una base local, esos lugares, paradas y rutas, también los de corridas anteriores ("Recorrido 1794…", "Uno 1795…", "Ruta de prueba …"), y la ciudad de prueba con todo lo suyo. Playwright lo corre antes y después de cada corrida. La bitácora conserva sus filas, porque solo se inserta. Los logs de la API registran la ruta completa de la petición (`req.originalUrl` sin la consulta), no lo que queda dentro de un router montado.
 Motivo: Los recorridos usan la base de desarrollo cuando reutilizan `pnpm dev`, y la llenaban de restos sin forma de borrarlos por la API. Una base aparte exigiría otra API y otro admin en otros puertos. En los logs, casi todo salía como `"path":"/"`.
-Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug.
+Consecuencias: Script nuevo en `packages/db` y comando en `CLAUDE.md`. Crear una ciudad borra la caché de su slug. Desde el sprint 5 también borra las cuentas del recorrido de la web (`e2e-{hora}-{proyecto}@andavibe.test`), que se borran solas desde Mi cuenta salvo que la corrida se corte. Como cada corrida crea dos cuentas y la API permite 5 registros por hora por IP, Playwright de la web corre antes `pnpm e2e:reset-signup-limit`, que vacía solo ese contador y solo en un Redis local.
 
 ## D-059. Invitación más fácil de aceptar
 Fecha: 2026-11-20
@@ -367,7 +448,7 @@ Estado: Vigente
 Decisión:
 - **Duro por IP y cuenta juntas:** 5 fallos en 15 minutos bloquean esa pareja, con espera creciente (cada bloqueo nuevo dura el doble, hasta 32 veces).
 - **Duro por IP:** 20 fallos en 15 minutos contra cualquier cuenta bloquean la IP, con espera creciente.
-- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. En el sprint 5 este nivel pide captcha (Turnstile) en lugar de rechazar.
+- **Suave por cuenta:** 50 fallos en una hora desde cualquier IP bloquean la cuenta 15 minutos fijos, nunca más. Este nivel pedirá captcha (Turnstile) en lugar de rechazar; se pasó del sprint 5 al 7 (D-085).
 - **Recuperación por cuenta:** además de 5 por hora por IP, máximo 3 correos de recuperación por hora a la misma cuenta. Pasado el tope responde el mismo 202 sin enviar nada.
 Motivo: Con el tope solo por cuenta, cualquiera podía dejar al superadmin sin acceso con 5 peticiones cada 8 horas desde una sola IP. Con la pareja IP y cuenta, el dueño entra desde su propia IP; el tope por IP frena a quien prueba muchas cuentas, y el suave por cuenta frena ataques repartidos en muchas IP sin dejar a nadie fuera más de 15 minutos. Desde el sprint 2, el doble factor obligatorio quita valor a adivinar la contraseña de quien tiene acceso al panel.
 Consecuencias: Actualizado `03-api.md`. El criterio "el sexto intento fallido responde 429" se cumple con la pareja IP y cuenta.
@@ -446,12 +527,18 @@ Decisión: Se acepta la vulnerabilidad moderada de `esbuild <=0.24.2`, que llega
 Motivo: Solo afecta al servidor de desarrollo de esbuild (`esbuild serve`): un sitio web podría enviarle peticiones y leer sus respuestas. AndaVibe no usa ese servidor. `drizzle-kit` es dependencia de desarrollo de `packages/db`, solo genera migraciones y no se despliega. El CI falla desde el nivel alto (`pnpm audit --audit-level high`).
 Consecuencias: Se revisa cuando Dependabot proponga una versión de `drizzle-kit` sin ese `esbuild`. Si la vulnerabilidad sube a alta o crítica, el CI la bloquea y se atiende antes de integrar.
 
-## D-025. `main` sin protección automática en GitHub
-Fecha: 2026-10-20
+## D-025. Protección de `main` en GitHub
+Fecha: 2026-10-20. Actualizada: 2026-12-11
 Estado: Vigente
-Decisión: `main` no tiene protección automática: GitHub no aplica rulesets ni protección de ramas en repos privados con el plan gratis. La regla es que nada se integra a `main` con el CI en rojo. El prompt de cierre de sprint verifica que el último CI de la rama esté en verde, sobre su último commit, antes de abrir cada PR. Dependabot está activado.
-Motivo: El plan del repo no permite forzar la regla desde GitHub, así que se cumple por proceso.
-Consecuencias: Paso agregado al cierre en `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si el repo pasa a un plan que lo permita, se activa la protección de `main` con el CI como requisito y se marca esta decisión como reemplazada.
+Decisión: El repo es público desde D-086, así que GitHub ya permite proteger `main` con el plan gratis. La regla propuesta es un ruleset sobre la rama por defecto, sin excepciones ni para el dueño:
+
+- Todo entra por pull request. Cero aprobaciones obligatorias: hay un solo responsable y GitHub no deja aprobar un PR propio.
+- Los trabajos `ci`, `secrets` y `e2e` de GitHub Actions en verde.
+- Sin `push --force` y sin borrar la rama.
+
+La activa el dueño del repo en GitHub. Mientras tanto sigue la regla por proceso: nada se integra con el CI en rojo, y el cierre de sprint verifica el último CI de la rama antes de abrir el PR; ese paso se queda después, porque detecta la falla antes. Dependabot está activado. El CI de toda persona externa espera aprobación en cada PR, ningún workflow usa `pull_request_target`, el token de Actions es de solo lectura y GitHub tiene activos el escaneo de secretos y la protección de push.
+Motivo: Con el repo privado y el plan gratis GitHub no dejaba forzar la regla, y se cumplía por proceso. Con el repo público llegan PRs de terceros y la regla ya se puede forzar.
+Consecuencias: Actualizados `06-convenciones.md`, `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si entra otra persona con permiso de escritura, se sube a una aprobación obligatoria.
 
 ## D-024. El tema de ciudad vive en un solo lugar
 Fecha: 2026-10-20
@@ -641,6 +728,6 @@ Consecuencias: `CLAUDE.md` y `docs/` son la fuente de verdad. Se mantiene el sta
 | Tema | Se decide en | Anotar como |
 | --- | --- | --- |
 | Librería de i18n para `web` (la del `admin` quedó en D-040) | Sprint 4 | D-066 |
-| Herramienta de analítica web | Sprint 5 | |
+| ~~Herramienta de analítica web~~ | Sprint 5 | D-084 |
 | Proveedor y modelo de IA para la agenda | Sprint 6 | |
 | Proveedor de PostgreSQL con PostGIS | Sprint 7 | |
