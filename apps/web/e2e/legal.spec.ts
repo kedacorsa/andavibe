@@ -27,6 +27,8 @@ test('the footer leads to about, privacy and terms, in Spanish and English', asy
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title, FIRST_LOAD);
+    // A text that cannot be built shows its key or its placeholder instead.
+    await expect(page.getByRole('main')).not.toContainText(/legal\.|\{email\}/);
     await expectAccessible(page);
   }
 });
