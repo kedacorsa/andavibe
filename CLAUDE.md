@@ -30,6 +30,8 @@ La versión anterior de este proyecto se construyó sin estructura y quedó deso
 | Caché, límites y prueba de carga | `docs/08-escalabilidad.md` |
 | Sprints y criterios de aceptación | `docs/09-backlog.md` |
 | Fichas, lugares, rutas y agenda | `docs/10-contenido.md` |
+| Cómo montar una ciudad nueva | `docs/agregar-ciudad.md` |
+| Issues para recibir contribuciones | `docs/issues-iniciales.md` |
 | Por qué se decidió cada cosa | `docs/decisiones.md` |
 
 ## Estructura del repo

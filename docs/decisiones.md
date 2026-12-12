@@ -36,6 +36,13 @@ Decisión: En el sprint 5 la entrada con Google queda construida (PKCE, estado e
 Motivo: Lo pidió el dueño del proyecto al probar el sprint 5. Una prueba con el cliente real exige iniciar sesión con una cuenta de Google de una persona, que no se automatiza.
 Consecuencias: Agregada la tarea 17 del sprint 7 en `09-backlog.md`. Sin credenciales de Google la API sigue respondiendo 404 en `/v1/auth/google` fuera de producción; en producción las exige (D-078).
 
+## D-086. Código abierto con AGPL-3.0 y archivos de comunidad
+Fecha: 2026-12-10
+Estado: Vigente
+Decisión: El repo es público con licencia AGPL-3.0-only (`LICENSE` y campo `license` en cada `package.json`). Se suman `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (reporte privado por GitHub Security Advisories), `CHANGELOG.md`, plantillas de issues y PR en `.github/`, la guía `docs/agregar-ciudad.md` y los issues iniciales en `docs/issues-iniciales.md`. Los paquetes siguen `private`: nada se publica en npm sin otra decisión. El CI de D-041 no cambia.
+Motivo: Que cualquier ciudad pueda montar su propia guía. La AGPL obliga a compartir los cambios también cuando el código solo se sirve por la web, que es como se usa AndaVibe; una licencia permisiva dejaría cerrar una copia servida como SaaS. "Only" deja al dueño del repo decidir si adopta una versión futura de la licencia.
+Consecuencias: README reescrito en español e inglés. Los aportes externos entran por PR contra `main` con CI en verde, además de las ramas de sprint de `06-convenciones.md`. Agregados los dos docs nuevos al mapa de `CLAUDE.md`. Sin dependencias nuevas.
+
 ## D-085. Captcha del tope por cuenta pasa al sprint 7
 Fecha: 2026-12-10
 Estado: Vigente
