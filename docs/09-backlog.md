@@ -251,6 +251,13 @@ Reglas:
 
 **Seguridad de este sprint:** control 12 en registro; privacidad; política por usuario en favoritos y visitas.
 
+**Cierre (2026-12-11)**
+
+- Se cumplen los siete criterios. El último no se cumplía al empezar el cierre: en producción las páginas de ciudad salían con `no-store` desde el sprint 4. Se arregló antes del PR (D-089), y `apps/web/e2e-production/cache.spec.ts` lo vigila contra `next start`.
+- Evidencia de los demás: recorridos sin sesión (`public-site.spec.ts`, `routes-getaways.spec.ts`), favoritos ajenos (`saved.test.ts`, `isolation.test.ts`), eliminar la cuenta (`account.test.ts`, `isolation.test.ts`), captcha (`signup.test.ts`), interacciones sin usuario ni IP (`interactions.test.ts`, `interactions.queue.test.ts`) e instalación (`pwa.spec.ts`).
+- La suite completa pasó tres veces seguidas. El escaneo de secretos no encontró nada. La auditoría queda con un aviso moderado, `esbuild` por `drizzle-kit`, solo de desarrollo (D-026); el de `minimatch` se fue con el #36.
+- Pasan al sprint 7: la PWA en un celular (tarea 15), el captcha del inicio de sesión (16), Google con el cliente real (17) y el `noeviction` de Redis (18). Antes del lanzamiento falta la revisión legal de la política de privacidad.
+
 ---
 
 ## Sprint 6: agenda cultural
@@ -314,6 +321,7 @@ Reglas:
 15. Confirmar en un celular, con HTTPS, que el sitio se instala como PWA (pasado del sprint 5, D-083).
 16. Que el tope suave por cuenta del inicio de sesión pida captcha (Turnstile) en lugar de rechazar, como pedía D-034 para el sprint 5 (D-085).
 17. Probar la entrada con Google contra el cliente OAuth real de desarrollo y luego el de producción. En el sprint 5 quedó construida y probada con el proveedor simulado (D-087).
+18. Configurar el Redis de producción con la política de memoria `noeviction` (`maxmemory-policy`), como pide BullMQ, y una alerta antes de que se llene: con otra política Redis podría borrar la cola de trabajos (D-082).
 
 **Criterios de aceptación**
 

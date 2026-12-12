@@ -527,12 +527,18 @@ Decisión: Se acepta la vulnerabilidad moderada de `esbuild <=0.24.2`, que llega
 Motivo: Solo afecta al servidor de desarrollo de esbuild (`esbuild serve`): un sitio web podría enviarle peticiones y leer sus respuestas. AndaVibe no usa ese servidor. `drizzle-kit` es dependencia de desarrollo de `packages/db`, solo genera migraciones y no se despliega. El CI falla desde el nivel alto (`pnpm audit --audit-level high`).
 Consecuencias: Se revisa cuando Dependabot proponga una versión de `drizzle-kit` sin ese `esbuild`. Si la vulnerabilidad sube a alta o crítica, el CI la bloquea y se atiende antes de integrar.
 
-## D-025. `main` sin protección automática en GitHub
-Fecha: 2026-10-20
+## D-025. Protección de `main` en GitHub
+Fecha: 2026-10-20. Actualizada: 2026-12-11
 Estado: Vigente
-Decisión: `main` no tiene protección automática: GitHub no aplica rulesets ni protección de ramas en repos privados con el plan gratis. La regla es que nada se integra a `main` con el CI en rojo. El prompt de cierre de sprint verifica que el último CI de la rama esté en verde, sobre su último commit, antes de abrir cada PR. Dependabot está activado.
-Motivo: El plan del repo no permite forzar la regla desde GitHub, así que se cumple por proceso.
-Consecuencias: Paso agregado al cierre en `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si el repo pasa a un plan que lo permita, se activa la protección de `main` con el CI como requisito y se marca esta decisión como reemplazada.
+Decisión: El repo es público desde D-086, así que GitHub ya permite proteger `main` con el plan gratis. La regla propuesta es un ruleset sobre la rama por defecto, sin excepciones ni para el dueño:
+
+- Todo entra por pull request. Cero aprobaciones obligatorias: hay un solo responsable y GitHub no deja aprobar un PR propio.
+- Los trabajos `ci`, `secrets` y `e2e` de GitHub Actions en verde.
+- Sin `push --force` y sin borrar la rama.
+
+La activa el dueño del repo en GitHub. Mientras tanto sigue la regla por proceso: nada se integra con el CI en rojo, y el cierre de sprint verifica el último CI de la rama antes de abrir el PR; ese paso se queda después, porque detecta la falla antes. Dependabot está activado. El CI de toda persona externa espera aprobación en cada PR, ningún workflow usa `pull_request_target`, el token de Actions es de solo lectura y GitHub tiene activos el escaneo de secretos y la protección de push.
+Motivo: Con el repo privado y el plan gratis GitHub no dejaba forzar la regla, y se cumplía por proceso. Con el repo público llegan PRs de terceros y la regla ya se puede forzar.
+Consecuencias: Actualizados `06-convenciones.md`, `.claude/commands/cierre.md` y `prompts/PROMPTS.md`. Si entra otra persona con permiso de escritura, se sube a una aprobación obligatoria.
 
 ## D-024. El tema de ciudad vive en un solo lugar
 Fecha: 2026-10-20

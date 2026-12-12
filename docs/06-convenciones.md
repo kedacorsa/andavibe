@@ -25,6 +25,7 @@ src/
       places.service.ts     Reglas de negocio
       places.repo.ts        Consultas; siempre recibe la transacción del tenant
       places.test.ts
+    interactions/           Además de lo habitual, interactions.queue.ts: la cola que vuelca los contadores cada 5 minutos (D-082)
   middleware/               tenant, session, csrf, rateLimit, authorize, validate, errors
   lib/                      redis, cloudinary, logger, cache
   messages/                 es.json, en.json: textos de los correos
@@ -51,6 +52,7 @@ src/
   architecture.test.ts      Falla si la app alcanza packages/db
 AGENTS.md                   Lo genera next dev (nextjs-agent-rules); guía técnica de Next, no manda sobre CLAUDE.md ni docs/
 e2e/                        Recorridos de Playwright de cada app; en el admin, clean.ts corre pnpm db:clean-e2e antes y después (D-060, D-073)
+e2e/reset-signup-limit.ts   En la web: vacía el límite de registro antes de los recorridos (D-060)
 e2e-production/             Solo en la web: pruebas contra next build y next start, con su propia configuración (D-089)
 ```
 
@@ -115,7 +117,7 @@ scripts/                    write-tokens.ts genera tokens.css
 - Commits convencionales en inglés: `feat(api): add place publish endpoint`.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Commits pequeños. Un commit, un cambio que se entiende solo.
-- Se integra a `main` por pull request, con CI en verde. GitHub no lo fuerza en este plan; lo verifica el cierre de sprint antes de abrir el PR (D-025).
+- Se integra a `main` por pull request, con CI en verde. El cierre de sprint verifica el CI antes de abrir el PR, y el ruleset de `main` propuesto en D-025 lo exige cuando esté activo.
 - Nunca se hace commit de `.env`, respaldos ni credenciales.
 - Antes de cada commit, lefthook corre gitleaks sobre los cambios preparados (D-020).
 
