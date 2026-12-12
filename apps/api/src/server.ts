@@ -9,6 +9,7 @@ import { createFileMailer, createResendMailer, type Mailer, MemoryMailer } from 
 import { DEFAULT_RATE_LIMITS } from './lib/rate-limit';
 import { createRedis } from './lib/redis';
 import { createHttpWebCache, MemoryWebCache, type WebCache } from './lib/web-cache';
+import { startInteractionsQueue } from './modules/interactions/interactions.queue';
 
 // Limits from docs/08-escalabilidad.md: no query or request runs forever.
 const STATEMENT_TIMEOUT_MS = 5_000;
@@ -59,8 +60,9 @@ const server = createApp({
   logger.info({ port: config.port }, 'api listening');
 });
 server.requestTimeout = REQUEST_TIMEOUT_MS;
+const interactionsQueue = startInteractionsQueue({ config, db, redis, logger });
 
-/** Finishes in-flight requests before closing connections (docs/08-escalabilidad.md). */
+/** Finishes in-flight requests and the running queue job before closing connections (docs/08-escalabilidad.md). */
 function shutdown(signal: string): void {
   logger.info({ signal }, 'shutting down');
   setTimeout(() => {
@@ -69,9 +71,15 @@ function shutdown(signal: string): void {
   }, SHUTDOWN_GRACE_MS).unref();
 
   server.close(() => {
-    void Promise.allSettled([db.close(), redis.quit()]).then(() => {
-      process.exit(0);
-    });
+    void interactionsQueue
+      .close()
+      .catch((error: unknown) => {
+        logger.error({ err: error }, 'interactions queue did not close');
+      })
+      .then(() => Promise.allSettled([db.close(), redis.quit()]))
+      .then(() => {
+        process.exit(0);
+      });
   });
 }
 
