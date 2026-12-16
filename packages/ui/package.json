@@ -8,7 +8,7 @@
     "@andavibe/shared": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "tsx": "4.23.15",
     "vitest": "5.1.0"
   },
